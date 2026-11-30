@@ -34,7 +34,16 @@ export default function SavingsCard() {
 
   const summary = useMemo(() => buildMonthlySummary(transactions, month, settings, borrowings), [transactions, month, settings, borrowings])
   const net = summary.savingsContributed - summary.savingsWithdrawn
-  const spentPct = summary.totalIncome > 0 ? Math.min(98, (summary.totalExpenses / summary.totalIncome) * 100) : 98
+  // This cycle's income split into what was spent, what was moved to savings and the rest
+  const income = summary.totalIncome
+  const spent = Math.max(0, summary.totalExpenses)
+  const saved = Math.max(0, net)
+  const left = Math.max(0, income - spent - saved)
+  const split = [
+    { label: 'Spent', value: spent, color: 'var(--ink3)' },
+    { label: 'Saved', value: saved, color: 'var(--brand)' },
+    { label: 'Left over', value: left, color: 'var(--surface2)' },
+  ].filter(x => x.value >= 1)
 
   const rows = useMemo(() => {
     const by: Record<string, { i: number; o: number }> = {}
@@ -81,13 +90,26 @@ export default function SavingsCard() {
           {eyebrow('This cycle')}
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
             <Amt value={net} sign countUp className="ov-mono" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', color: net < 0 ? 'var(--bad)' : 'var(--brand)', whiteSpace: 'nowrap' }} />
-            <div style={{ fontSize: 12.5, color: 'var(--ink2)' }}>of <Amt value={summary.totalIncome} className="ov-mono" /> earned</div>
+            <div style={{ fontSize: 12.5, color: 'var(--ink2)' }}>
+              {income > 0 && net >= 0 && <><span className="ov-mono" style={{ fontWeight: 700, color: 'var(--ink)' }}>{pct((net / income) * 100, 1)}</span>{' '}</>}
+              of <Amt value={income} className="ov-mono" /> earned
+            </div>
           </div>
           <div style={{ display: 'flex', height: 8, borderRadius: 8, overflow: 'hidden', gap: 2 }}>
-            <div style={{ width: `${spentPct}%`, background: 'var(--surface2)' }} />
-            <div style={{ flex: 1, background: net < 0 ? 'var(--bad)' : 'var(--brand)' }} />
+            {split.length === 0
+              ? <div style={{ flex: 1, background: 'var(--surface2)' }} />
+              : split.map(x => <div key={x.label} style={{ flex: `${x.value} 1 0`, minWidth: 3, background: x.color }} />)}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--ink2)' }}><span>Spent</span><span>Saved</span></div>
+          {split.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', fontSize: 11.5, color: 'var(--ink2)' }}>
+              {split.map(x => (
+                <span key={x.label} style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 2, flexShrink: 0, background: x.color, boxShadow: x.label === 'Left over' ? 'inset 0 0 0 1px var(--ink3)' : undefined }} />
+                  {x.label} <Amt value={x.value} className="ov-mono" />
+                </span>
+              ))}
+            </div>
+          )}
 
           {eyebrow('Last 6 months', { marginTop: 8 })}
           <div style={{ position: 'relative', height: 120, borderBottom: '1px solid var(--line)' }}>
