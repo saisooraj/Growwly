@@ -237,6 +237,7 @@ function GroupSection({ group: g, plan, masked, shown, addOpen, onToggleAdd, onA
         </div>
         <div style={{ fontSize: 12.5, color: 'var(--text-3)' }}>
           {isSavings ? 'Saved' : 'Spent'} <b style={{ color: 'var(--text)', fontWeight: 700 }}>{money(g.actual, masked)}</b>
+          {g.paidBack > 0 && <>{' · '}paid back <b style={{ color: 'var(--text)', fontWeight: 700 }}>{money(g.paidBack, masked)}</b></>}
           {' · '}planned <b style={{ color: 'var(--text)', fontWeight: 700 }}>{money(g.planned, masked)}</b>
           {g.target > 0 && <> / {money(g.target, masked)} target</>}
         </div>
@@ -395,6 +396,11 @@ function PlanRowView({ row: r, first, plan, masked, editing, draft, saving, onDr
           <div style={{ fontSize: 12, color: subColor, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {sub}
           </div>
+          {r.paidBack > 0 && (
+            <div title="Repays an earlier withdrawal, so it doesn’t count toward this plan" style={{ fontSize: 12, color: 'var(--good-ink)', marginTop: 1 }}>
+              + {money(r.paidBack, masked)} paid back
+            </div>
+          )}
         </div>
       </div>
 

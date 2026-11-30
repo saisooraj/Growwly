@@ -1,6 +1,7 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import type { Borrowing, Budget, Transaction, UserSettings } from '@/types'
 import { getCycleRange } from './cycle'
+import { isEfPayback } from './efPayback'
 import { EMERGENCY_FUND_VEHICLE, EXPENSE_CATEGORIES, SAVINGS_VEHICLES, buildMonthlySummary, computeCarryForward, getLast6Months, getTransferDisplay, isSavingsTransfer } from './utils'
 import { expectedRest, getMonthsEndingAt } from './spendingAnalytics'
 
@@ -55,7 +56,8 @@ export interface PlanRow {
   isVehicle: boolean    // show the savings-vehicle icon
   bucket: Bucket
   planned: number       // 0 = no budget
-  actual: number
+  actual: number        // paybacks to the emergency fund are left out, see paidBack
+  paidBack: number      // put back to repay an earlier cycle's withdrawal: saved, but not toward the plan
   recurring: number     // part of `actual` from recurring transactions
   lastMonth: number
   avg3: number          // 3-month average, rounded to ₹100
@@ -70,7 +72,8 @@ export interface PlanGroup {
   rows: PlanRow[]       // visible rows, planned first then by activity
   hidden: PlanRow[]     // rows with no plan and no recent activity
   planned: number
-  actual: number
+  actual: number        // without paidBack
+  paidBack: number      // also saved this cycle, so it counts toward the target
   targetPct: number
   target: number        // targetPct of the money to plan (funds.total), in ₹
 }
@@ -108,6 +111,7 @@ export interface BudgetPlan {
     left: number              // spendPlanned − spendBudgeted
     savePlanned: number
     saved: number             // actual in savings rows that have a plan
+    paidBack: number          // put back into the emergency fund, on top of `saved`
     forecast: number | null   // projected budgeted spend at cycle end (sum of row forecasts)
   }
   suggestions: {
@@ -124,7 +128,8 @@ export interface BudgetPlan {
 // free money instead of hiding behind the plan. Once a cycle is over, an unspent
 // plan no longer holds anything.
 export interface GroupAllocation {
-  spent: number        // everything spent (or saved) in the bucket
+  spent: number        // everything spent (or saved, paybacks included) in the bucket
+  paidBack: number     // part of `spent` that repaid the emergency fund, outside every plan
   inPlan: number       // spent within budgeted rows' plans
   over: number         // spent past a row's plan
   overCount: number    // rows spent past their plan
@@ -135,9 +140,10 @@ export interface GroupAllocation {
 }
 
 export function groupAllocation(group: PlanGroup, phase: PlanCycle['phase']): GroupAllocation {
-  const a = { spent: 0, inPlan: 0, over: 0, overCount: 0, unbudgeted: 0, unspent: 0 }
+  const a = { spent: 0, paidBack: 0, inPlan: 0, over: 0, overCount: 0, unbudgeted: 0, unspent: 0 }
   for (const r of group.rows) {
-    a.spent += r.actual
+    a.spent += r.actual + r.paidBack
+    a.paidBack += r.paidBack
     if (r.planned > 0) {
       a.inPlan += Math.min(r.actual, r.planned)
       a.unspent += Math.max(0, r.planned - r.actual)
@@ -201,6 +207,8 @@ export function buildBudgetPlan(
   const catRest: Record<string, number[]> = {}         // prior cycles, from restFrom on
   const vehRest: Record<string, number[]> = {}
   const recurringByCat: Record<string, number> = {}
+  const efPaid = [0, 0, 0, 0], efTaken = [0, 0, 0, 0]             // emergency fund paybacks and withdrawals
+  const efPaidRest = [0, 0, 0], efTakenRest = [0, 0, 0]
   const income = [0, 0, 0, 0]
   const active = [false, false, false, false]
 
@@ -235,8 +243,22 @@ export function buildBudgetPlan(
         const rest = vehRest[v] ?? (vehRest[v] = [0, 0, 0])
         rest[i] += signed
       }
+      if (v === EMERGENCY_FUND_VEHICLE && (signed < 0 || isEfPayback(t))) {
+        const [byMonth, byRest] = signed < 0 ? [efTaken, efTakenRest] : [efPaid, efPaidRest]
+        byMonth[i] += t.amount
+        if (i < 3 && t.date >= restFrom[i]) byRest[i] += t.amount
+      }
     }
   }
+
+  // A payback first cancels what was taken out in the same cycle. What's left repays an
+  // earlier cycle's withdrawal: it is saved money, but not the regular saving a plan asks
+  // for, so it stays out of the row's progress, average and forecast.
+  const efPaidBack = efPaid.map((p, i) => Math.max(0, p - efTaken[i]))
+  const efMonths = vehByMonth[EMERGENCY_FUND_VEHICLE]
+  if (efMonths) efPaidBack.forEach((p, i) => { efMonths[i] -= p })
+  const efRest = vehRest[EMERGENCY_FUND_VEHICLE]
+  if (efRest) efPaidRest.forEach((p, i) => { efRest[i] -= Math.max(0, p - efTakenRest[i]) })
 
   // Average over the prior months that have any activity, so a new user's first
   // month isn't divided by three.
@@ -281,6 +303,7 @@ export function buildBudgetPlan(
     const key = planKey(kind, name)
     const p = planned[key] ?? 0
     const actual = Math.max(0, byMonth[3])
+    const paidBack = isVehicle && name === EMERGENCY_FUND_VEHICLE ? efPaidBack[3] : 0
     const lastMonth = Math.max(0, byMonth[2])
     const priorTotal = Math.max(0, byMonth[0]) + Math.max(0, byMonth[1]) + lastMonth
     const avg3 = roundSuggestion(priorTotal / activePrior)
@@ -309,8 +332,8 @@ export function buildBudgetPlan(
 
     rows.push({
       key, name, kind, isVehicle, bucket,
-      planned: p, actual, recurring, lastMonth, avg3, rest, forecast, status,
-      visible: p > 0 || actual > 0 || avg3 > 0 || (prevPlanned[key] ?? 0) > 0,
+      planned: p, actual, paidBack, recurring, lastMonth, avg3, rest, forecast, status,
+      visible: p > 0 || actual > 0 || paidBack > 0 || avg3 > 0 || (prevPlanned[key] ?? 0) > 0,
     })
   }
 
@@ -375,6 +398,7 @@ export function buildBudgetPlan(
       hidden: all.filter(r => !r.visible),
       planned: visible.reduce((s, r) => s + r.planned, 0),
       actual: visible.reduce((s, r) => s + r.actual, 0),
+      paidBack: visible.reduce((s, r) => s + r.paidBack, 0),
       targetPct: rule[bucket],
       target: Math.round(funds.total * rule[bucket] / 100),
     }
@@ -414,6 +438,7 @@ export function buildBudgetPlan(
       left: spendPlanned - spendBudgeted,
       savePlanned: saveRows.reduce((s, r) => s + r.planned, 0),
       saved: saveRows.reduce((s, r) => s + r.actual, 0),
+      paidBack: efPaidBack[3],
       forecast,
     },
     suggestions: {

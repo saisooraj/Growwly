@@ -588,7 +588,9 @@ function BucketTile({ bucket, a, planned, targetPct, toPlan, live, tolerance, ma
     foot = { label: 'Nothing spent yet' }
   }
 
-  const progress = planned > 0 ? Math.min(100, (a.spent / planned) * 100) : 0
+  // Paybacks count in the bucket's share of the money, but not toward its plan
+  const towardPlan = a.spent - a.paidBack
+  const progress = planned > 0 ? Math.min(100, (towardPlan / planned) * 100) : 0
   const progressColor = !isSavings && a.over > 0 ? red() : BUCKET_TONE[bucket]()
 
   return (
@@ -616,14 +618,19 @@ function BucketTile({ bucket, a, planned, targetPct, toPlan, live, tolerance, ma
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
           <div style={{
-            width: `${progress}%`, minWidth: a.spent > 0 && planned > 0 ? 6 : 0, height: '100%', borderRadius: 3,
+            width: `${progress}%`, minWidth: towardPlan > 0 && planned > 0 ? 6 : 0, height: '100%', borderRadius: 3,
             background: progressColor, transition: 'width .6s cubic-bezier(.22,1,.36,1)',
           }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: ink(0.6), fontVariantNumeric: 'tabular-nums' }}>
-          <span><span style={{ color: INK, fontWeight: 600 }}>{money(a.spent, masked)}</span> {isSavings ? 'saved' : 'spent'}</span>
-          <span style={{ whiteSpace: 'nowrap' }}>{planned > 0 ? `of ${money(planned, masked)}` : a.spent > 0 ? 'no budget' : 'nothing planned'}</span>
+          <span><span style={{ color: INK, fontWeight: 600 }}>{money(towardPlan, masked)}</span> {isSavings ? 'saved' : 'spent'}</span>
+          <span style={{ whiteSpace: 'nowrap' }}>{planned > 0 ? `of ${money(planned, masked)}` : towardPlan > 0 ? 'no budget' : 'nothing planned'}</span>
         </div>
+        {a.paidBack > 0 && (
+          <div style={{ fontSize: 13, color: ink(0.6), fontVariantNumeric: 'tabular-nums' }}>
+            + <span style={{ color: INK, fontWeight: 600 }}>{money(a.paidBack, masked)}</span> paid back to emergency fund
+          </div>
+        )}
       </div>
 
       <div style={{ paddingTop: 14, borderTop: '1px dashed rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}>
