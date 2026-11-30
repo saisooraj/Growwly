@@ -13,7 +13,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useRefreshData } from '@/hooks/useData'
 import { usePrivacy } from '@/store/privacyStore'
 import { useIsDesktop } from '@/components/transactions/TransactionDetailModal'
-import AddTransactionModal from '@/components/transactions/AddTransactionModal'
+import { useAddEntry } from '@/store/addEntryStore'
 import { addProject, addSavingsGoal, deleteProject, deleteSavingsGoal, updateProject, updateSavingsGoal } from '@/lib/firestore'
 import { goalsOnTrack } from '@/lib/pulse'
 import { MASK } from '@/components/overview/ui'
@@ -63,7 +63,6 @@ export default function GoalsPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [showN, setShowN] = useState<Record<string, number>>({})
   const [ov, setOv] = useState<{ kind: OverlayKind; id: string | null; mode?: 'add' | 'withdraw' } | null>(null)
-  const [addTxOpen, setAddTxOpen] = useState(false)
 
   // ── Press and hold to peek at one card's amounts while privacy is on ────────────
   const [revealed, setRevealed] = useState<string | null>(null)
@@ -296,7 +295,7 @@ export default function GoalsPage() {
           <div style={{ maxWidth: 1040, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <h1 style={{ margin: 0, fontSize: desktop ? 30 : 26, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15 }}>Goals</h1>
+                <h1 className="page-title">Goals</h1>
                 <div style={{ color: 'var(--ink3)', fontSize: 13, marginTop: 2 }}>Savings goals and project budgets</div>
               </div>
               <button onClick={togglePrivacy} aria-pressed={masked} aria-label={masked ? 'Show amounts' : 'Hide amounts'} style={{ width: 44, height: 44, borderRadius: 999, border: 0, background: 'var(--surface)', boxShadow: 'var(--shadow)', color: 'var(--ink2)', display: 'grid', placeItems: 'center', cursor: 'pointer', flex: 'none' }}>
@@ -505,7 +504,7 @@ export default function GoalsPage() {
                         menuOpen={desktop && menuFor === p.id} menuItems={projectMenu(p.id)}
                         onToggle={() => setExpanded(s => ({ ...s, [p.id]: !s[p.id] }))}
                         onMore={() => setShowN(s => ({ ...s, [p.id]: (s[p.id] ?? 5) + 5 }))}
-                        onMenu={menuClick(p.id)} onAddTx={() => setAddTxOpen(true)}
+                        onMenu={menuClick(p.id)} onAddTx={() => useAddEntry.getState().openAdd()}
                       />
                     ))}
                   </div>
@@ -526,7 +525,6 @@ export default function GoalsPage() {
       </div>
 
       {ov && sheet && <Overlay key={ov.kind} desktop={desktop} maxW={WIDTH[ov.kind]} label={sheetLabel} onClose={close}>{sheet}</Overlay>}
-      <AddTransactionModal open={addTxOpen} onClose={() => setAddTxOpen(false)} />
     </Ctx.Provider>
   )
 }

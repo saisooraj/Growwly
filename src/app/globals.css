@@ -31,30 +31,31 @@
   --brand-soft: oklch(0.95 0.05 162);
   --brand-ink:  oklch(0.28 0.08 152);
 
+  /* Status colours: the one set every page uses (base, -soft for tinted backgrounds, -ink for text) */
   --good:      oklch(0.62 0.15 158);
   --good-2:    oklch(0.72 0.15 168);
-  --good-soft: oklch(0.95 0.05 162);
-  --good-ink:  oklch(0.32 0.09 152);
+  --good-soft: oklch(0.95 0.035 158);
+  --good-ink:  oklch(0.42 0.11 158);
 
   --warn:      oklch(0.74 0.14 75);
   --warn-2:    oklch(0.82 0.13 78);
-  --warn-soft: oklch(0.95 0.06 80);
-  --warn-ink:  oklch(0.42 0.1 60);
+  --warn-soft: oklch(0.95 0.05 80);
+  --warn-ink:  oklch(0.46 0.1 65);
 
   --bad:      oklch(0.6 0.18 25);
   --bad-2:    oklch(0.7 0.18 32);
-  --bad-soft: oklch(0.95 0.04 25);
-  --bad-ink:  oklch(0.4 0.13 25);
+  --bad-soft: oklch(0.95 0.035 25);
+  --bad-ink:  oklch(0.5 0.17 25);
 
   --info:      oklch(0.6 0.13 245);
   --info-2:    oklch(0.7 0.12 238);
-  --info-soft: oklch(0.94 0.04 245);
-  --info-ink:  oklch(0.38 0.1 245);
+  --info-soft: oklch(0.95 0.035 245);
+  --info-ink:  oklch(0.46 0.12 245);
 
   /* Wants bucket — kept off amber so amber only ever means "watch out" */
   --wants:      oklch(0.6 0.15 305);
   --wants-soft: oklch(0.95 0.035 305);
-  --wants-ink:  oklch(0.4 0.13 305);
+  --wants-ink:  oklch(0.47 0.14 305);
 
   /* Elevation & surface aliases */
   --elev:        0 1px 2px rgba(24,20,48,.04), 0 8px 24px -10px rgba(24,20,48,.12);
@@ -101,17 +102,17 @@
 
   --brand-soft: color-mix(in oklch, var(--brand) 18%, transparent);
   --brand-ink:  oklch(0.85 0.14 158);
-  --good-soft:  color-mix(in oklch, var(--good) 18%, transparent);
-  --good-ink:   oklch(0.82 0.14 162);
-  --warn-soft:  color-mix(in oklch, var(--warn) 22%, transparent);
-  --warn-ink:   oklch(0.85 0.14 80);
-  --bad-soft:   color-mix(in oklch, var(--bad) 22%, transparent);
-  --bad-ink:    oklch(0.78 0.16 25);
-  --info-soft:  color-mix(in oklch, var(--info) 22%, transparent);
-  --info-ink:   oklch(0.82 0.12 245);
-  --wants:      oklch(0.66 0.15 305);
-  --wants-soft: color-mix(in oklch, var(--wants) 22%, transparent);
-  --wants-ink:  oklch(0.82 0.11 305);
+  --good-soft:  oklch(0.3 0.06 158);
+  --good-ink:   oklch(0.82 0.12 158);
+  --warn-soft:  oklch(0.28 0.05 70);
+  --warn-ink:   oklch(0.86 0.11 80);
+  --bad-soft:   oklch(0.3 0.06 25);
+  --bad-ink:    oklch(0.8 0.12 25);
+  --info-soft:  oklch(0.3 0.06 245);
+  --info-ink:   oklch(0.82 0.09 245);
+  --wants:      oklch(0.7 0.14 305);
+  --wants-soft: oklch(0.3 0.07 305);
+  --wants-ink:  oklch(0.8 0.12 305);
 
   --elev:       0 1px 2px rgba(0,0,0,.4), 0 12px 32px -12px rgba(0,0,0,.56);
   --elev-lg:    0 1px 2px rgba(0,0,0,.4), 0 24px 60px -18px rgba(0,0,0,.7);
@@ -512,6 +513,10 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   }
 }
 
+/* ── Page title: one size and weight on every page (26px on phones, 30px from 1024) ── */
+.page-title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; color: inherit; }
+@media (min-width: 1024px) { .page-title { font-size: 30px; } }
+
 /* ── Transactions redesign ──────────────────────────────────────────────────
    The design's own tokens, scoped to the transactions screens (page, row, detail,
    filter sheet). Base surfaces and text match the app; the semantic soft/ink pairs
@@ -519,11 +524,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .txn-scope {
   --t1: var(--text); --t2: var(--text-2); --t3: var(--text-3); --t4: var(--text-4);
   --s2: var(--surface-2); --s3: var(--surface-3);
-  --good: oklch(0.62 0.15 158); --good-soft: oklch(0.95 0.035 158); --good-ink: oklch(0.45 0.12 158);
-  --warn: oklch(0.74 0.14 75);  --warn-soft: oklch(0.95 0.05 80);   --warn-ink: oklch(0.5 0.11 65);
-  --bad:  oklch(0.6 0.18 25);   --bad-soft:  oklch(0.95 0.03 25);   --bad-ink:  oklch(0.5 0.17 25);
-  --info: oklch(0.6 0.13 245);  --info-soft: oklch(0.95 0.03 245);  --info-ink: oklch(0.46 0.12 245);
-  --wants: oklch(0.6 0.15 305); --wants-soft: oklch(0.95 0.035 305); --wants-ink: oklch(0.47 0.14 305);
+  /* Status colours (good / warn / bad / info / wants) come from :root */
   --shadow: 0 1px 2px rgba(20,21,26,.04), 0 8px 24px -12px rgba(20,21,26,.10);
   --shadow-lg: 0 24px 60px -12px rgba(20,21,26,.24), 0 4px 12px rgba(20,21,26,.06);
   --scrim: rgba(20,21,26,.36);
@@ -532,11 +533,6 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   color: var(--t1);
 }
 .dark .txn-scope {
-  --good-soft: oklch(0.29 0.055 158); --good-ink: oklch(0.8 0.13 158);
-  --warn-soft: oklch(0.31 0.06 75);   --warn-ink: oklch(0.84 0.13 80);
-  --bad-soft:  oklch(0.3 0.07 25);    --bad-ink:  oklch(0.77 0.14 25);
-  --info-soft: oklch(0.3 0.06 245);   --info-ink: oklch(0.8 0.1 245);
-  --wants-soft: oklch(0.3 0.07 305);  --wants-ink: oklch(0.8 0.12 305);
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.5);
   --shadow-lg: 0 24px 60px -12px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.04);
   --scrim: rgba(0,0,0,.6);
@@ -588,26 +584,23 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .set {
   --sf: #FFFFFF; --sf2: #F8F7F3; --ink: #14151A; --mut: #64656B;
   --line: rgba(20,21,26,.08); --line2: rgba(20,21,26,.15);
-  --good: oklch(0.47 0.12 155); --good-bg: oklch(0.95 0.04 155);
-  --bad:  oklch(0.52 0.18 25);  --bad-bg:  oklch(0.96 0.03 25);
-  --warn: oklch(0.5 0.12 65);   --warn-bg: oklch(0.96 0.05 85);
-  --info: oklch(0.48 0.13 250); --info-bg: oklch(0.95 0.03 250);
+  /* Settings names its status text colour --good and its tint --good-bg: both map to the shared set */
+  --good: var(--good-ink); --good-bg: var(--good-soft);
+  --bad:  var(--bad-ink);  --bad-bg:  var(--bad-soft);
+  --warn: var(--warn-ink); --warn-bg: var(--warn-soft);
+  --info: var(--info-ink); --info-bg: var(--info-soft);
   --shadow: 0 1px 2px rgba(20,21,26,.04), 0 10px 30px -12px rgba(20,21,26,.08);
   --acc: var(--brand); --on-acc: #fff;
   --acc-txt: color-mix(in oklch, var(--acc) 78%, black);
   --acc-soft: color-mix(in oklch, var(--acc) 11%, transparent);
   --acc-line: color-mix(in oklch, var(--acc) 35%, transparent);
-  font-family: 'Geist', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
 .dark .set {
   --sf: #16181D; --sf2: #1C1F25; --ink: #F5F4EE; --mut: #9C9DA3;
   --line: rgba(245,244,238,.08); --line2: rgba(245,244,238,.16);
-  --good: oklch(0.8 0.13 155);  --good-bg: oklch(0.3 0.06 155);
-  --bad:  oklch(0.76 0.14 25);  --bad-bg:  oklch(0.3 0.07 25);
-  --warn: oklch(0.84 0.12 80);  --warn-bg: oklch(0.31 0.06 70);
-  --info: oklch(0.8 0.1 250);   --info-bg: oklch(0.3 0.06 250);
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -12px rgba(0,0,0,.5);
   --acc-txt: color-mix(in oklch, var(--acc) 62%, white);
 }
@@ -637,13 +630,10 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
    Brand comes from the app's accent; dark black swaps in a dark grey so white text on
    the hero and buttons stays readable. */
 .gl {
-  --paper: #F4F0E8; --surface: #FFFDF8; --surface2: #F1ECE2; --line: rgba(40,36,28,.09);
+  --paper: var(--bg); --surface: #FFFFFF; --surface2: var(--surface-2); --line: rgba(28,27,24,.09);
   --ink: #1E221F; --ink2: #4F554F; --ink3: #767C75;
   --shadow: 0 1px 2px rgba(48,40,24,.05), 0 8px 24px rgba(48,40,24,.07);
-  --good: #2E8A57; --good-soft: #E2F1E7; --good-ink: #1D6640;
-  --warn: #C7861A; --warn-soft: #FAEFD7; --warn-ink: #875607;
-  --bad:  #CF4436; --bad-soft:  #FAE3DF; --bad-ink:  #9B2A1F;
-  --info: #2F6BCB; --info-soft: #E2EBFA; --info-ink: #1E4C96;
+  /* Status colours come from :root */
   --scrim: rgba(30,26,20,.40);
   --brand2: var(--brand-2);
   --hero-shadow: 0 22px 44px -18px var(--brand);
@@ -656,10 +646,6 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --paper: #111311; --surface: #1A1D1A; --surface2: #252925; --line: rgba(255,255,255,.08);
   --ink: #ECEEE8; --ink2: #B6BCB4; --ink3: #8A9189;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.35);
-  --good: #4CB87A; --good-soft: #1C3326; --good-ink: #8FDCAE;
-  --warn: #E0A23C; --warn-soft: #3A2E16; --warn-ink: #F2C676;
-  --bad:  #E5604F; --bad-soft:  #3D1E1A; --bad-ink:  #F6A79D;
-  --info: #5B92E8; --info-soft: #1A2840; --info-ink: #A7C5F5;
   --scrim: rgba(0,0,0,.6);
 }
 .dark[data-accent="black"] .gl {
@@ -695,10 +681,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --surface: #FFFFFF; --surface-2: #EEEDE6; --border: #E3E1D8; --border-strong: #CFCCC1;
   --text: #1A1B18; --text-2: #46473F; --text-3: #6B6C64; --text-4: #9E9E95;
   --brand-soft: oklch(0.94 0.04 152); --brand-ink: oklch(0.4 0.1 152); --on-brand: #fff;
-  --good: oklch(0.62 0.14 150); --good-soft: oklch(0.95 0.04 150); --good-ink: oklch(0.42 0.11 150);
-  --bad:  oklch(0.6 0.19 27);   --bad-soft:  oklch(0.95 0.03 27);  --bad-ink:  oklch(0.5 0.17 27);
-  --warn: oklch(0.76 0.15 75);  --warn-soft: oklch(0.95 0.05 85);  --warn-ink: oklch(0.5 0.12 65);
-  --info: oklch(0.6 0.12 250);  --info-soft: oklch(0.95 0.03 250); --info-ink: oklch(0.46 0.12 255);
+  /* Status colours come from :root */
   --hero-a: var(--brand); --hero-b: var(--brand-deep);
   --scrim: rgba(20,22,18,.34);
   --radius-xl: 20px;
@@ -711,10 +694,6 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --surface: #15171B; --surface-2: #1D2025; --border: #262A31; --border-strong: #363B44;
   --text: #ECECE6; --text-2: #BDBEB6; --text-3: #8E8F88; --text-4: #5F615D;
   --brand-soft: oklch(0.3 0.05 152); --brand-ink: oklch(0.84 0.11 152);
-  --good: oklch(0.72 0.14 150); --good-soft: oklch(0.29 0.05 150); --good-ink: oklch(0.83 0.12 150);
-  --bad:  oklch(0.68 0.17 27);  --bad-soft:  oklch(0.3 0.06 27);   --bad-ink:  oklch(0.82 0.11 27);
-  --warn: oklch(0.8 0.14 80);   --warn-soft: oklch(0.31 0.05 75);  --warn-ink: oklch(0.86 0.11 82);
-  --info: oklch(0.7 0.11 250);  --info-soft: oklch(0.3 0.05 250);  --info-ink: oklch(0.83 0.08 250);
   --scrim: rgba(0,0,0,.55);
 }
 @supports (color: oklch(from red l c h)) {
@@ -759,12 +738,9 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
    variables per device, as in the design: phone up to 1024px, desktop above, and the right rail
    (indices, gold, news) from 1280px. */
 .mkt {
-  --bg: #F6F5F0; --surface: #FFFFFF; --surface-2: #F2F0EA; --surface-3: #E4E1D7; --border: #E6E3DA;
+  --surface: #FFFFFF; --surface-2: #F2F0EA; --surface-3: #E4E1D7; --border: #E6E3DA;
   --text: #191A17; --text-2: #45463F; --text-3: #6B6C63; --text-4: #A19F95;
-  --good: oklch(0.6 0.14 150);  --good-soft: oklch(0.95 0.045 150); --good-ink: oklch(0.45 0.12 150);
-  --bad:  oklch(0.6 0.19 27);   --bad-soft:  oklch(0.955 0.03 27);  --bad-ink:  oklch(0.5 0.18 27);
-  --warn: oklch(0.75 0.14 75);  --warn-soft: oklch(0.96 0.05 85);   --warn-ink: oklch(0.5 0.11 65);
-  --info: oklch(0.6 0.12 245);  --info-soft: oklch(0.95 0.03 245);  --info-ink: oklch(0.47 0.12 250);
+  /* Status colours come from :root */
   --shadow: 0 1px 2px rgba(30,28,20,.04), 0 6px 20px -10px rgba(30,28,20,.12);
   --brand-soft: color-mix(in oklch, var(--brand) 14%, white);
   --brand-ink: color-mix(in oklch, var(--brand) 75%, black);
@@ -777,6 +753,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --deskF: none; --deskB: none; --deskI: none; --phoneF: flex; --phoneB: block; --phoneI: inline;
   --cols: minmax(0,1fr); --gap: 14px; --h1: 26px;
   --pad: max(18px, calc(env(safe-area-inset-top, 0px) + 6px)) 16px 0;
+  --headPad: max(18px, calc(env(safe-area-inset-top, 0px) + 6px)) 16px 14px; --bodyPad: 0 16px 0;
   --heroPad: 20px 20px 18px; --heroNum: 36px; --statCols: repeat(2, minmax(0,1fr));
   --rowCols: 36px minmax(0,1fr) auto 14px; --rowPad: 12px 16px; --detailPad: 4px 16px 16px; --hit: 40px;
   --sheetPos: fixed; --sheetMaxH: 85dvh; --panelM: 0; --panelR: 24px 24px 0 0; --panelBg: var(--surface);
@@ -785,16 +762,12 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --idxCard: none; --chips: flex; --chipsM: 0 -16px; --chipsP: 2px 16px;
 
   background: var(--bg); color: var(--text);
-  font-family: 'Geist', system-ui, sans-serif; font-size: 14px; line-height: 1.4;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.4;
   font-feature-settings: 'tnum' 0; -webkit-font-smoothing: antialiased;
 }
 .dark .mkt {
-  --bg: #0D0E11; --surface: #15171B; --surface-2: #1C1F24; --surface-3: #2A2E35; --border: #24272D;
+  --surface: #15171B; --surface-2: #1C1F24; --surface-3: #2A2E35; --border: #24272D;
   --text: #ECECE7; --text-2: #BDBEB7; --text-3: #8E9089; --text-4: #5F615C;
-  --good: oklch(0.72 0.15 150); --good-soft: oklch(0.27 0.055 150); --good-ink: oklch(0.8 0.13 150);
-  --bad:  oklch(0.68 0.17 25);  --bad-soft:  oklch(0.28 0.07 25);   --bad-ink:  oklch(0.79 0.13 25);
-  --warn: oklch(0.78 0.14 80);  --warn-soft: oklch(0.29 0.06 80);   --warn-ink: oklch(0.85 0.12 85);
-  --info: oklch(0.7 0.12 245);  --info-soft: oklch(0.28 0.05 245);  --info-ink: oklch(0.82 0.09 245);
   --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 28px -14px rgba(0,0,0,.7);
   --brand-soft: color-mix(in oklch, var(--brand) 25%, var(--surface));
   --brand-ink: color-mix(in oklch, var(--brand) 55%, white);
@@ -836,6 +809,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   .mkt {
     --deskF: flex; --deskB: block; --deskI: inline; --phoneF: none; --phoneB: none; --phoneI: none;
     --gap: 20px; --h1: 30px; --pad: 28px 32px 36px;
+    --headPad: 28px 32px 20px; --bodyPad: 0 32px 36px;
     --heroPad: 26px 28px 24px; --heroNum: 46px; --statCols: repeat(3, minmax(0,1fr));
     --rowCols: 36px minmax(0,1fr) 76px 116px 112px 16px; --rowPad: 12px 20px; --detailPad: 6px 20px 18px 68px; --hit: 32px;
     --sheetPos: relative; --sheetMaxH: none; --panelM: 0 20px 14px; --panelR: 14px; --panelBg: var(--surface-2);
@@ -857,6 +831,8 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   .mkt .mkt-res:hover { background: var(--surface-3) !important; }
 }
 .mkt-page { margin: -24px -28px -40px; }
+/* Header sticks to the top like every other page; it carries the notch padding */
+.mkt-head { position: sticky; top: 0; z-index: 6; background: var(--bg); padding: var(--headPad); }
 /* Same breakpoint as .main-content's phone padding */
 @media (max-width: 1024px) {
   .mkt-page { margin: -16px -16px 0; }
@@ -877,10 +853,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .nw-scope {
   --surface: #FFFFFF; --surface-2: #F2F1EB; --surface-3: #E8E6DE; --border: #E6E4DC;
   --text: #17181B; --text-2: #45474D; --text-3: #707278; --text-4: #A3A4A8;
-  --good: oklch(0.58 0.14 150); --good-soft: oklch(0.94 0.05 150); --good-ink: oklch(0.42 0.11 150);
-  --bad:  oklch(0.58 0.18 27);  --bad-soft:  oklch(0.95 0.03 27);  --bad-ink:  oklch(0.48 0.16 27);
-  --warn: oklch(0.76 0.15 72);  --warn-soft: oklch(0.95 0.05 82);  --warn-ink: oklch(0.47 0.11 60);
-  --info-soft: oklch(0.95 0.03 250); --info-ink: oklch(0.45 0.12 250);
+  /* Status colours come from :root */
   --elev: 0 1px 2px rgba(40,36,20,.05), 0 4px 14px rgba(40,36,20,.04);
   --elev-lg: 0 -10px 50px rgba(30,28,20,.18);
   --hero-shadow: 0 22px 44px -20px color-mix(in oklch, var(--brand-deep) 60%, transparent);
@@ -892,10 +865,6 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .dark .nw-scope {
   --surface: #16171B; --surface-2: #1E2025; --surface-3: #292B31; --border: #26282E;
   --text: #F1F1EC; --text-2: #C4C5C7; --text-3: #8F9196; --text-4: #5F6167;
-  --good: oklch(0.70 0.15 150); --good-soft: oklch(0.27 0.05 150); --good-ink: oklch(0.83 0.13 150);
-  --bad:  oklch(0.62 0.17 27);  --bad-soft:  oklch(0.28 0.05 27);  --bad-ink:  oklch(0.80 0.12 27);
-  --warn: oklch(0.78 0.14 75);  --warn-soft: oklch(0.28 0.05 75);  --warn-ink: oklch(0.86 0.12 80);
-  --info-soft: oklch(0.28 0.05 250); --info-ink: oklch(0.82 0.09 250);
   --elev: 0 1px 0 rgba(255,255,255,.03) inset, 0 4px 16px rgba(0,0,0,.25);
   --elev-lg: 0 -10px 60px rgba(0,0,0,.6);
   --hero-shadow: 0 22px 44px -22px color-mix(in oklch, var(--brand) 50%, transparent);
@@ -926,7 +895,10 @@ select.nw-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
 .nw-range { width: 100%; margin: 0; accent-color: var(--brand); }
 
 /* One column on phones; two from 1024 (left: own + heading, right: safety net, owe, independence) */
-.nw-page { display: flex; flex-direction: column; gap: 18px; padding-top: env(safe-area-inset-top, 0px); }
+.nw-page { display: flex; flex-direction: column; gap: 18px; }
+/* Wealth header (Net worth + FIRE plan): sticks to the top and carries the notch padding */
+.nw-head { position: sticky; top: 0; z-index: 7; background: var(--bg); display: flex; flex-direction: column; gap: 14px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 12px; }
+@media (min-width: 1024px) { .nw-head { padding: 10px 0 14px; } }
 .nw-title { font-size: 26px; }
 .nw-seg { width: 100%; }
 .nw-hero { padding: 20px; }
@@ -968,15 +940,30 @@ select.nw-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
 }
 
 /* Spending breakdown page: donut | checklist */
+/* ── Planning (Plan + Breakdown): sticky header with tabs, cards in the Overview style ── */
+.pl-head { position: sticky; top: 0; z-index: 7; background: var(--bg); display: flex; flex-direction: column; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 12px; }
+.pl-tabs { flex: 1; max-width: 300px; }
+@media (min-width: 1024px) { .pl-head { padding: 10px 0 14px; } .pl-tabs { flex: none; width: 300px; } }
+/* Inside Planning's content, cards drop the hairline and take Overview's corner and shadow */
+.pl { --radius-xl: 24px; --radius-lg: 24px; --elev: 0 1px 2px rgba(28,27,24,0.05), 0 12px 32px -14px rgba(28,27,24,0.14); }
+.dark .pl { --elev: 0 0 0 1px rgba(255,255,255,0.04), 0 12px 32px -14px rgba(0,0,0,0.7); }
+.pl .card, .pl .card-flat, .pl .card-sm { border-color: transparent; }
+.pl .h-eyebrow { font-size: 11px; letter-spacing: .1em; color: var(--text-2); }
+
 .spend-grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
   gap: var(--row-gap);
   align-items: start;
 }
+/* Breakdown: donut (narrow) beside the category table (wide) */
+.spend-grid-rev { grid-template-columns: 1fr 1.5fr; }
 @media (max-width: 1024px) {
   .spend-grid { grid-template-columns: 1fr; }
 }
+/* Breakdown sections: a small title over a stack of cards */
+.pl-section { display: flex; flex-direction: column; gap: 14px; }
+.pl-section-title { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
 
 /* Spending breakdown: "What changed" card */
 .changes-summary {
@@ -1047,10 +1034,7 @@ select.nw-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
   --surface2: #EFEDE6;
   --shadow: 0 1px 2px rgba(28,27,24,0.05), 0 12px 32px -14px rgba(28,27,24,0.14);
   --brand-ink: color-mix(in oklch, var(--brand) 68%, black);
-  --good-soft: oklch(0.95 0.035 158); --good-ink: oklch(0.42 0.11 158);
-  --warn-soft: oklch(0.95 0.05 80);   --warn-ink: oklch(0.46 0.1 65);
-  --bad-soft:  oklch(0.95 0.035 25);  --bad-ink:  oklch(0.5 0.17 25);
-  --info-soft: oklch(0.95 0.035 245); --info-ink: oklch(0.46 0.12 245);
+  /* Status colours come from :root */
   /* The Month card and bars mix from --brand, so they follow the accent colour.
      The Month card uses the Net Worth hero's gradient. */
   --hero-grad: linear-gradient(155deg, var(--brand-deep) 0%, var(--brand) 55%, var(--brand-2) 100%);
@@ -1070,11 +1054,6 @@ select.nw-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
   --shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 12px 32px -14px rgba(0,0,0,0.7);
   --brand-ink: color-mix(in oklch, var(--brand) 50%, white);
   --brand-soft: color-mix(in oklch, var(--brand) 30%, var(--surface));
-  --good-soft: oklch(0.3 0.06 158);  --good-ink: oklch(0.82 0.12 158);
-  --warn-soft: oklch(0.28 0.05 70);  --warn-ink: oklch(0.86 0.11 80);
-  --bad-soft:  oklch(0.3 0.06 25);   --bad-ink:  oklch(0.8 0.12 25);
-  --info-soft: oklch(0.3 0.06 245);  --info-ink: oklch(0.82 0.09 245);
-  --wants: oklch(0.7 0.14 305);
   --bar:  color-mix(in oklch, var(--brand) 38%, var(--surface));
   --skel: #21232A;
 }
@@ -1766,7 +1745,7 @@ button, a, [role="button"] {
   .fire-mob { display: none !important; }
 }
 /* Sticky bar under the app header: full-bleed across the main padding */
-.fire-sticky { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--border); margin: 0 -16px; padding: 8px 16px; }
+.fire-sticky { position: sticky; top: var(--wealth-head, 0px); z-index: 6; background: var(--bg); border-bottom: 1px solid var(--border); margin: 0 -16px; padding: 8px 16px; }
 @media (min-width: 1025px) { .fire-sticky { margin: 0 -28px; padding: 10px 28px; } }
 .fire-chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 .fire-chips::-webkit-scrollbar { display: none; }
@@ -1790,10 +1769,7 @@ button, a, [role="button"] {
   --t2: var(--text-2);
   --t3: #8B8C92;
   --t4: var(--text-4);
-  --good-soft: oklch(0.94 0.045 158);  --good-ink: oklch(0.44 0.12 158);
-  --bad-soft:  oklch(0.95 0.035 25);   --bad-ink:  oklch(0.5 0.17 25);
-  --warn-soft: oklch(0.95 0.05 80);    --warn-ink: oklch(0.47 0.11 65);
-  --info-soft: oklch(0.95 0.03 245);   --info-ink: oklch(0.45 0.12 245);
+  /* Status colours come from :root */
   /* category / vehicle / avatar tints: oklch(L C hue) */
   --ts-l: 0.95; --ts-c: 0.035;
   --ti-l: 0.5;  --ti-c: 0.13;
@@ -1812,10 +1788,6 @@ button, a, [role="button"] {
   --t1: #F2F2EF;
   --t2: #B4B5BA;
   --t4: #5D5F66;
-  --good-soft: oklch(0.3 0.06 158);  --good-ink: oklch(0.82 0.13 158);
-  --bad-soft:  oklch(0.3 0.07 25);   --bad-ink:  oklch(0.8 0.13 25);
-  --warn-soft: oklch(0.32 0.06 75);  --warn-ink: oklch(0.85 0.12 75);
-  --info-soft: oklch(0.3 0.06 245);  --info-ink: oklch(0.82 0.1 245);
   --ts-l: 0.31; --ts-c: 0.05;
   --ti-l: 0.82; --ti-c: 0.11;
 }
@@ -1875,10 +1847,8 @@ button, a, [role="button"] {
   --brand-ink: color-mix(in oklch, var(--brand) 68%, black);
   --hero: linear-gradient(155deg, var(--brand-deep), var(--brand) 58%, var(--brand-2));
   --hero-shadow: 0 22px 44px -18px var(--brand);
-  --good: oklch(0.62 0.15 158); --good-soft: oklch(0.95 0.035 158); --good-ink: oklch(0.42 0.11 158);
-  --warn: oklch(0.74 0.14 75);  --warn-soft: oklch(0.95 0.05 80);   --warn-ink: oklch(0.46 0.1 65);
-  --bad:  oklch(0.6 0.18 25);   --bad-soft:  oklch(0.95 0.035 25);  --bad-ink:  oklch(0.5 0.17 25); --on-bad: #fff;
-  --info: oklch(0.6 0.13 245);  --info-soft: oklch(0.95 0.035 245); --info-ink: oklch(0.46 0.12 245);
+  /* Status colours come from :root */
+  --on-bad: #fff;
   /* Status tints that read on the accent hero */
   --on-hero-warn: oklch(0.9 0.12 85); --on-hero-bad: oklch(0.86 0.1 25);
   --scrim: rgba(20,21,26,.38);
@@ -1898,10 +1868,6 @@ button, a, [role="button"] {
   --brand-ink: color-mix(in oklch, var(--brand) 50%, white);
   --brand-soft: color-mix(in oklch, var(--brand) 26%, var(--surface));
   --hero-shadow: 0 22px 44px -22px color-mix(in oklch, var(--brand) 50%, transparent);
-  --good-soft: oklch(0.3 0.06 158);  --good-ink: oklch(0.82 0.12 158);
-  --warn-soft: oklch(0.28 0.05 70);  --warn-ink: oklch(0.86 0.11 80);
-  --bad-soft:  oklch(0.3 0.06 25);   --bad-ink:  oklch(0.8 0.12 25); --on-bad: #fff;
-  --info-soft: oklch(0.3 0.06 245);  --info-ink: oklch(0.82 0.09 245);
   --scrim: rgba(0,0,0,.6);
   --shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 12px 32px -14px rgba(0,0,0,0.7);
   --sel-shadow: 0 1px 2px rgba(0,0,0,.4);

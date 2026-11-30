@@ -8,7 +8,7 @@ import { useAppStore } from '@/store/appStore'
 import { usePrivacy } from '@/store/privacyStore'
 import { useAuth } from '@/context/AuthContext'
 import { useRefreshData } from '@/hooks/useData'
-import { addAsset, updateAsset, deleteAsset, addLiability, updateLiability, deleteLiability, setEmergencyFund, setUserSettings } from '@/lib/firestore'
+import { addAsset, updateAsset, deleteAsset, addLiability, updateLiability, deleteLiability, setUserSettings } from '@/lib/firestore'
 import AddTransactionModal from '@/components/transactions/AddTransactionModal'
 import { buildMonthlySummary, buildSavingsByVehicle, EMERGENCY_FUND_VEHICLE, getCycleMonth, isSavingsTransfer } from '@/lib/utils'
 import { getCycleRange } from '@/lib/cycle'
@@ -26,11 +26,12 @@ import LinkSavingsModal from './LinkSavingsModal'
 import LiabilityModal from './LiabilityModal'
 import MyAssetsSection, { holdingName } from './MyAssetsSection'
 import MutualFundProjection from './MutualFundProjection'
-import WealthTabs from './WealthTabs'
+import WealthHeader from './WealthHeader'
+import EmergencyFundForm from '@/components/ui/EmergencyFundForm'
 import EmergencyFundTransactions, { useEfTransactions } from './EmergencyFundTransactions'
 import EfPaybackBanner from '@/components/emergency/EfPayback'
 import { DeleteSheet, HoldingSheet, LiabilitySheet, UnlinkedSheet, type LiabilityView } from './NetWorthSheets'
-import { CARD, EYEBROW, PILL_BTN, PrivacySwitch, Tap, ZoneHead, maskWith, monogram, pc, rs } from './nwUi'
+import { CARD, EYEBROW, PILL_BTN, Tap, ZoneHead, maskWith, monogram, pc, rs } from './nwUi'
 
 // ── Liability metadata ────────────────────────────────────────────────────────
 
@@ -189,32 +190,7 @@ export default function NetWorthPage() {
 
   // EF inline edit
   const [efEditing, setEfEditing] = useState(false)
-  const [efBalance, setEfBalance] = useState('')
-  const [efTarget, setEfTarget] = useState('')
-  const [efSaving, setEfSaving] = useState(false)
-
-  function openEfEdit() {
-    setEfBalance(emergencyFund?.currentBalance ? String(emergencyFund.currentBalance) : '')
-    setEfTarget(emergencyFund?.targetAmount ? String(emergencyFund.targetAmount) : avgSpend > 0 ? String(Math.round(avgSpend * 6)) : '')
-    setEfEditing(true)
-  }
-
-  async function saveEf() {
-    if (!user) return
-    setEfSaving(true)
-    try {
-      await setEmergencyFund(user.uid, {
-        targetAmount:   Number(efTarget)  || emergencyFund?.targetAmount  || 0,
-        currentBalance: Number(efBalance) || 0,
-        usedAmount:     emergencyFund?.usedAmount ?? 0,
-        lastUpdated:    new Date().toISOString(),
-      })
-      await refresh()
-      setEfEditing(false)
-      toast.success('Emergency fund updated')
-    } catch { toast.error('Failed to save') }
-    finally { setEfSaving(false) }
-  }
+  const openEfEdit = () => setEfEditing(true)
 
   // Savings vehicles (transaction-derived), excluding Emergency Fund. A savings transaction
   // linked to a holding is already inside that holding's value, so it is left out here —
@@ -342,21 +318,13 @@ export default function NetWorthPage() {
 
   return (
     <div className="nw-scope nw-page anim-page">
-      {/* Header: title, price refresh (desktop), privacy switch, tabs */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <h1 className="nw-title" style={{ margin: 0, fontWeight: 700, letterSpacing: '-.03em', lineHeight: 1.4 }}>Wealth</h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button onClick={reloadPrices} disabled={refreshing} className="nw-desk"
-              style={{ alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-2)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
-              ↻ {refreshing ? 'Updating…' : pricesAt ? `Prices ${format(pricesAt, 'HH:mm')}` : 'Prices'}
-            </button>
-            <PrivacySwitch />
-          </div>
-        </div>
-        <WealthTabs active="networth" />
-      </div>
-
+      {/* Header: title, price refresh (desktop), privacy switch, tabs — shared with the FIRE plan */}
+      <WealthHeader active="networth" right={
+        <button onClick={reloadPrices} disabled={refreshing} className="nw-desk"
+          style={{ alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-2)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
+          ↻ {refreshing ? 'Updating…' : pricesAt ? `Prices ${format(pricesAt, 'HH:mm')}` : 'Prices'}
+        </button>
+      } />
       {/* Net worth hero */}
       <div className="nw-hero" style={{
         position: 'relative', overflow: 'hidden', borderRadius: 26, color: '#fff', boxShadow: 'var(--hero-shadow)',
@@ -535,25 +503,8 @@ export default function NetWorthPage() {
             </div>
 
             {efEditing ? (
-              <form onSubmit={e => { e.preventDefault(); saveEf() }} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10 }}>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-                    <span className="nw-label">Current balance</span>
-                    <input className="nw-input" type="number" inputMode="decimal" min="0" placeholder="₹0" value={efBalance} onChange={e => setEfBalance(e.target.value)} autoFocus />
-                  </label>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-                    <span className="nw-label">Target</span>
-                    <input className="nw-input" type="number" inputMode="decimal" min="0" placeholder="₹0" value={efTarget} onChange={e => setEfTarget(e.target.value)} />
-                  </label>
-                </div>
-                {avgSpend > 0 && Number(efTarget) > 0 && (
-                  <div style={{ fontSize: 12, color: 'var(--text-3)' }}>{rs(Number(efTarget))} covers {(Number(efTarget) / avgSpend).toFixed(1)} months of your average spending.</div>
-                )}
-                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                  <button type="button" onClick={() => setEfEditing(false)} style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 'none', background: 'transparent', color: 'var(--text-2)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
-                  <button type="submit" disabled={efSaving} style={{ height: 36, padding: '0 18px', borderRadius: 999, border: 'none', background: 'var(--brand)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{efSaving ? 'Saving…' : 'Save'}</button>
-                </div>
-              </form>
+              /* The same form as the Overview card: target any time, balance only at first setup */
+              <EmergencyFundForm fund={emergencyFund ?? null} avgSpend={avgSpend} onDone={() => setEfEditing(false)} />
             ) : ef ? (<>
               <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
                 <div>

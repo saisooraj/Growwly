@@ -1,6 +1,5 @@
 'use client'
 
-import { Eye, EyeOff } from 'lucide-react'
 import { formatCurrencyFull } from '@/lib/utils'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 
@@ -12,13 +11,12 @@ interface Props {
   momPct: number | null
   topCategory: string | null
   masked: boolean
-  onToggleMasked: () => void
   // Pace forecast — only meaningful (and only passed) when viewing the live, in-progress cycle.
   projectedTotal?: number | null
   plannedTotal?: number
 }
 
-export default function SpendingKpiRow({ totalSpent, avgPerDay, momPct, topCategory, masked, onToggleMasked, projectedTotal, plannedTotal }: Props) {
+export default function SpendingKpiRow({ totalSpent, avgPerDay, momPct, topCategory, masked, projectedTotal, plannedTotal }: Props) {
   const overBudget = projectedTotal != null && plannedTotal != null && plannedTotal > 0 && projectedTotal > plannedTotal
 
   const tiles = [
@@ -35,7 +33,8 @@ export default function SpendingKpiRow({ totalSpent, avgPerDay, momPct, topCateg
       color: 'var(--text)',
     },
     ...(projectedTotal != null ? [{
-      label: 'Projected (month end)',
+      // All spending at the current pace, budgeted or not (Plan's "Budget at month end" is budgeted categories against the plan)
+      label: 'All spending by month end',
       value: masked ? MASK : formatCurrencyFull(Math.round(projectedTotal)),
       color: overBudget ? 'var(--bad-ink)' : 'var(--text)',
     }] : []),
@@ -43,19 +42,6 @@ export default function SpendingKpiRow({ totalSpent, avgPerDay, momPct, topCateg
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '.08em' }}>
-          Overview
-        </span>
-        <button
-          onClick={onToggleMasked}
-          className="pressable"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontFamily: 'inherit' }}
-        >
-          {masked ? <Eye size={12} /> : <EyeOff size={12} />}
-          {masked ? 'Show' : 'Hide'}
-        </button>
-      </div>
       <div className="gw-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
         {tiles.map(t => (
           <div key={t.label} className="card-sm" style={{ padding: '12px 14px' }}>

@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom'
 import { X, TrendingDown, TrendingUp, Minus, Calendar, AlertCircle, Zap, ChevronDown, Pencil } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import type { FinancialPulse } from '@/types'
-import { formatCurrency, formatCurrencyFull } from '@/lib/utils'
+// ₹ figures here follow the app-wide "Hide amounts" switch
+import { formatCurrencyOrMask as formatCurrency, formatCurrencyFullOrMask as formatCurrencyFull } from '@/lib/maskedMoney'
+import { usePrivacy } from '@/store/privacyStore'
 import { HEALTH_MAX } from '@/lib/pulse'
 import { CategoryIcon, getCategoryDisplayName, GoalIcon } from '@/lib/categoryIcons'
 
@@ -779,6 +781,8 @@ interface Props {
 
 export default function PulseSheet({ open, onClose, pulse, focus }: Props) {
   const [mounted, setMounted] = useState(false)
+  // Redraw when the "Hide amounts" switch flips: every ₹ figure here is masked while it's on
+  usePrivacy(s => s.masked)
 
   useEffect(() => { setMounted(true) }, [])
 

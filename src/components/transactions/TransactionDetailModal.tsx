@@ -17,7 +17,7 @@ import { useAppStore } from '@/store/appStore'
 import type { Transaction } from '@/types'
 import AddTransactionModal from './AddTransactionModal'
 import AddBorrowingModal from '@/components/borrowings/AddBorrowingModal'
-import { KIND, MONO, R, avatarStyle, initialStyle, kindOf, lookOf, pillStyle, titleOf, type ViewTx } from './txnView'
+import { KIND, MASK, MONO, R, avatarStyle, initialStyle, kindOf, lookOf, mask, pillStyle, titleOf, useReveal, type ViewTx } from './txnView'
 import toast from 'react-hot-toast'
 
 /** Page-level toast: text plus an optional Undo */
@@ -58,6 +58,9 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
   const refresh = useRefreshData()
   const { projects, borrowings, transactions, assets, settings } = useAppStore()
   const desktop = useIsDesktop()
+  // ₹ figures here follow the app-wide "Hide amounts" switch
+  const reveal = useReveal()
+  const M = (t: ReactNode) => (typeof t === 'string' ? mask(t, reveal) : t)
   const [editOpen, setEditOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -366,11 +369,11 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
 
               <div style={{ padding: '22px 20px 18px', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start', flex: 'none' }}>
                 <div style={{ fontFamily: MONO, fontSize: 40, fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.05, color: K.col, overflowWrap: 'anywhere' }}>
-                  {K.sign}{R(tx.amount)}
+                  {reveal ? `${K.sign}${R(tx.amount)}` : MASK}
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span style={pillStyle(K.pill[1], true)}>{K.pill[0]}</span>
-                  {sub && <span style={{ fontSize: 13, color: 'var(--t2)' }}>{sub}</span>}
+                  {sub && <span style={{ fontSize: 13, color: 'var(--t2)' }}>{M(sub)}</span>}
                 </div>
               </div>
 
@@ -381,16 +384,16 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
                     <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
                       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--t3)' }}>{r.label}</div>
                       {r.go ? (
-                        <button dir="auto" onClick={() => onNavigate?.(r.go!)} style={{ ...VAL, color: 'var(--good-ink)', fontWeight: 600, background: 'none', border: 0, padding: 0, textAlign: 'left' }}>{r.value}</button>
+                        <button dir="auto" onClick={() => onNavigate?.(r.go!)} style={{ ...VAL, color: 'var(--good-ink)', fontWeight: 600, background: 'none', border: 0, padding: 0, textAlign: 'left' }}>{M(r.value)}</button>
                       ) : (
-                        <div dir="auto" style={VAL}>{r.value}</div>
+                        <div dir="auto" style={VAL}>{M(r.value)}</div>
                       )}
-                      {r.sub && <div style={{ fontSize: 12, color: 'var(--t2)', lineHeight: 1.45 }}>{r.sub}</div>}
+                      {r.sub && <div style={{ fontSize: 12, color: 'var(--t2)', lineHeight: 1.45 }}>{M(r.sub)}</div>}
                       {r.list && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
                           {r.list.map(it => (
                             <button key={it.go.id} className="txn-hover" onClick={() => onNavigate?.(it.go)} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '0 12px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--t1)', textAlign: 'left' }}>
-                              <span style={{ fontFamily: MONO, fontSize: 13, color: 'var(--good-ink)', fontWeight: 600 }}>{it.text}</span>
+                              <span style={{ fontFamily: MONO, fontSize: 13, color: 'var(--good-ink)', fontWeight: 600 }}>{M(it.text)}</span>
                               <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--t2)' }}>{it.meta}</span>
                               <ChevronRight size={14} color="var(--t3)" style={{ flex: 'none' }} />
                             </button>

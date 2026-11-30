@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { Sym, MONO, card, sub, rowTitle, btnOutline, btnPrimary, btnGhostBad, btnBad, field } from '@/components/settings/ui'
 import toast from 'react-hot-toast'
 
@@ -231,7 +231,7 @@ export default function LinkedAccounts() {
         <button onClick={logout} style={{ ...btnBad(), gap: 8 }}><Sym name="logout" size={18} />Sign out</button>
       </div>
 
-      <ConfirmDialog
+      <ConfirmSheet
         open={!!confirmUnlink}
         message={`Remove ${confirmUnlink === 'google.com' ? 'Google' : 'email/password'} from your account? You must have at least one sign-in method.`}
         confirmLabel="Remove"

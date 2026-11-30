@@ -2,14 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ChevronLeft, ChevronRight, Sun, Moon, Plus, Search, Flame } from 'lucide-react'
-import { useTheme } from 'next-themes'
+import { ArrowLeft, Plus, Search } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
 import { useAuth } from '@/context/AuthContext'
 import { AddEntryMenu } from '@/components/transactions/AddEntryMenu'
-import { getLast6Months, getMonthLabel, computeMoneyStreak } from '@/lib/utils'
-import { getCycleRange, formatCycleRange } from '@/lib/cycle'
+import { getLast6Months } from '@/lib/utils'
+import { getCycleRange } from '@/lib/cycle'
 import { usePathname, useRouter } from 'next/navigation'
+import MonthSwitcher from './MonthSwitcher'
 import { usePrivacy } from '@/store/privacyStore'
 import { format, parseISO } from 'date-fns'
 
@@ -24,10 +24,16 @@ const PAGE_META: Record<string, { title: string; sub: string; back?: { href: str
   '/borrowings':   { title: 'Borrowings',    sub: 'Who owes whom' },
   '/upcoming':     { title: 'Upcoming',      sub: 'Bills, autopay & scheduled income' },
   '/tasks':        { title: 'Tasks',         sub: 'Money to-dos and reminders' },
-  '/health':       { title: 'Money Health',  sub: 'Habits, streaks & momentum' },
+  '/health':       { title: 'Health',        sub: 'Daily movement routines' },
   '/market':       { title: 'Market',        sub: 'Stocks, funds, gold & news' },
   '/settings':     { title: 'Settings',      sub: 'Account, mode & appearance' },
 }
+
+// Pages that draw their own header (see the notes in Header below)
+const OWN_HEADER = new Set(['/transactions', '/networth', '/networth/fire', '/upcoming', '/settings', '/market', '/goals', '/borrowings', '/planning', '/planning/spending'])
+
+// Pages whose content follows the header month switcher
+const MONTH_PAGES = new Set(['/'])
 
 function BackLink({ href, label, size }: { href: string; label: string; size: number }) {
   return (
@@ -52,29 +58,6 @@ function getGreeting(): string {
   if (h < 12) return 'Good morning,'
   if (h < 17) return 'Good afternoon,'
   return 'Good evening,'
-}
-
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  if (!mounted) return <div style={{ width: 36, height: 36 }} />
-  return (
-    <button
-      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      style={{
-        width: 36, height: 36, borderRadius: 11, border: '1px solid var(--border)',
-        background: 'var(--surface)', cursor: 'pointer',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-2)',
-        transition: 'background .15s', flexShrink: 0,
-      }}
-      onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-2)')}
-      onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface)')}
-      title="Toggle theme"
-    >
-      {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-    </button>
-  )
 }
 
 // ── Privacy (home): one switch hides every ₹ figure ────────────────────────────
@@ -134,7 +117,7 @@ function HomePhoneHeader({ firstName, greeting }: { firstName: string; greeting:
   }
   return (
     <div className="ov" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-      <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--brand-soft)', color: 'var(--brand-ink)', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 15, flex: 'none' }}>{initial}</div>
+      <Link href="/settings" aria-label="Profile and settings" title="Profile and settings" className="pressable" style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--brand-soft)', color: 'var(--brand-ink)', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 15, flex: 'none', textDecoration: 'none', WebkitTapHighlightColor: 'transparent' }}>{initial}</Link>
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 12.5, color: 'var(--ink2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {transactions.length === 0 ? `Welcome to Growwly, ${firstName}` : `${greeting} ${firstName}`}
@@ -202,7 +185,8 @@ function SearchBar() {
           ref={inputRef}
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Search..."
+          placeholder="Search transactions…"
+          aria-label="Search transactions"
           style={{
             border: 'none', background: 'transparent', outline: 'none',
             fontSize: 13, color: 'var(--text)', flex: 1, minWidth: 0,
@@ -227,23 +211,15 @@ function SearchBar() {
 export default function Header({ title, scrolled = false, onAdd, onScan }: { title?: string; scrolled?: boolean; onAdd?: () => void; onScan?: () => void }) {
   const pathname = usePathname()
   const { user } = useAuth()
-  const { selectedMonth, setSelectedMonth, settings, transactions } = useAppStore()
   const [addMenuOpen, setAddMenuOpen] = useState(false)
 
-  const moneyStreak = computeMoneyStreak(transactions, settings?.noSpendDays ?? [])
-
-  const months     = getLast6Months()
-  const currentIdx = months.indexOf(selectedMonth)
-  const canPrev    = currentIdx > 0
-  const canNext    = currentIdx < months.length - 1
   const meta       = PAGE_META[pathname] ?? { title: title ?? 'Overview', sub: '' }
   const isHome     = pathname === '/'
   const firstName  = user?.displayName?.split(' ')[0] ?? 'there'
   const greeting   = getGreeting()
   const compactLabel = isHome ? `${greeting} ${firstName}` : meta.title
-
-  function prev() { if (canPrev) setSelectedMonth(months[currentIdx - 1]) }
-  function next() { if (canNext) setSelectedMonth(months[currentIdx + 1]) }
+  // The month switcher only shows where the page reads the selected month
+  const usesMonth = MONTH_PAGES.has(pathname)
 
   // Transactions draws its own header: the month switcher there also reads "All time" while searching.
   // Net Worth draws its own too: the Wealth title, price refresh and privacy switch.
@@ -252,7 +228,8 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
   // Market draws its own: the market status and the privacy switch.
   // Goals draws its own sticky header with the privacy switch, New and the All / Goals / Projects filter.
   // Borrowings draws its own: search, the privacy switch, People and Add record.
-  if (pathname === '/transactions' || pathname === '/networth' || pathname === '/upcoming' || pathname === '/settings' || pathname === '/market' || pathname === '/goals' || pathname === '/borrowings') return null
+  // The FIRE plan shares Net Worth's Wealth header.
+  if (OWN_HEADER.has(pathname)) return null
 
   return (
     <header
@@ -296,10 +273,10 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
               {meta.back && <BackLink href={meta.back.href} label={meta.back.label} size={32} />}
               <div style={{ minWidth: 0 }}>
-                <h1 style={{ margin: 0, fontSize: 15, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <h1 className="page-title" style={{ color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {meta.title}
                 </h1>
-                <div style={{ fontSize: 11, color: 'var(--text-3)', fontWeight: 500, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-3)', fontWeight: 500, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {meta.sub}
                 </div>
               </div>
@@ -327,14 +304,14 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
       {/* ── DESKTOP title ── */}
       <div className="hidden lg:block" style={{ minWidth: 0 }}>
         {isHome ? (
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, color: 'var(--text)' }}>
+          <h1 className="page-title" style={{ color: 'var(--text)' }}>
             Overview
           </h1>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {meta.back && <BackLink href={meta.back.href} label={meta.back.label} size={36} />}
             <div style={{ minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, color: 'var(--text)' }}>
+              <h1 className="page-title" style={{ color: 'var(--text)' }}>
                 {meta.title}
               </h1>
               <div style={{ fontSize: 12.5, color: 'var(--text-3)', fontWeight: 500, marginTop: 2 }}>
@@ -351,51 +328,11 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
       {/* ── Search bar (desktop, hidden on /transactions which has its own) ── */}
       {pathname !== '/transactions' && <SearchBar />}
 
+      {usesMonth && (
       <div className={isHome ? 'hidden lg:flex' : 'flex'} style={{ alignItems: 'center', gap: 10, flexShrink: 0 }}>
-      {/* ── Month switcher ── */}
-      <div style={{
-        display: 'flex', alignItems: 'center',
-        border: '1px solid var(--border)', borderRadius: 13,
-        background: 'var(--surface)', boxShadow: 'var(--elev)',
-        overflow: 'hidden', flexShrink: 0,
-      }}>
-        <button onClick={prev} disabled={!canPrev}
-          style={{ border: 'none', background: 'transparent', cursor: canPrev ? 'pointer' : 'default', padding: '8px 9px', display: 'flex', alignItems: 'center', color: 'var(--text-3)', opacity: canPrev ? 1 : 0.3 }}>
-          <ChevronLeft size={15} strokeWidth={2.5} />
-        </button>
-        <div style={{ padding: '0 8px', minWidth: 84, textAlign: 'center' }}>
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.3, fontFamily: "'Geist Mono', monospace" }}>
-            {getMonthLabel(selectedMonth)}
-          </div>
-          {settings?.salaryCycleRule && settings.salaryCycleRule !== 'none' && (() => {
-            const { start, end } = getCycleRange(selectedMonth, settings)
-            return (
-              <div style={{ fontSize: 10, color: 'var(--text-4)', lineHeight: 1.2, marginTop: 1 }}>
-                {formatCycleRange(start, end)}
-              </div>
-            )
-          })()}
-        </div>
-        <button onClick={next} disabled={!canNext}
-          style={{ border: 'none', background: 'transparent', cursor: canNext ? 'pointer' : 'default', padding: '8px 9px', display: 'flex', alignItems: 'center', color: 'var(--text-3)', opacity: canNext ? 1 : 0.3 }}>
-          <ChevronRight size={15} strokeWidth={2.5} />
-        </button>
+      <MonthSwitcher />
       </div>
-
-      <ThemeToggle />
-
-      {/* ── Money streak ── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 5,
-        padding: '6px 11px', borderRadius: 20, flexShrink: 0,
-        background: moneyStreak > 0 ? '#f9731622' : 'var(--surface-2)',
-        color:      moneyStreak > 0 ? '#f97316'   : 'var(--text-4)',
-        fontWeight: 700, fontSize: 13.5,
-      }}>
-        <Flame size={14} />
-        {moneyStreak}
-      </div>
-      </div>
+      )}
 
       {isHome && <PrivacyButton />}
 

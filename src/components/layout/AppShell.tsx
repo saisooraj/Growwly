@@ -14,6 +14,7 @@ import OnboardingTourModal from '@/components/onboarding/OnboardingTourModal'
 import SpotlightModal from '@/components/announcements/SpotlightModal'
 import { EfPaybackPrompt } from '@/components/emergency/EfPayback'
 import { useAppStore } from '@/store/appStore'
+import { useAddEntry } from '@/store/addEntryStore'
 import { PullToRefreshContext } from './PullToRefresh'
 import LoadingDrop from '@/components/ui/LoadingDrop'
 import { computeLongestMoneyStreak } from '@/lib/utils'
@@ -380,8 +381,13 @@ export default function AppShell({ title, children, fillPage }: Props) {
   const [scrollY, setScrollY] = useState(0)
   const [pull, setPull] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [addOpen, setAddOpen] = useState(false)
-  const [scanOpen, setScanOpen] = useState(false)
+  // The app's one Add transaction popup and bill scanner (opened from anywhere via useAddEntry)
+  const addOpen = useAddEntry(s => s.addOpen)
+  const scanOpen = useAddEntry(s => s.scanOpen)
+  const openAdd = useAddEntry(s => s.openAdd)
+  const openScan = useAddEntry(s => s.openScan)
+  const closeAdd = useAddEntry(s => s.closeAdd)
+  const closeScan = useAddEntry(s => s.closeScan)
 
   // ── N opens Add transaction from any page ───────────────────────────────────
   // Skipped while typing in a field or when another dialog is already open
@@ -392,7 +398,7 @@ export default function AppShell({ title, children, fillPage }: Props) {
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
       if (document.querySelector('[role="dialog"], [aria-modal="true"]')) return
       e.preventDefault()
-      setAddOpen(true)
+      useAddEntry.getState().openAdd()
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
@@ -530,7 +536,7 @@ export default function AppShell({ title, children, fillPage }: Props) {
       <div className="app">
         <Sidebar />
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: '100dvh' }}>
-          <Header title={title} scrolled={scrolled} onAdd={() => setAddOpen(true)} onScan={() => setScanOpen(true)} />
+          <Header title={title} scrolled={scrolled} onAdd={openAdd} onScan={openScan} />
           <AdminAuthAlertBanner />
           <main
             ref={mainRef}
@@ -569,8 +575,8 @@ export default function AppShell({ title, children, fillPage }: Props) {
         <FloatingActions />
 
       {/* Global add-transaction modal — lives outside the scroll/transform tree */}
-      <AddTransactionModal open={addOpen} onClose={() => setAddOpen(false)} />
-      <BillScannerModal open={scanOpen} onClose={() => setScanOpen(false)} />
+      <AddTransactionModal open={addOpen} onClose={closeAdd} />
+      <BillScannerModal open={scanOpen} onClose={closeScan} />
       <EfPaybackPrompt />
 
       {/* Badge celebration — shown once per newly earned badge */}

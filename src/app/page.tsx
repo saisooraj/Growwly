@@ -31,8 +31,8 @@ import EfPaybackBanner from '@/components/emergency/EfPayback'
 import PulseSheet from '@/components/pulse/PulseSheet'
 import MonthlyRecap from '@/components/dashboard/MonthlyRecap'
 import RecurringPromptModal from '@/components/dashboard/RecurringPromptModal'
-import LogPaymentModal from '@/components/upcoming/LogPaymentModal'
-import AddTransactionModal from '@/components/transactions/AddTransactionModal'
+import QuickPaySheet from '@/components/upcoming/QuickPaySheet'
+import { useAddEntry } from '@/store/addEntryStore'
 
 export default function RootPage() {
   const { user, loading: authLoading } = useAuth()
@@ -91,7 +91,6 @@ function DashboardPage() {
   const settings = useAppStore(s => s.settings)
   const transactions = useAppStore(s => s.transactions)
   const upcoming = useAppStore(s => s.upcomingExpenses)
-  const payments = useAppStore(s => s.upcomingPayments)
   const goals = useAppStore(s => s.savingsGoals)
   const masked = usePrivacy(s => s.masked)
   const hydratePrivacy = usePrivacy(s => s.hydrate)
@@ -106,13 +105,12 @@ function DashboardPage() {
   const [recapOpen, setRecapOpen] = useState(false)
   const [recurringOpen, setRecurringOpen] = useState(false)
   const [payId, setPayId] = useState<string | null>(null)
-  const [addOpen, setAddOpen] = useState(false)
   const [tick, setTick] = useState(0)
   const emergency = useRef<EmergencyHandle>(null)
   const bump = useCallback(() => setTick(t => t + 1), [])
 
   const actions: OverviewActions = useMemo(() => ({
-    openAdd: () => setAddOpen(true),
+    openAdd: () => useAddEntry.getState().openAdd(),
     openDetails: focus => setDetails({ open: true, focus }),
     openRecap: () => setRecapOpen(true),
     openRecurring: () => setRecurringOpen(true),
@@ -140,7 +138,7 @@ function DashboardPage() {
   if (!has.upcoming) chips.push({ label: 'Upcoming bill', href: '/upcoming' })
   if (!has.goals || !has.savings) chips.push({ label: 'Savings goal', href: '/goals' })
   if (!has.loans) chips.push({ label: 'Money lent or borrowed', href: '/borrowings' })
-  if (!transactions.some(t => t.isRecurring)) chips.push({ label: 'Recurring payment', onClick: () => setAddOpen(true) })
+  if (!transactions.some(t => t.isRecurring)) chips.push({ label: 'Recurring payment', onClick: () => useAddEntry.getState().openAdd() })
 
   const BLOCKS: Record<string, React.ReactNode> = {
     month: <MonthCard isNew={isNew} />,
@@ -158,8 +156,6 @@ function DashboardPage() {
   const visible = order.filter(id => BLOCKS[id] && has[id] && !hidden.has(id))
   // Phones stack every block full width in the saved order
   const layout = mid ? packRows(visible.map(id => ({ id, span: SPAN[id][wide ? 0 : 1] }))) : visible.map(id => ({ id, span: 12 }))
-  const payItem = payId ? upcoming.find(u => u.id === payId) ?? null : null
-  const paidSoFar = payId ? payments.filter(p => p.upcomingId === payId).reduce((s, p) => s + p.amount, 0) : 0
 
   return (
     <AppShell title="Overview">
@@ -187,8 +183,8 @@ function DashboardPage() {
         <PulseSheet open={details.open} focus={details.focus} onClose={() => setDetails({ open: false })} pulse={pulse} />
         <MonthlyRecap open={recapOpen} onClose={() => { setRecapOpen(false); bump() }} />
         <RecurringPromptModal open={recurringOpen} onClose={() => { setRecurringOpen(false); bump() }} />
-        <LogPaymentModal open={!!payItem} onClose={() => setPayId(null)} item={payItem} alreadyPaid={paidSoFar} />
-        <AddTransactionModal open={addOpen} onClose={() => setAddOpen(false)} />
+        {/* Same Pay sheet and save as the Upcoming page */}
+        <QuickPaySheet itemId={payId} onClose={() => setPayId(null)} />
       </OverviewCtx.Provider>
     </AppShell>
   )

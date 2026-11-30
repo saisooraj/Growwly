@@ -6,7 +6,10 @@ import { ChevronLeft, ChevronRight, X, TrendingUp, TrendingDown, Minus, Download
 import { IconChartBar, IconTrophy, IconPigMoney, IconCoin } from '@tabler/icons-react'
 import { useAppStore } from '@/store/appStore'
 import { useAuth } from '@/context/AuthContext'
-import { buildMonthlySummary, formatCurrencyFull, downloadJSON, getCycleMonth } from '@/lib/utils'
+import { buildMonthlySummary, downloadJSON, getCycleMonth } from '@/lib/utils'
+// ₹ figures here follow the app-wide "Hide amounts" switch
+import { formatCurrencyFullOrMask as formatCurrencyFull } from '@/lib/maskedMoney'
+import { usePrivacy } from '@/store/privacyStore'
 import { exportAllUserData } from '@/lib/firestore'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { format, subMonths, parseISO } from 'date-fns'
@@ -55,6 +58,8 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
   const { user } = useAuth()
   const [slide, setSlide] = useState(0)
   const [exporting, setExporting] = useState(false)
+  // Redraw when the "Hide amounts" switch flips: every ₹ figure here is masked while it's on
+  usePrivacy(s => s.masked)
 
   const currMonth     = getCycleMonth(settings)
   const prevMonth     = format(subMonths(parseISO(`${currMonth}-01`), 1), 'yyyy-MM')

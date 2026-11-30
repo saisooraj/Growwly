@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import { Eye, EyeOff, FilterX, Globe, SearchX, Sprout, X } from 'lucide-react'
-import { MASK, MONO, R, avatarStyle, mask } from './txnView'
+import { MASK, MONO, R, avatarStyle, mask, useReveal } from './txnView'
 import { EYEBROW } from './TxnFilters'
 
 export type Note = [text: string, color: string]
@@ -108,6 +108,7 @@ export function FilterSummary({ badges, count, spent, income, phone }: {
 }) {
   const net = income - spent
   const fig = phone ? 17 : 22
+  const reveal = useReveal()
   const stat = (label: string, value: ReactNode) => (
     <div>
       <div style={EYEBROW}>{label}</div>
@@ -128,8 +129,8 @@ export function FilterSummary({ badges, count, spent, income, phone }: {
       </div>
       <div style={{ display: 'flex', gap: 24 }}>
         {stat('Count', <div style={{ fontFamily: MONO, fontSize: fig, marginTop: 2 }}>{count}</div>)}
-        {stat('Spent', <div style={{ fontFamily: MONO, fontSize: fig, marginTop: 2 }}>{R(spent)}</div>)}
-        {income > 0 && stat('Net', <div style={{ fontFamily: MONO, fontSize: fig, fontWeight: 500, marginTop: 2, color: net >= 0 ? 'var(--good-ink)' : 'var(--bad-ink)' }}>{netText(net)}</div>)}
+        {stat('Spent', <div style={{ fontFamily: MONO, fontSize: fig, marginTop: 2 }}>{mask(R(spent), reveal)}</div>)}
+        {income > 0 && stat('Net', <div style={{ fontFamily: MONO, fontSize: fig, fontWeight: 500, marginTop: 2, color: net >= 0 ? 'var(--good-ink)' : 'var(--bad-ink)' }}>{mask(netText(net), reveal)}</div>)}
       </div>
     </div>
   )
@@ -141,10 +142,11 @@ export function SavingsSummary({ title, total, color, icon, inAmt, outAmt, phone
   title: string; total: number; color: string; icon: ReactNode; inAmt: number; outAmt: number; phone: boolean
 }) {
   const net = inAmt - outAmt
+  const reveal = useReveal()
   const stat = (label: string, value: string, c: string) => (
     <div>
       <div style={EYEBROW}>{label}</div>
-      <div style={{ fontFamily: MONO, fontSize: phone ? 16 : 17, fontWeight: 500, marginTop: 2, color: c, whiteSpace: 'nowrap' }}>{value}</div>
+      <div style={{ fontFamily: MONO, fontSize: phone ? 16 : 17, fontWeight: 500, marginTop: 2, color: c, whiteSpace: 'nowrap' }}>{mask(value, reveal)}</div>
     </div>
   )
   return (
@@ -153,7 +155,7 @@ export function SavingsSummary({ title, total, color, icon, inAmt, outAmt, phone
         <span style={avatarStyle(color, 44, 13)}>{icon}</span>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 13, color: 'var(--t2)' }}>{title}</div>
-          <div style={{ fontFamily: MONO, fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em' }}>{R(total)}</div>
+          <div style={{ fontFamily: MONO, fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em' }}>{mask(R(total), reveal)}</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 20 }}>

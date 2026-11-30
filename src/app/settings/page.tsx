@@ -171,7 +171,7 @@ function Desktop({ body }: { body: (k: SectionKey, compact: boolean) => ReactNod
     <>
       <header style={{ position: 'sticky', top: 0, zIndex: 5, display: 'flex', alignItems: 'center', gap: 12, padding: '18px 48px', background: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
         <div style={{ minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, lineHeight: 1.2, letterSpacing: '-0.02em' }}>Settings</h1>
+          <h1 className="page-title">Settings</h1>
           <div style={{ fontSize: 13, color: 'var(--mut)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Synced to your account · {user?.email}</div>
         </div>
         <div style={{ flex: 1 }} />
@@ -270,7 +270,7 @@ function Phone({ body, pushOn }: { body: (k: SectionKey, compact: boolean) => Re
           </button>
         </div>
         <div style={{ padding: '2px 20px 16px' }}>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.025em' }}>{meta.label}</h1>
+          <h1 className="page-title">{meta.label}</h1>
           <div style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--mut)', marginTop: 4 }}>{meta.phoneDesc ?? meta.desc}</div>
         </div>
         <div style={{ padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -325,7 +325,7 @@ function PhoneRoot({ open, pushOn }: { open: (k: SectionKey) => void; pushOn: bo
 
   return (
     <div style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 10px) 16px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <h1 style={{ margin: 0, fontSize: 34, fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.025em', padding: '0 4px' }}>Settings</h1>
+      <h1 className="page-title" style={{ padding: '0 4px' }}>Settings</h1>
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 12px', borderRadius: 12, background: 'color-mix(in oklch, var(--ink) 6%, transparent)', color: 'var(--mut)' }}>
         <Sym name="search" size={19} />
         <input

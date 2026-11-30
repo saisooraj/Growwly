@@ -7,7 +7,7 @@ import { format, parseISO, isToday, isTomorrow, isPast } from 'date-fns'
 import { Plus, Check, ChevronDown, ChevronUp, Edit2, Trash2, CircleDot } from 'lucide-react'
 import AppShell from '@/components/layout/AppShell'
 import TaskModal from '@/components/tasks/TaskModal'
-import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { useAppStore } from '@/store/appStore'
 import { useRefreshData } from '@/hooks/useData'
 import { updateTask, deleteTask } from '@/lib/firestore'
@@ -193,7 +193,7 @@ function TaskRow({ task, onEdit, onDeleted }: TaskRowProps) {
         </div>
       )}
 
-      <ConfirmDialog
+      <ConfirmSheet
         open={confirmOpen}
         message="Delete this task?"
         onConfirm={doDelete}

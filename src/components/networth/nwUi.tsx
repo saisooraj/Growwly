@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { type CSSProperties, type ReactNode } from 'react'
+import SharedSheet from '@/components/ui/Sheet'
 import type { AssetKind } from '@/types'
-import { useMediaQuery } from '@/components/overview/ui'
 import { usePrivacy } from '@/store/privacyStore'
 
 // Shared pieces of the Net Worth page: one asset palette, ₹ formatting, cards, sheets.
@@ -121,7 +120,7 @@ export function Fact({ k, v }: { k: string; v: string }) {
   )
 }
 
-/** Page-level privacy switch: the same setting as the Overview, remembered per device. */
+/** Page-level privacy switch: the same app-wide setting as the Overview (hidden each time the app opens). */
 export function PrivacySwitch() {
   const masked = usePrivacy(s => s.masked)
   const toggle = usePrivacy(s => s.toggle)
@@ -144,62 +143,9 @@ export function PrivacySwitch() {
 
 // ── Sheet: bottom sheet on phones, centred dialog from 1024 ───────────────────
 
+/** Net Worth's sheets: the app's shared Sheet, inside Net Worth's colour scope */
 export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
-  const desktop = useMediaQuery('(min-width: 1024px)')
-  const close = useRef(onClose)
-  close.current = onClose
-  const [drag, setDrag] = useState(0)
-  const start = useRef<number | null>(null)
-
-  useEffect(() => {
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current() }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = previous
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [])
-
-  // Swipe down on the handle to close
-  const handle = {
-    onPointerDown: (e: React.PointerEvent) => { start.current = e.clientY; (e.target as Element).setPointerCapture?.(e.pointerId) },
-    onPointerMove: (e: React.PointerEvent) => { if (start.current != null) setDrag(Math.max(0, e.clientY - start.current)) },
-    onPointerUp: () => { if (drag > 90) close.current(); start.current = null; setDrag(0) },
-    onPointerCancel: () => { start.current = null; setDrag(0) },
-  }
-
-  // Rendered on <body> so the page's entrance animation can't pin it to the page column
-  return createPortal(
-    <div
-      className="nw-scope nw-fade" role="dialog" aria-modal="true" aria-label={label}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 200, background: 'var(--scrim)', display: 'flex', justifyContent: 'center', boxSizing: 'border-box',
-        alignItems: desktop ? 'center' : 'flex-end', padding: desktop ? 40 : 0,
-      }}
-    >
-      <div
-        className={desktop ? 'nw-sheet-pop' : 'nw-sheet-up'}
-        style={{
-          width: '100%', maxWidth: desktop ? 540 : '100%', maxHeight: desktop ? '100%' : '90%', overflowY: 'auto', overscrollBehavior: 'contain',
-          background: 'var(--surface)', color: 'var(--text)', borderRadius: desktop ? 24 : '28px 28px 0 0', boxShadow: 'var(--elev-lg)',
-          padding: desktop ? '10px 20px 24px' : '10px 20px max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))',
-          boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16,
-          transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : 'transform .2s',
-        }}
-      >
-        {!desktop && (
-          <div {...handle} style={{ display: 'flex', justifyContent: 'center', padding: '0 0 2px', margin: '-10px -20px 0', paddingTop: 10, touchAction: 'none', cursor: 'grab' }}>
-            <span style={{ width: 38, height: 5, borderRadius: 3, background: 'var(--surface-3)' }} />
-          </div>
-        )}
-        {children}
-      </div>
-    </div>,
-    document.body,
-  )
+  return <SharedSheet onClose={onClose} label={label} className="nw-scope">{children}</SharedSheet>
 }
 
 export function CloseBtn({ onClick }: { onClick: () => void }) {

@@ -11,9 +11,7 @@ import {
   Flame, Leaf, Sparkles,
 } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
-import { useRefreshData } from '@/hooks/useData'
-import AddTransactionModal from '@/components/transactions/AddTransactionModal'
-import BillScannerModal from '@/components/transactions/BillScannerModal'
+import { useAddEntry } from '@/store/addEntryStore'
 import { AddEntryMenu } from '@/components/transactions/AddEntryMenu'
 
 // ── Main nav tabs (always visible) ────────────────────────────────────────────
@@ -214,13 +212,14 @@ function MoreSheet({
 export default function MobileNav() {
   const pathname = usePathname()
   const settings = useAppStore(s => s.settings)
-  const refresh = useRefreshData()
-  const [addOpen, setAddOpen] = useState(false)
-  const [scanOpen, setScanOpen] = useState(false)
+  const openAdd = useAddEntry(s => s.openAdd)
+  const openScan = useAddEntry(s => s.openScan)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
 
-  const moreActive = !['/', '/transactions', '/networth'].includes(pathname)
+  // Sub-pages count as their parent tab (FIRE plan → Wealth), so More only lights up for its own pages
+  const tabActive = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
+  const moreActive = !MAIN_NAV.some(item => tabActive(item.href))
 
   return (
     <>
@@ -257,7 +256,7 @@ export default function MobileNav() {
               href={item.href}
               icon={item.icon}
               label={item.label}
-              active={pathname === item.href}
+              active={tabActive(item.href)}
             />
           ))}
 
@@ -266,8 +265,8 @@ export default function MobileNav() {
             <AddEntryMenu
               open={addMenuOpen}
               onClose={() => setAddMenuOpen(false)}
-              onManual={() => setAddOpen(true)}
-              onScan={() => setScanOpen(true)}
+              onManual={openAdd}
+              onScan={openScan}
               placement="up"
               variant="icons"
               anchor={
@@ -300,7 +299,7 @@ export default function MobileNav() {
               href={item.href}
               icon={item.icon}
               label={item.label}
-              active={pathname === item.href}
+              active={tabActive(item.href)}
             />
           ))}
 
@@ -330,16 +329,7 @@ export default function MobileNav() {
         </div>
       </nav>
 
-      <AddTransactionModal
-        open={addOpen}
-        onClose={() => { setAddOpen(false); refresh() }}
-      />
-
-      <BillScannerModal
-        open={scanOpen}
-        onClose={() => { setScanOpen(false); refresh() }}
-      />
-
+      {/* The + button opens the app's one Add transaction popup and bill scanner (in AppShell) */}
       <MoreSheet
         open={moreOpen}
         onClose={() => setMoreOpen(false)}

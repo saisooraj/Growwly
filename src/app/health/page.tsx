@@ -5,7 +5,7 @@ import { format } from 'date-fns'
 import { Plus, Settings2, Pencil, Trash2, Check } from 'lucide-react'
 import AppShell from '@/components/layout/AppShell'
 import RoutineModal from '@/components/health/RoutineModal'
-import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { useAppStore } from '@/store/appStore'
 import { useAuth } from '@/context/AuthContext'
 import { useRefreshData } from '@/hooks/useData'
@@ -372,7 +372,7 @@ export default function HealthPage() {
         />
       )}
       {confirm && (
-        <ConfirmDialog open message={confirm.message} onConfirm={confirm.onConfirm} onClose={() => setConfirm(null)} />
+        <ConfirmSheet open message={confirm.message} onConfirm={confirm.onConfirm} onClose={() => setConfirm(null)} />
       )}
     </AppShell>
   )

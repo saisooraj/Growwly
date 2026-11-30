@@ -10,7 +10,7 @@ import toast from 'react-hot-toast'
 import AppShell from '@/components/layout/AppShell'
 import TransactionList, { type DayGroup } from '@/components/transactions/TransactionList'
 import TransactionDetailModal, { useIsDesktop, type Notify } from '@/components/transactions/TransactionDetailModal'
-import AddTransactionModal from '@/components/transactions/AddTransactionModal'
+import { useAddEntry } from '@/store/addEntryStore'
 import BillScannerModal from '@/components/transactions/BillScannerModal'
 import {
   CategoryList, DateRangePicker, FilterSheet, Popover, TagChips, TYPE_OPTS, chipStyle, segStyle,
@@ -24,19 +24,19 @@ import {
   ChipInner, DesktopHeader, EmptyFilterD, EmptyMonthD, EmptySearchD, FilteredBy, MonthCard, SavingsLine, StatusLine, TopCard,
   filterChipStyle, type TopRow,
 } from '@/components/transactions/TxnDesktop'
-import { MONO, R, borrowingToViewTx, kindOf, lookOf, matchesQuery, titleOf, type ViewTx } from '@/components/transactions/txnView'
+import { MONO, R, borrowingToViewTx, kindOf, lookOf, matchesQuery, titleOf, useReveal, type ViewTx } from '@/components/transactions/txnView'
+import { usePrivacy } from '@/store/privacyStore'
 import { getPendingSharedImage, clearPendingSharedImage } from '@/lib/shareTargetDb'
 import { useAppStore } from '@/store/appStore'
 import {
   buildMonthlySummary, buildSavingsByVehicle, isSavingsTransfer, EXPENSE_CATEGORIES, INCOME_CATEGORIES,
-  getTransactionsForMonth, CATEGORY_COLORS, getLast6Months, computeCarryForward, computeMoneyStreak,
+  getTransactionsForMonth, CATEGORY_COLORS, getLast6Months, computeCarryForward,
 } from '@/lib/utils'
 import { getCycleRange } from '@/lib/cycle'
 import { CategoryIcon, getCategoryDisplayName, getSavingsVehicleMeta } from '@/lib/categoryIcons'
 
 /** Rows render in pages of this many, loading the next as the list end nears */
 const PAGE = 100
-const REVEAL_KEY = 'txn-reveal'
 const TYPE_IDS = new Set<FilterType>(['all', 'expense', 'income', 'savings', 'transfer'])
 
 const monthLabel = (m: string) => format(parseISO(`${m}-01`), 'MMM yyyy')
@@ -92,14 +92,9 @@ function TransactionsInner() {
   const backToMonth = () => setFilters({ q: '', from: null, to: null, preset: null })
 
   // ── View state ──────────────────────────────────────────────────────────────
-  const [reveal, setReveal] = useState(false)
-  useEffect(() => { try { setReveal(localStorage.getItem(REVEAL_KEY) === '1') } catch { /* private mode */ } }, [])
-  function toggleReveal() {
-    setReveal(r => {
-      try { localStorage.setItem(REVEAL_KEY, r ? '0' : '1') } catch { /* private mode */ }
-      return !r
-    })
-  }
+  // The app-wide "Hide amounts" switch: hidden each time the app opens
+  const reveal = useReveal()
+  const toggleReveal = usePrivacy(s => s.toggle)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [visible, setVisible] = useState(PAGE)
@@ -107,8 +102,9 @@ function TransactionsInner() {
   const [sheet, setSheet] = useState(false)
   const [pop, setPop] = useState<null | 'cat' | 'tag' | 'date' | 'export' | 'add'>(null)
   const [popCatQ, setPopCatQ] = useState('')
-  const [addOpen, setAddOpen] = useState(false)
-  const [scanOpen, setScanOpen] = useState(false)
+  // Add and Scan open the app's one popup and scanner (in AppShell)
+  const openAdd = useAddEntry(s => s.openAdd)
+  const openScan = useAddEntry(s => s.openScan)
   const [toastState, setToastState] = useState<{ text: string; undo?: () => void } | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout>>()
   const notify: Notify = useCallback((text, undo) => {
@@ -399,7 +395,6 @@ function TransactionsInner() {
   const scopeLabel = q ? 'Searching all time' : 'Date range · all months'
   const monthsSpanned = new Set(list.map(t => t.date.slice(0, 7))).size
   const scopeText = `${plural(count, 'result')}${count ? ` across ${plural(monthsSpanned, 'month')}` : ''}`
-  const streak = computeMoneyStreak(transactions, settings?.noSpendDays ?? [])
   const setType = (t: FilterType) => setFilters({ type: t, cat: t === 'savings' || t === 'transfer' ? null : filters.cat, vehicle: t === 'savings' ? filters.vehicle : null })
 
   const listCard: CSSProperties = { marginTop: 16, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, boxShadow: 'var(--shadow)', padding: '4px 8px 8px' }
@@ -429,7 +424,7 @@ function TransactionsInner() {
         )}
       </div>
     </div>
-  ) : !anyFilter ? <EmptyMonthD rangeText={rangeText} onAdd={() => setAddOpen(true)} onScan={() => setScanOpen(true)} />
+  ) : !anyFilter ? <EmptyMonthD rangeText={rangeText} onAdd={openAdd} onScan={openScan} />
     : q ? <EmptySearchD q={q} onClear={() => setFilters({ q: '' })} />
     : <EmptyFilterD onClear={clearAll} />
 
@@ -461,7 +456,7 @@ function TransactionsInner() {
         )}
       </div>
     </div>
-  ) : !anyFilter ? <EmptyMonth rangeText={rangeText} onAdd={() => setAddOpen(true)} onScan={() => setScanOpen(true)} />
+  ) : !anyFilter ? <EmptyMonth rangeText={rangeText} onAdd={openAdd} onScan={openScan} />
     : q ? <EmptySearch q={q} onClear={() => setFilters({ q: '' })} />
     : <EmptyFilter onClear={clearAll} />
 
@@ -494,9 +489,9 @@ function TransactionsInner() {
           <>
             <DesktopHeader
               headRef={setHeadEl} monthLabel={allTime ? 'All time' : homeMonth} canPrev={mi > 0} canNext={mi < months.length - 1}
-              onPrev={() => goMonth(mi - 1)} onNext={() => goMonth(mi + 1)} streak={streak}
+              onPrev={() => goMonth(mi - 1)} onNext={() => goMonth(mi + 1)}
               addOpen={pop === 'add'} onAddToggle={() => togglePop('add')} onAddClose={closePop}
-              onManual={() => { setPop(null); setAddOpen(true) }} onScan={() => { setPop(null); setScanOpen(true) }}
+              onManual={() => { setPop(null); openAdd() }} onScan={() => { setPop(null); openScan() }}
             />
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 300px', gap: 28, padding: '0 32px 56px', alignItems: 'start' }}>
               <main style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -596,7 +591,7 @@ function TransactionsInner() {
             <div aria-hidden style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 'env(safe-area-inset-top, 0px)', background: 'var(--bg)', zIndex: 6 }} />
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'max(16px, calc(env(safe-area-inset-top, 0px) + 4px)) 16px 14px' }}>
-              <h1 style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em' }}>Transactions</h1>
+              <h1 className="page-title" style={{ flex: 1, minWidth: 0 }}>Transactions</h1>
               <div style={{ display: 'flex', alignItems: 'center', height: 44, border: '1px solid var(--border)', borderRadius: 999, background: 'var(--surface)' }}>
                 <button onClick={() => goMonth(mi - 1)} disabled={mi <= 0} aria-label="Previous month" style={{ width: 40, height: 42, border: 0, background: 'transparent', display: 'grid', placeItems: 'center', color: 'var(--t1)', opacity: mi > 0 ? 1 : 0.35 }}><ChevronLeft size={16} /></button>
                 <span style={{ fontSize: 14, fontWeight: 700, minWidth: 66, textAlign: 'center' }}>{allTime ? 'All time' : homeMonth}</span>
@@ -648,11 +643,11 @@ function TransactionsInner() {
         />
       )}
       <TransactionDetailModal tx={sel} onClose={() => setSel(null)} onNavigate={t => setSel(t)} notify={notify} />
-      <AddTransactionModal open={addOpen} onClose={() => setAddOpen(false)} />
+      {/* Only for a photo shared into the app (it needs the image); everyday Scan uses AppShell's scanner */}
       <BillScannerModal
-        open={scanOpen || !!pendingShareBlob}
+        open={!!pendingShareBlob}
         initialBlob={pendingShareBlob}
-        onClose={() => { setScanOpen(false); setPendingShareBlob(null) }}
+        onClose={() => setPendingShareBlob(null)}
       />
     </AppShell>
   )

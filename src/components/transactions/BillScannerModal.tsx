@@ -6,7 +6,7 @@ import { Camera, Image as ImageIcon, X, AlertTriangle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAppStore } from '@/store/appStore'
 import AddTransactionModal from '@/components/transactions/AddTransactionModal'
-import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { resizeForUpload } from '@/lib/ocr/resizeImage'
 import { parseReceiptText } from '@/lib/ocr/receiptParser'
@@ -273,7 +273,7 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
         </Dialog>
       </Transition>
 
-      <ConfirmDialog
+      <ConfirmSheet
         open={showDuplicateGate}
         title="Possible duplicate"
         message={duplicate ? `A similar transaction already exists: ₹${duplicate.amount} · ${duplicate.category} on ${duplicate.date}.` : ''}

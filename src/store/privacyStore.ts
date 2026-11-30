@@ -1,9 +1,8 @@
 import { create } from 'zustand'
 
-const KEY = 'growwly-privacy'
-
-// One switch hides every ₹ figure on the home screen (replaces the per-card eyes).
-// On by default, remembered per device.
+// One switch hides every ₹ figure across the app. Amounts start hidden every time the app opens
+// (a fresh load); showing them lasts for this visit only and is never remembered. Leaving the app
+// in the background (another app, another tab, phone locked) for a minute or more hides them again.
 interface PrivacyState {
   masked: boolean
   hydrated: boolean
@@ -12,18 +11,28 @@ interface PrivacyState {
   hydrate: () => void
 }
 
+// Older builds remembered the choice on the device; clear those so nothing reads them again.
+const OLD_KEYS = ['growwly-privacy', 'txn-reveal']
+
+/** Away this long or more and amounts are hidden again on return */
+const REHIDE_AFTER_MS = 60_000
+
 export const usePrivacy = create<PrivacyState>((set, get) => ({
   masked: true,
   hydrated: false,
-  setMasked: v => {
-    set({ masked: v })
-    try { localStorage.setItem(KEY, v ? '1' : '0') } catch { /* storage blocked: not remembered */ }
-  },
+  setMasked: v => set({ masked: v }),
   toggle: () => get().setMasked(!get().masked),
   hydrate: () => {
     if (get().hydrated) return
-    let masked = true
-    try { masked = localStorage.getItem(KEY) !== '0' } catch { /* storage blocked: stay masked */ }
-    set({ masked, hydrated: true })
+    try { OLD_KEYS.forEach(k => localStorage.removeItem(k)) } catch { /* storage blocked */ }
+    set({ hydrated: true })
+
+    let hiddenAt: number | null = null
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
+      if (hiddenAt !== null && Date.now() - hiddenAt >= REHIDE_AFTER_MS) set({ masked: true })
+      hiddenAt = null
+    }
+    document.addEventListener('visibilitychange', onVisibility)
   },
 }))

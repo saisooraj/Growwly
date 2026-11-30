@@ -673,7 +673,7 @@ export default function BorrowingsScreen() {
       <header style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--paper)', padding: isPhone ? 'max(20px, calc(env(safe-area-inset-top, 0px) + 8px)) 16px 12px' : '28px 32px 16px' }}>
         <div style={{ maxWidth: 1160, margin: '0 auto', display: 'flex', alignItems: 'center', gap: isPhone ? 8 : 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: isPhone ? 26 : 30, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15 }}>Borrowings</h1>
+            <h1 className="page-title">Borrowings</h1>
             <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Who owes whom — settled cleanly.</div>
           </div>
           {isDesktop && (

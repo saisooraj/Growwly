@@ -96,7 +96,8 @@ export default function Sidebar() {
       {/* Nav */}
       <nav style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1, margin: '0 -2px' }}>
         {NAV.map(({ href, icon: Icon, label }) => {
-          const active = pathname === href
+          // Sub-pages highlight their parent (Spending breakdown → Planning, FIRE plan → Net Worth)
+          const active = pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
           const b = badge(href)
           return (
             <Link
@@ -178,9 +179,9 @@ export default function Sidebar() {
           <button
             onClick={logout}
             className="btn-ghost btn btn-sm"
-            style={{ padding: '4px 8px', fontSize: 11, flexShrink: 0 }}
+            style={{ padding: '4px 8px', fontSize: 11, flexShrink: 0, whiteSpace: 'nowrap' }}
           >
-            Out
+            Log out
           </button>
         </div>
       )}

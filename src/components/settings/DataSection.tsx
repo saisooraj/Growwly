@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext'
 import { exportAllUserData, importAllUserData, deleteAllUserData } from '@/lib/firestore'
 import { useRefreshData } from '@/hooks/useData'
 import { downloadJSON } from '@/lib/utils'
-import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { Sym, MONO, card, rowTitle, sub, SavedChip, Note, Modal, btnOutline, btnGhostBad, field, useSavedFlash } from './ui'
 
 const backupName = () => `growwly-backup-${new Date().toISOString().split('T')[0]}.json`
@@ -171,7 +171,7 @@ export default function DataSection() {
         <button onClick={() => setDeleteOpen(true)} style={{ ...btnGhostBad(36, 14), padding: '0 12px' }}>Delete account…</button>
       </div>
 
-      <ConfirmDialog
+      <ConfirmSheet
         open={!!pendingImport}
         message="This will overwrite your existing data with the backup file. Continue?"
         confirmLabel="Import"

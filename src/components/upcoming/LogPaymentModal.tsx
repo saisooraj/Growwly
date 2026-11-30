@@ -9,7 +9,10 @@ import { addUpcomingPayment, addTransaction, updateUpcomingPayment, setEmergency
 import { useAuth } from '@/context/AuthContext'
 import { useAppStore } from '@/store/appStore'
 import { useRefreshData } from '@/hooks/useData'
-import { formatCurrencyFull, EMERGENCY_FUND_VEHICLE } from '@/lib/utils'
+import { EMERGENCY_FUND_VEHICLE, formatCurrencyFull as formatForSaving } from '@/lib/utils'
+// ₹ figures here follow the app-wide "Hide amounts" switch (the amount boxes you type into stay readable)
+import { formatCurrencyFullOrMask as formatCurrencyFull } from '@/lib/maskedMoney'
+import { usePrivacy } from '@/store/privacyStore'
 import CategoryPicker from '@/components/transactions/CategoryPicker'
 import type { UpcomingExpense, UpcomingPayment } from '@/types'
 import toast from 'react-hot-toast'
@@ -26,6 +29,8 @@ export default function LogPaymentModal({ open, onClose, item, alreadyPaid, edit
   const { user } = useAuth()
   const { emergencyFund, projects } = useAppStore()
   const refresh  = useRefreshData()
+  // Redraw when the "Hide amounts" switch flips: every ₹ figure here is masked while it's on
+  usePrivacy(s => s.masked)
 
   const isEditing = !!editPayment
   const isIncome  = item?.flowType === 'income'
@@ -86,7 +91,8 @@ export default function LogPaymentModal({ open, onClose, item, alreadyPaid, edit
         let linkedTransactionId: string | undefined
 
         if (alsoLog) {
-          const efNote = efAmt > 0 ? ` (${formatCurrencyFull(efAmt)} from Emergency Fund)` : ''
+          // Saved into the transaction's notes, so always the real figure (never the privacy mask)
+          const efNote = efAmt > 0 ? ` (${formatForSaving(efAmt)} from Emergency Fund)` : ''
           linkedTransactionId = await addTransaction(user.uid, {
             type: isIncome ? 'income' : 'expense',
             amount: totalAmt,

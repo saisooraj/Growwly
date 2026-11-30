@@ -1,7 +1,8 @@
 // View helpers shared by the transactions page, its rows and the detail sheet:
 // what kind of movement a row is, how it reads, and how a day adds up.
 
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { usePrivacy } from '@/store/privacyStore'
 import { format, isToday, isYesterday, parseISO } from 'date-fns'
 import { ArrowDownLeft, ArrowUpRight, Undo2 } from 'lucide-react'
 import type { Asset, Borrowing, Transaction, UserSettings } from '@/types'
@@ -13,8 +14,16 @@ import { fuelFillFor, isFuelExpense } from '@/lib/fuel'
 export const MONO = "'Geist Mono', ui-monospace, monospace"
 export const MASK = '₹ •••'
 export const R = (n: number) => formatCurrencyFull(Math.abs(n))
-/** Swap every rupee figure in a sentence for the mask */
-export const mask = (s: string, reveal: boolean) => (reveal ? s : s.replace(/₹[\d,.]+/g, MASK))
+/** Swap every rupee figure in a sentence for the mask (full figures and short ones like ₹1.2L) */
+export const mask = (s: string, reveal: boolean) => (reveal ? s : s.replace(/₹[\d,.]+(?:Cr|L|K)?/g, MASK))
+
+/** Whether amounts are showing: the app-wide "Hide amounts" switch, hidden each time the app opens */
+export function useReveal(): boolean {
+  const masked = usePrivacy(s => s.masked)
+  const hydrate = usePrivacy(s => s.hydrate)
+  useEffect(() => { hydrate() }, [hydrate])
+  return !masked
+}
 
 // Synthetic row type — Transaction extended with borrowing / refund metadata
 export type ViewTx = Transaction & { _borrowDir?: 'lent' | 'borrowed'; _person?: string; _refundedAmount?: number }

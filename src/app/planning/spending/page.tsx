@@ -7,16 +7,18 @@ import { useRouter } from 'next/navigation'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 import AppShell from '@/components/layout/AppShell'
 import { useAppStore } from '@/store/appStore'
+import { usePrivacy } from '@/store/privacyStore'
 import { buildCategoryChanges, buildCategoryTrend, buildCurrentPeriodDetail, bucketTopSlices, getMonthsEndingAt, projectCycleSpend } from '@/lib/spendingAnalytics'
-import { getCycleRange } from '@/lib/cycle'
-import { CATEGORY_COLORS, EXPENSE_CATEGORIES, buildMonthlySummary, getMonthLabel } from '@/lib/utils'
-import { DEFAULT_NEEDS, DEFAULT_RULE, DEFAULT_SAVINGS, isSavingsPlan } from '@/lib/budgetPlan'
+import { formatCycleRange, getCycleRange } from '@/lib/cycle'
+import { CATEGORY_COLORS, EXPENSE_CATEGORIES, getMonthLabel } from '@/lib/utils'
+import { isFuelExpense } from '@/lib/fuel'
+import { isSavingsPlan } from '@/lib/budgetPlan'
+import PlanningHeader from '@/components/planning/PlanningHeader'
 import SpendingKpiRow from '@/components/spending/SpendingKpiRow'
 import SpendingDonut from '@/components/spending/SpendingDonut'
-import CategoryChecklist from '@/components/spending/CategoryChecklist'
+import CategoryChips from '@/components/spending/CategoryChips'
 import CategoryGrid from '@/components/spending/CategoryGrid'
 import SpendingTrendChart from '@/components/spending/SpendingTrendChart'
-import NeedsWantsSavingsSummary from '@/components/spending/NeedsWantsSavingsSummary'
 import RecurringSplitCard from '@/components/spending/RecurringSplitCard'
 import SpendingHeatmap from '@/components/spending/SpendingHeatmap'
 import TopTransactionsList from '@/components/spending/TopTransactionsList'
@@ -37,14 +39,17 @@ export default function SpendingBreakdownPage() {
 
   const [rangeMonths, setRangeMonths] = useState<3 | 6 | 12>(6)
   const [checkedCats, setCheckedCats] = useState<Set<string> | 'all'>('all')
-  const [masked, setMasked] = useState(true)
+  // The app-wide "Hide amounts" switch: hidden each time the app opens
+  const masked = usePrivacy(s => s.masked)
+  const hydratePrivacy = usePrivacy(s => s.hydrate)
+  useEffect(() => { hydratePrivacy() }, [hydratePrivacy])
 
   // +1 so there's always a baseline month for month-over-month comparisons.
   const months = useMemo(() => getMonthsEndingAt(chartMonth, rangeMonths + 1), [chartMonth, rangeMonths])
 
   // The one expensive computation on this page — a single pass over `transactions`.
   // `checkedCats` and `masked` are deliberately NOT in this dependency array: toggling
-  // the checklist or the privacy toggle must never re-trigger this.
+  // the category filter or the privacy switch must never re-trigger this.
   const trend = useMemo(() => buildCategoryTrend(transactions, months, settings), [transactions, months, settings])
 
   const currentIdx = months.length - 1
@@ -57,16 +62,23 @@ export default function SpendingBreakdownPage() {
     )
   }, [trend, currentIdx])
 
-  const toggleCat = useCallback((cat: string) => {
+  // Category filter (chips in the header): "All", or only the picked categories.
+  // From "All", a tap narrows to that category; more taps add or remove; removing the last goes back to "All".
+  const pickCat = useCallback((cat: string) => {
     setCheckedCats(prev => {
-      const base = prev === 'all' ? new Set(allCategoryKeys) : new Set(prev)
-      if (base.has(cat)) base.delete(cat)
-      else base.add(cat)
-      return base
+      if (prev === 'all') return new Set([cat])
+      const next = new Set(prev)
+      if (next.has(cat)) next.delete(cat)
+      else next.add(cat)
+      return next.size === 0 ? 'all' : next
     })
-  }, [allCategoryKeys])
+  }, [])
   const selectAll = useCallback(() => setCheckedCats('all'), [])
-  const selectNone = useCallback(() => setCheckedCats(new Set()), [])
+  // Chips only for categories with spending in the window (plus any still picked)
+  const chipCategories = useMemo(
+    () => allCategoryKeys.filter(c => (trend.totalByCategory[c] ?? 0) > 0 || (checkedCats !== 'all' && checkedCats.has(c))),
+    [allCategoryKeys, trend, checkedCats],
+  )
 
   const goToCategory = useCallback((cat: string) => {
     router.push(`/transactions?cat=${encodeURIComponent(cat)}`)
@@ -168,114 +180,80 @@ export default function SpendingBreakdownPage() {
     [transactions, cycleStart, cycleEnd]
   )
 
-  // ── Needs / Wants / Savings — compact read-only echo of SpendingRuleCard's own calc ──
-  const needsCats = settings?.categoryBuckets?.needs ?? DEFAULT_NEEDS
-  const savingsCats = settings?.categoryBuckets?.savings ?? DEFAULT_SAVINGS
-  const rule = settings?.spendingRule ?? DEFAULT_RULE
-
-  const currentMonthSummary = useMemo(
-    () => buildMonthlySummary(transactions, chartMonth, settings),
-    [transactions, chartMonth, settings]
-  )
-
-  const bucketAmounts = useMemo(() => {
-    const needsSet = new Set(needsCats)
-    const savingsSet = new Set(savingsCats)
-    const amounts = { needs: 0, wants: 0, savings: 0 }
-    for (const cat of allCategoryKeys) {
-      const amt = trend.byCategoryByMonth[cat]?.[currentIdx] ?? 0
-      if (amt <= 0) continue
-      const bucket = needsSet.has(cat) ? 'needs' : savingsSet.has(cat) ? 'savings' : 'wants'
-      amounts[bucket] += amt
-    }
-    const savingsNet = currentMonthSummary.savingsContributed - currentMonthSummary.savingsWithdrawn
-    if (savingsNet > 0) amounts.savings += savingsNet
-    return amounts
-  }, [allCategoryKeys, trend, currentIdx, needsCats, savingsCats, currentMonthSummary])
-
-  const totalIncome = currentMonthSummary.totalIncome || 1
-  const bucketPcts = {
-    needs: (bucketAmounts.needs / totalIncome) * 100,
-    wants: (bucketAmounts.wants / totalIncome) * 100,
-    savings: (bucketAmounts.savings / totalIncome) * 100,
-  }
+  const hasFuel = useMemo(() => transactions.some(tx => isFuelExpense(tx) && !!tx.fuelLitres), [transactions])
 
   return (
     <AppShell title="Spending Breakdown">
-      <div className="anim-page" style={{ maxWidth: 1120, display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <SpendingKpiRow
-          totalSpent={totalSpent}
-          avgPerDay={avgPerDay}
-          momPct={momPct}
-          topCategory={topCategory}
-          masked={masked}
-          onToggleMasked={() => setMasked(v => !v)}
-          projectedTotal={projectedTotal}
-          plannedTotal={plannedTotal}
-        />
+      <div className="anim-page" style={{ maxWidth: 1120, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <PlanningHeader active="breakdown" sub={`Where the month’s money went · ${formatCycleRange(cycleStart, cycleEnd)}`}>
+          <CategoryChips categories={chipCategories} selected={checkedCats} onPick={pickCat} onAll={selectAll} />
+        </PlanningHeader>
 
-        <CategoryChangesCard
-          rows={changeRows}
-          live={changes.live}
-          elapsedDays={changes.elapsedDays}
-          prevMonth={changes.prevMonth}
-          month={chartMonth}
-          masked={masked}
-          onCategoryClick={goToCategory}
-        />
+        <div className="pl" style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+          <section className="pl-section" aria-labelledby="sb-month">
+            <h2 id="sb-month" className="pl-section-title">This month</h2>
+            <SpendingKpiRow
+              totalSpent={totalSpent}
+              avgPerDay={avgPerDay}
+              momPct={momPct}
+              topCategory={topCategory}
+              masked={masked}
+              projectedTotal={projectedTotal}
+              plannedTotal={plannedTotal}
+            />
+            <CategoryChangesCard
+              rows={changeRows}
+              live={changes.live}
+              elapsedDays={changes.elapsedDays}
+              prevMonth={changes.prevMonth}
+              month={chartMonth}
+              masked={masked}
+              onCategoryClick={goToCategory}
+            />
+            <div className="spend-grid spend-grid-rev">
+              <SpendingDonut
+                data={donutData}
+                rest={donutRest}
+                total={donutTotal}
+                monthLabel={getMonthLabel(chartMonth)}
+                masked={masked}
+                onSliceClick={goToCategory}
+              />
+              <CategoryGrid rows={gridRows} masked={masked} onRowClick={goToCategory} />
+            </div>
+          </section>
 
-        <div className="spend-grid">
-          <NeedsWantsSavingsSummary
-            amounts={bucketAmounts}
-            pcts={bucketPcts}
-            target={rule}
-            masked={masked}
-          />
-          <RecurringSplitCard
-            recurringTotal={Math.max(0, periodDetail.recurringTotal)}
-            oneOffTotal={Math.max(0, periodDetail.oneOffTotal)}
-            masked={masked}
-          />
-        </div>
+          <section className="pl-section" aria-labelledby="sb-patterns">
+            <h2 id="sb-patterns" className="pl-section-title">Patterns</h2>
+            <SpendingTrendChart
+              months={trendMonths}
+              lines={trendView.lines}
+              overflowCount={trendView.overflow}
+              masked={masked}
+              rangeMonths={rangeMonths}
+              onRangeChange={setRangeMonths}
+            />
+            <div className="spend-grid">
+              <SpendingHeatmap days={periodDetail.dailySpend} masked={masked} />
+              <TopTransactionsList
+                transactions={periodDetail.topTransactions}
+                masked={masked}
+                onCategoryClick={goToCategory}
+              />
+            </div>
+            <RecurringSplitCard
+              recurringTotal={Math.max(0, periodDetail.recurringTotal)}
+              oneOffTotal={Math.max(0, periodDetail.oneOffTotal)}
+              masked={masked}
+            />
+          </section>
 
-        <div className="spend-grid">
-          <SpendingDonut
-            data={donutData}
-            rest={donutRest}
-            total={donutTotal}
-            monthLabel={getMonthLabel(chartMonth)}
-            masked={masked}
-            onSliceClick={goToCategory}
-          />
-          <CategoryChecklist
-            categories={allCategoryKeys}
-            checked={checkedCats}
-            onToggle={toggleCat}
-            onSelectAll={selectAll}
-            onSelectNone={selectNone}
-          />
-        </div>
-
-        <CategoryGrid rows={gridRows} masked={masked} onRowClick={goToCategory} />
-
-        <FuelCard transactions={transactions} settings={settings} cycleStart={cycleStart} cycleEnd={cycleEnd} masked={masked} />
-
-        <SpendingTrendChart
-          months={trendMonths}
-          lines={trendView.lines}
-          overflowCount={trendView.overflow}
-          masked={masked}
-          rangeMonths={rangeMonths}
-          onRangeChange={setRangeMonths}
-        />
-
-        <div className="spend-grid">
-          <SpendingHeatmap days={periodDetail.dailySpend} masked={masked} />
-          <TopTransactionsList
-            transactions={periodDetail.topTransactions}
-            masked={masked}
-            onCategoryClick={goToCategory}
-          />
+          {hasFuel && (
+            <section className="pl-section" aria-labelledby="sb-fuel">
+              <h2 id="sb-fuel" className="pl-section-title">Fuel</h2>
+              <FuelCard transactions={transactions} settings={settings} cycleStart={cycleStart} cycleEnd={cycleEnd} masked={masked} />
+            </section>
+          )}
         </div>
       </div>
     </AppShell>

@@ -7,7 +7,8 @@ import type { AssetWithValue, LivePrices } from '@/lib/assetValuation'
 import type { Liability } from '@/types'
 import { legacyGoldPurchases } from '@/lib/gold'
 import { holdingDetail, holdingMono, holdingName, investedOf } from './MyAssetsSection'
-import { ActionRow, EYEBROW, Fact, KIND_LABEL, Sheet, SheetActions, SheetHead, kindColor, kindTint, maskWith, pc, rs } from './nwUi'
+import { ActionRow, EYEBROW, Fact, KIND_LABEL, Sheet, SheetHead, kindColor, kindTint, maskWith, pc, rs } from './nwUi'
+import ConfirmSheet from '@/components/ui/ConfirmSheet'
 
 const maskFact = (masked: boolean) => ([k, v]: [string, string]) => ({ k, v: masked && v.startsWith('₹') ? '₹ ••••' : v })
 const day = (iso?: string) => { try { return iso ? format(parseISO(iso), 'd MMM yyyy') : '—' } catch { return '—' } }
@@ -165,17 +166,7 @@ export function LiabilitySheet({ l, masked, onClose, onEdit, onDelete }: { l: Li
 
 // ── Delete ────────────────────────────────────────────────────────────────────
 
+/** Delete a holding or liability: the app's shared confirm sheet */
 export function DeleteSheet({ title, body, onClose, onConfirm }: { title: string; body: string; onClose: () => void; onConfirm: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false)
-  return (
-    <Sheet onClose={onClose} label={title}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 8 }}>
-        <span aria-hidden style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--bad-soft)', color: 'var(--bad-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800 }}>!</span>
-        <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-.02em', lineHeight: 1.25, textWrap: 'balance' } as React.CSSProperties}>{title}</div>
-        <div style={{ fontSize: 13.5, color: 'var(--text-2)', lineHeight: 1.45 }}>{body}</div>
-      </div>
-      <SheetActions onCancel={onClose} primary={busy ? 'Deleting…' : 'Delete'} danger ratio={1} disabled={busy}
-        onPrimary={async () => { setBusy(true); try { await onConfirm() } finally { setBusy(false) } }} />
-    </Sheet>
-  )
+  return <ConfirmSheet open title={title} message={body} confirmLabel="Delete" busyLabel="Deleting…" onConfirm={onConfirm} onClose={onClose} />
 }

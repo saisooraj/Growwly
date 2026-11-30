@@ -510,7 +510,7 @@ export default function UpcomingPage() {
           <div style={{ maxWidth: 1160, margin: '0 auto', padding: phone ? 'max(14px, calc(env(safe-area-inset-top, 0px) + 6px)) 16px 12px' : '22px 32px 14px', display: 'flex', flexDirection: 'column', gap: 14, boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <h1 style={{ margin: 0, fontSize: phone ? 26 : 28, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15 }}>Upcoming</h1>
+                <h1 className="page-title">Upcoming</h1>
                 {desktop && <div style={{ color: 'var(--text-3)', marginTop: 3 }}>{subsTab ? 'Every subscription, when it renews and what it costs you.' : 'Bills, EMIs and money you expect, in the order they land.'}</div>}
               </div>
               {masked && (

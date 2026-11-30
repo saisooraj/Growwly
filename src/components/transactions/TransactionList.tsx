@@ -3,7 +3,7 @@
 import { Fragment, useMemo } from 'react'
 import { ChevronDown, ChevronsDown, Repeat } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
-import { MONO, avatarStyle, dayLabel, dayTotals, initialStyle, rowModel, type ViewTx } from './txnView'
+import { MONO, avatarStyle, dayLabel, dayTotals, initialStyle, mask, rowModel, useReveal, type ViewTx } from './txnView'
 
 // ── Single transaction row ───────────────────────────────────────────────────
 
@@ -12,6 +12,7 @@ export function TxnRow({ tx, onOpen }: { tx: ViewTx; onOpen: (t: ViewTx) => void
   const transactions = useAppStore(s => s.transactions)
   const settings = useAppStore(s => s.settings)
   const m = useMemo(() => rowModel(tx, { assets, transactions, settings }), [tx, assets, transactions, settings])
+  const reveal = useReveal()
 
   return (
     <button className="txr" onClick={() => onOpen(tx)} style={{ color: 'var(--t1)' }}>
@@ -42,7 +43,7 @@ export function TxnRow({ tx, onOpen }: { tx: ViewTx; onOpen: (t: ViewTx) => void
             fontSize: 13, lineHeight: '18px', color: 'var(--t2)', overflowWrap: 'anywhere', minWidth: 0,
             ...(ln.clamp ? { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } : {}),
           }}>
-            {ln.segs.map((sg, j) => <span key={j} style={sg.style}>{sg.text}</span>)}
+            {ln.segs.map((sg, j) => <span key={j} style={sg.style}>{mask(sg.text, reveal)}</span>)}
           </div>
         ))}
 
@@ -62,8 +63,8 @@ export function TxnRow({ tx, onOpen }: { tx: ViewTx; onOpen: (t: ViewTx) => void
         <span style={{
           fontFamily: MONO, fontSize: 15, fontWeight: 500, lineHeight: '22px', color: m.amountColor, whiteSpace: 'nowrap',
           fontVariantNumeric: 'tabular-nums', textDecoration: m.fullyRefunded ? 'line-through' : 'none',
-        }}>{m.amount}</span>
-        {m.net && <span style={{ fontFamily: MONO, fontSize: 12, color: 'var(--t2)', whiteSpace: 'nowrap' }}>{m.net}</span>}
+        }}>{mask(m.amount, reveal)}</span>
+        {m.net && <span style={{ fontFamily: MONO, fontSize: 12, color: 'var(--t2)', whiteSpace: 'nowrap' }}>{mask(m.net, reveal)}</span>}
       </div>
     </button>
   )
@@ -82,8 +83,8 @@ const chevron = (open: boolean) => (
 const countChip = (n: number) => (
   <span style={{ fontFamily: MONO, fontSize: 11, color: 'var(--t3)', padding: '1px 6px', borderRadius: 6, background: 'var(--s2)' }}>{n}</span>
 )
-const totalSpan = (x: { text: string; color: string }) => (
-  <span key={x.text} style={{ fontFamily: MONO, fontSize: 12, fontWeight: 500, color: x.color, whiteSpace: 'nowrap' }}>{x.text}</span>
+const totalSpan = (reveal: boolean) => (x: { text: string; color: string }) => (
+  <span key={x.text} style={{ fontFamily: MONO, fontSize: 12, fontWeight: 500, color: x.color, whiteSpace: 'nowrap' }}>{mask(x.text, reveal)}</span>
 )
 const moreText = (n: number, label: string) => `Show ${n - 5} more on ${label.replace(/^Today · |^Yesterday · /, '')}`
 
@@ -99,6 +100,7 @@ interface ListProps {
 }
 
 export default function TransactionList({ groups, collapsed, expanded, onToggle, onExpand, onOpen, desktop = false }: ListProps) {
+  const reveal = useReveal()
   return (
     <>
       {groups.map((g, i) => {
@@ -119,7 +121,7 @@ export default function TransactionList({ groups, collapsed, expanded, onToggle,
                   <span style={{ fontSize: 13, fontWeight: 700 }}>{label}</span>
                   {countChip(g.items.length)}
                   <span style={{ flex: 1 }} />
-                  <span style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{totals.map(totalSpan)}</span>
+                  <span style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{totals.map(totalSpan(reveal))}</span>
                 </button>
               </div>
             ) : (
@@ -129,7 +131,7 @@ export default function TransactionList({ groups, collapsed, expanded, onToggle,
                   <span style={{ fontSize: 13, fontWeight: 700 }}>{label}</span>
                   {countChip(g.items.length)}
                 </span>
-                <span style={{ display: 'flex', gap: '4px 12px', flexWrap: 'wrap', justifyContent: 'flex-end', marginLeft: 'auto' }}>{totals.map(totalSpan)}</span>
+                <span style={{ display: 'flex', gap: '4px 12px', flexWrap: 'wrap', justifyContent: 'flex-end', marginLeft: 'auto' }}>{totals.map(totalSpan(reveal))}</span>
               </button>
             )}
             {open && (

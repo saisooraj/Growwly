@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAppStore } from '@/store/appStore'
+import { usePrivacy } from '@/store/privacyStore'
 import { useAuth } from '@/context/AuthContext'
 import { setUserSettings } from '@/lib/firestore'
 import { computeValue } from '@/lib/assetValuation'
@@ -12,7 +12,7 @@ import { useFirePlan } from '@/hooks/useFirePlan'
 import { cleanFireSettings, DEFAULT_ASSUMPTIONS_PCT } from '@/lib/fireDefaults'
 import { computeFire, fiTargetAt, reversePlan, scenarioOf, SCENARIO_KEYS, yearAt, type FireResult, type ScenarioKey } from '@/lib/fire'
 import type { FireSettings } from '@/types'
-import WealthTabs from '@/components/networth/WealthTabs'
+import WealthHeader from '@/components/networth/WealthHeader'
 import { fmtShort, KindMark, SCENARIO_META } from './shared'
 import { FireHero, KeyNumbers } from './FireHero'
 import ScenarioCards from './ScenarioCards'
@@ -67,7 +67,11 @@ export default function FirePlanner() {
   const valuedAssets = useMemo(() => assets.map(a => computeValue(a, prices)), [assets, prices])
   const isDesk = useIsDesktop()
 
-  const [masked, setMasked] = useState(true)
+  // The app-wide "Hide amounts" switch: hidden each time the app opens
+  const masked = usePrivacy(s => s.masked)
+  const setMasked = usePrivacy(s => s.setMasked)
+  const hydratePrivacy = usePrivacy(s => s.hydrate)
+  useEffect(() => { hydratePrivacy() }, [hydratePrivacy])
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editKey, setEditKey] = useState<OverrideKey | null>(null)
   const [assumpOpen, setAssumpOpen] = useState(false)
@@ -190,20 +194,13 @@ export default function FirePlanner() {
 
   return (
     <div className="anim-page" style={{ maxWidth: 1280, display: 'flex', flexDirection: 'column', gap: 'var(--row-gap)' }}>
-      {/* Top: sub-tabs, what the marks mean, save state, mask */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <WealthTabs active="fire" />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span aria-live="polite" style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6, color: saveState === 'saved' ? 'var(--good-ink)' : 'var(--text-3)', fontWeight: saveState === 'saved' ? 600 : 500 }}>
-            {saveState === 'saving' && <><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-3)' }} />Saving…</>}
-            {saveState === 'saved' && '✓ Saved'}
-          </span>
-          <button type="button" onClick={() => setMasked(v => !v)} aria-pressed={!masked}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            {masked ? <Eye size={16} /> : <EyeOff size={16} />}{masked ? 'Show amounts' : 'Hide amounts'}
-          </button>
-        </div>
-      </div>
+      {/* Top: the Wealth header shared with Net worth (title, save state, privacy switch, tabs) */}
+      <WealthHeader active="fire" right={
+        <span aria-live="polite" style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', color: saveState === 'saved' ? 'var(--good-ink)' : 'var(--text-3)', fontWeight: saveState === 'saved' ? 600 : 500 }}>
+          {saveState === 'saving' && <><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-3)' }} />Saving…</>}
+          {saveState === 'saved' && '✓ Saved'}
+        </span>
+      } />
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px 14px', flexWrap: 'wrap', fontSize: 13, color: 'var(--text-2)', marginTop: -4 }}>
         <span>Live from your records. Planning assumptions, not guarantees.</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

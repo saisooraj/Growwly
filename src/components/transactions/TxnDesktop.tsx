@@ -3,16 +3,16 @@
 import type { CSSProperties, ReactNode } from 'react'
 import {
   ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, Eye, EyeOff,
-  FilterX, Flame, Globe, PencilLine, Plus, Scale, ScanLine, SearchX, Sprout, X,
+  FilterX, Globe, PencilLine, Plus, Scale, ScanLine, SearchX, Sprout, X,
 } from 'lucide-react'
-import { MASK, MONO, R, avatarStyle, mask } from './txnView'
+import { MASK, MONO, R, avatarStyle, mask, useReveal } from './txnView'
 import { EYEBROW, Popover } from './TxnFilters'
 import type { MonthSummary, Note } from './TxnParts'
 
 // ── Page header ───────────────────────────────────────────────────────────────
 
-export function DesktopHeader({ headRef, monthLabel, canPrev, canNext, onPrev, onNext, streak, addOpen, onAddToggle, onAddClose, onManual, onScan }: {
-  headRef: (el: HTMLElement | null) => void; monthLabel: string; canPrev: boolean; canNext: boolean; onPrev: () => void; onNext: () => void; streak: number
+export function DesktopHeader({ headRef, monthLabel, canPrev, canNext, onPrev, onNext, addOpen, onAddToggle, onAddClose, onManual, onScan }: {
+  headRef: (el: HTMLElement | null) => void; monthLabel: string; canPrev: boolean; canNext: boolean; onPrev: () => void; onNext: () => void
   addOpen: boolean; onAddToggle: () => void; onAddClose: () => void; onManual: () => void; onScan: () => void
 }) {
   const navBtn = (on: boolean): CSSProperties => ({ width: 36, height: 38, border: 0, background: 'transparent', display: 'grid', placeItems: 'center', color: 'var(--t1)', opacity: on ? 1 : 0.35 })
@@ -20,19 +20,13 @@ export function DesktopHeader({ headRef, monthLabel, canPrev, canNext, onPrev, o
   return (
     <header ref={headRef} style={{ position: 'sticky', top: 0, zIndex: 10, display: 'flex', alignItems: 'center', gap: 14, padding: '18px 32px', borderBottom: '1px solid var(--border)', background: 'var(--bg)' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Transactions</h1>
+        <h1 className="page-title">Transactions</h1>
         <div style={{ fontSize: 13, color: 'var(--t2)', marginTop: 2 }}>Every movement, searchable</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', height: 40, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)' }}>
         <button onClick={onPrev} disabled={!canPrev} aria-label="Previous month" style={navBtn(canPrev)}><ChevronLeft size={16} /></button>
         <div style={{ minWidth: 84, textAlign: 'center', fontSize: 14, fontWeight: 600 }}>{monthLabel}</div>
         <button onClick={onNext} disabled={!canNext} aria-label="Next month" style={navBtn(canNext)}><ChevronRight size={16} /></button>
-      </div>
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999, fontSize: 13, fontWeight: 600,
-        background: streak > 0 ? 'var(--warn-soft)' : 'var(--s2)', color: streak > 0 ? 'var(--warn-ink)' : 'var(--t3)',
-      }}>
-        <Flame size={14} />{streak}-day streak
       </div>
       <Popover open={addOpen} onClose={onAddClose} align="right" width={240} top={48} padding={6} radius={14} anchor={
         <button onClick={onAddToggle} aria-expanded={addOpen} title="Add transaction (N)" style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 10px 0 14px', border: 0, borderRadius: 12, background: 'var(--t1)', color: 'var(--bg)', fontSize: 14, fontWeight: 600 }}>
@@ -116,6 +110,8 @@ const signed = (n: number) => `${n >= 0 ? '+' : '−'}${R(n)}`
 
 export function FilteredBy({ badges, count, spent, income }: { badges: { label: string; onRemove: () => void }[]; count: number; spent: number; income: number }) {
   const net = income - spent
+  const reveal = useReveal()
+  const M = (t: string) => mask(t, reveal)
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 32, flexWrap: 'wrap', padding: '14px 4px 2px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1, minWidth: 200 }}>
@@ -130,26 +126,28 @@ export function FilteredBy({ badges, count, spent, income }: { badges: { label: 
         </div>
       </div>
       {stat('Transactions', count, 22)}
-      {stat('Spent', R(spent), 22)}
-      {income > 0 && stat('Income', `+${R(income)}`, 22, { color: 'var(--good-ink)' })}
-      {income > 0 && stat('Net', signed(net), 22, { color: net >= 0 ? 'var(--good-ink)' : 'var(--bad-ink)' })}
+      {stat('Spent', M(R(spent)), 22)}
+      {income > 0 && stat('Income', M(`+${R(income)}`), 22, { color: 'var(--good-ink)' })}
+      {income > 0 && stat('Net', M(signed(net)), 22, { color: net >= 0 ? 'var(--good-ink)' : 'var(--bad-ink)' })}
     </div>
   )
 }
 
 export function SavingsLine({ title, total, color, icon, homeMonth, inAmt, outAmt }: { title: string; total: number; color: string; icon: ReactNode; homeMonth: string; inAmt: number; outAmt: number }) {
+  const reveal = useReveal()
+  const M = (t: string) => mask(t, reveal)
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 28, flexWrap: 'wrap', padding: '14px 4px 2px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1, minWidth: 240 }}>
         <div style={avatarStyle(color, 44, 13)}>{icon}</div>
         <div>
           <div style={EYEBROW}>{title}</div>
-          <div style={{ fontFamily: MONO, fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', marginTop: 2 }}>{R(total)}</div>
+          <div style={{ fontFamily: MONO, fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', marginTop: 2 }}>{M(R(total))}</div>
         </div>
       </div>
-      {stat(`In · ${homeMonth}`, `+${R(inAmt)}`, 18, { fontWeight: 400, color: 'var(--good-ink)' })}
-      {stat('Out', `−${R(outAmt)}`, 18, { fontWeight: 400 })}
-      {stat('Net', signed(inAmt - outAmt), 18, { fontWeight: 400 })}
+      {stat(`In · ${homeMonth}`, M(`+${R(inAmt)}`), 18, { fontWeight: 400, color: 'var(--good-ink)' })}
+      {stat('Out', M(`−${R(outAmt)}`), 18, { fontWeight: 400 })}
+      {stat('Net', M(signed(inAmt - outAmt)), 18, { fontWeight: 400 })}
     </div>
   )
 }

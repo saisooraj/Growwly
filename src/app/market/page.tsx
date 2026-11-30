@@ -67,10 +67,10 @@ export default function MarketPage() {
   return (
     <AppShell title="Market">
       <div className="mkt mkt-page anim-page">
-        <div style={{ padding: 'var(--pad)' }}>
-          <header style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 'var(--gap)' }}>
+        {/* Sticky header, like every other page */}
+          <header className="mkt-head" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 'var(--h1)', fontWeight: 650, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Market</h1>
+              <h1 className="page-title">Market</h1>
               <p style={{ margin: '4px 0 0', color: 'var(--text-3)', fontSize: 14 }}>Stocks, funds, gold &amp; news</p>
             </div>
             <div className="mkt-status" style={{
@@ -92,6 +92,7 @@ export default function MarketPage() {
             </button>
           </header>
 
+        <div style={{ padding: 'var(--bodyPad)' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'var(--cols)', gap: 'var(--gap)', alignItems: 'start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)', minWidth: 0 }}>
               <MarketHero
