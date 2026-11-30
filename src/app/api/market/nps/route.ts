@@ -11,7 +11,7 @@ import { ddmmyyyyToIso, isIsoDay, valueBefore } from '@/lib/priceHistory'
 //     &since=YYYY-MM-DD             → each entry also gets startNav, the NAV just before that day
 
 const BASE = 'https://npsnav.in/api'
-const UA = 'Mozilla/5.0 (compatible; SpendWise/1.0)'
+const UA = 'Mozilla/5.0 (compatible; Growwly/1.0)'
 
 export async function GET(req: NextRequest) {
   const action = req.nextUrl.searchParams.get('action')
