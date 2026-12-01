@@ -80,10 +80,12 @@ export const SERVICES: Service[] = [
   { id: 'discord', name: 'Discord Nitro', keywords: ['discord', 'nitro'], color: '#5865F2', category: 'Entertainment' },
   { id: 'grammarly', name: 'Grammarly', keywords: ['grammarly'], color: '#15C39A', category: 'Subscriptions' },
   { id: 'medium', name: 'Medium', keywords: ['medium membership'], color: '#111111', category: 'Subscriptions' },
+  // Wi-Fi only: plain "airtel" would also catch mobile recharges
+  { id: 'airtelwifi', name: 'Airtel Wi-Fi', keywords: ['airtel wifi', 'airtel wi fi', 'wifi airtel', 'wi fi airtel', 'airtel broadband', 'airtel fiber', 'airtel fibre', 'airtel xstream fiber', 'airtel xstream fibre'], color: '#ED1C24', category: 'Utilities' },
 ]
 
 /** Shown first in the add form's quick picks */
-export const QUICK_PICKS = ['netflix', 'spotify', 'youtube', 'prime', 'hotstar', 'chatgpt', 'icloud', 'googleone', 'applemusic', 'linkedin']
+export const QUICK_PICKS = ['netflix', 'spotify', 'youtube', 'prime', 'hotstar', 'chatgpt', 'icloud', 'googleone', 'applemusic', 'linkedin', 'airtelwifi']
 
 /** Lowercase words only, so "Payment towards: Netflix!" → "payment towards netflix" */
 export const normText = (s: string) => s.toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim()
