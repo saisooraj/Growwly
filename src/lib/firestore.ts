@@ -415,16 +415,30 @@ export async function getUserSavingsGoals(userId: string): Promise<SavingsGoal[]
 
 // ── Backup / Restore ─────────────────────────────────────────────────────────
 
+// Everything the user owns except AI outputs (regenerable) and account plumbing
+// (consent flag, profile mirrored from Auth, push / shortcut / connector tokens).
 export async function exportAllUserData(userId: string) {
-  const [transactions, budgets, projects, borrowings, emergencyFund, settings] =
-    await Promise.all([
-      getUserTransactions(userId),
-      getUserBudgets(userId),
-      getUserProjects(userId),
-      getUserBorrowings(userId),
-      getEmergencyFund(userId),
-      getUserSettings(userId),
-    ])
+  const [
+    transactions, budgets, projects, borrowings, contacts, savingsGoals,
+    upcoming, upcomingPayments, tasks, assets, liabilities,
+    healthRoutines, healthLogs, emergencyFund, settings,
+  ] = await Promise.all([
+    getUserTransactions(userId),
+    getUserBudgets(userId),
+    getUserProjects(userId),
+    getUserBorrowings(userId),
+    getUserContacts(userId),
+    getUserSavingsGoals(userId),
+    getUserUpcoming(userId),
+    getUserUpcomingPayments(userId),
+    getUserTasks(userId),
+    getUserAssets(userId),
+    getUserLiabilities(userId),
+    getUserHealthRoutines(userId),
+    getHealthLogs(userId, ''), // '' = from the beginning
+    getEmergencyFund(userId),
+    getUserSettings(userId),
+  ])
   return {
     exportedAt: new Date().toISOString(),
     userId,
@@ -432,41 +446,54 @@ export async function exportAllUserData(userId: string) {
     budgets,
     projects,
     borrowings,
+    contacts,
+    savingsGoals,
+    upcoming,
+    upcomingPayments,
+    tasks,
+    assets,
+    liabilities,
+    healthRoutines,
+    healthLogs,
     emergencyFund,
     settings,
   }
 }
 
-export async function importAllUserData(
-  userId: string,
-  data: Awaited<ReturnType<typeof exportAllUserData>>
-): Promise<void> {
-  const batch: Promise<unknown>[] = []
+type FullBackup = Awaited<ReturnType<typeof exportAllUserData>>
+// Backups made before a collection was added simply lack it.
+type BackupFile = Pick<FullBackup, 'userId' | 'transactions' | 'budgets' | 'projects' | 'borrowings' | 'emergencyFund' | 'settings'>
+  & Partial<Omit<FullBackup, 'userId' | 'transactions' | 'budgets' | 'projects' | 'borrowings' | 'emergencyFund' | 'settings'>>
 
-  for (const t of data.transactions) {
-    const { id, ...rest } = t
-    batch.push(setDoc(doc(db, 'transactions', id), { ...rest, userId }))
-  }
-  for (const b of data.budgets) {
-    const { id, ...rest } = b
-    batch.push(setDoc(doc(db, 'budgets', id), { ...rest, userId }))
-  }
-  for (const p of data.projects) {
-    const { id, ...rest } = p
-    batch.push(setDoc(doc(db, 'projects', id), { ...rest, userId }))
-  }
-  for (const borrow of data.borrowings) {
-    const { id, ...rest } = borrow
-    batch.push(setDoc(doc(db, 'borrowings', id), { ...rest, userId }))
-  }
-  if (data.emergencyFund) {
-    batch.push(setEmergencyFund(userId, data.emergencyFund))
-  }
-  if (data.settings) {
-    batch.push(setUserSettings(userId, data.settings))
+// Collections restored doc-by-doc, keeping their original ids.
+const BACKUP_COLLECTIONS = [
+  'transactions', 'budgets', 'projects', 'borrowings', 'contacts', 'savingsGoals',
+  'upcoming', 'upcomingPayments', 'tasks', 'assets', 'liabilities',
+  'healthRoutines', 'healthLogs',
+] as const
+
+export async function importAllUserData(userId: string, data: BackupFile): Promise<void> {
+  const writes: { col: string; id: string; body: Record<string, unknown> }[] = []
+  for (const col of BACKUP_COLLECTIONS) {
+    for (const row of (data[col] ?? []) as { id: string }[]) {
+      const { id, ...rest } = row
+      // Health log ids embed the owner's uid; re-key them when restoring into another account
+      const docId = col === 'healthLogs' && data.userId && id.startsWith(`${data.userId}_`)
+        ? `${userId}${id.slice(data.userId.length)}`
+        : id
+      writes.push({ col, id: docId, body: { ...rest, userId } })
+    }
   }
 
-  await Promise.all(batch)
+  // Firestore batches cap at 500 writes
+  for (let i = 0; i < writes.length; i += 450) {
+    const batch = writeBatch(db)
+    for (const w of writes.slice(i, i + 450)) batch.set(doc(db, w.col, w.id), w.body)
+    await batch.commit()
+  }
+
+  if (data.emergencyFund) await setEmergencyFund(userId, data.emergencyFund)
+  if (data.settings) await setUserSettings(userId, data.settings)
 }
 
 // ── Upcoming Expenses ─────────────────────────────────────────────────────────
