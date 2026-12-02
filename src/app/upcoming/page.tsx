@@ -30,6 +30,8 @@ import { useRefreshData } from '@/hooks/useData'
 import { useAppStore } from '@/store/appStore'
 import { usePrivacy } from '@/store/privacyStore'
 import type { Transaction, UpcomingExpense, UpcomingPayment } from '@/types'
+import { holdingLogo } from '@/lib/logos'
+import LogoTile from '@/components/ui/LogoTile'
 
 type Sheet =
   | { kind: 'detail'; id: string }
@@ -61,6 +63,8 @@ export default function UpcomingPage() {
   const { user } = useAuth()
   const refresh = useRefreshData()
   const { upcomingExpenses: items, upcomingPayments: payments, projects, emergencyFund, initialized, transactions, settings, assets } = useAppStore()
+  // Logo of each Net Worth holding (fund house / stock / NPS), for savings rows linked to one
+  const holdingLogos = useMemo(() => new Map(assets.map(a => [a.id, holdingLogo(a)])), [assets])
   const masked = usePrivacy(s => s.masked)
   const toggleMask = usePrivacy(s => s.toggle)
   const hydratePrivacy = usePrivacy(s => s.hydrate)
@@ -394,7 +398,11 @@ export default function UpcomingPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, color: 'var(--text-3)', minWidth: 0 }}>
             <span style={{ color: overdue ? 'var(--bad-ink)' : soon ? 'var(--warn-ink)' : inc ? 'var(--good-ink)' : 'var(--text-3)', fontWeight: 500, whiteSpace: 'nowrap' }}>{dueText(x, it.dueDate)}</span>
             <span style={{ color: 'var(--text-4)' }}>·</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><span style={dot(tagColor(it), 7)} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{tagName(it)}</span></span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}>
+              {/* A saving linked to a holding with a logo shows that logo in place of the vehicle dot */}
+              <LogoTile src={sav && it.holdingId ? holdingLogos.get(it.holdingId) ?? null : null} size={16} radius={5} fallback={<span style={dot(tagColor(it), 7)} />} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{tagName(it)}</span>
+            </span>
             {project && <><span style={{ color: 'var(--text-4)' }}>·</span><span style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}><Folder size={12} strokeWidth={2} />{project}</span></>}
           </div>
           {paid > 0 && (
@@ -468,6 +476,7 @@ export default function UpcomingPage() {
         <DetailSheet
           key={sheetKey} desktop={desktop} x={x} money={money} masked={masked} projects={projects}
           holdingName={it.holdingId ? assets.find(a => a.id === it.holdingId)?.name : undefined}
+          holdingLogo={it.flowType === 'savings' && it.holdingId ? holdingLogos.get(it.holdingId) ?? null : null}
           nextItem={it.nextUpcomingId ? findItem(it.nextUpcomingId) : undefined}
           onClose={closeSheet} onEdit={() => openEdit(it)} onDelete={() => delItem(x)}
           onPay={() => openPay(it, 'detail')}

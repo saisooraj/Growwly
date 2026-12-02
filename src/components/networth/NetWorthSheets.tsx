@@ -6,9 +6,10 @@ import { format, parseISO } from 'date-fns'
 import type { AssetWithValue, LivePrices } from '@/lib/assetValuation'
 import type { Liability } from '@/types'
 import { legacyGoldPurchases } from '@/lib/gold'
-import { holdingDetail, holdingMono, holdingName, investedOf } from './MyAssetsSection'
+import { holdingDetail, holdingLogoOf, holdingMono, holdingName, investedOf } from './MyAssetsSection'
 import { ActionRow, EYEBROW, Fact, KIND_LABEL, Sheet, SheetHead, kindColor, kindTint, maskWith, pc, rs } from './nwUi'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
+import { liabilityLogo } from '@/lib/logos'
 
 const maskFact = (masked: boolean) => ([k, v]: [string, string]) => ({ k, v: masked && v.startsWith('₹') ? '₹ ••••' : v })
 const day = (iso?: string) => { try { return iso ? format(parseISO(iso), 'd MMM yyyy') : '—' } catch { return '—' } }
@@ -53,7 +54,7 @@ export function HoldingSheet({ asset, prices, masked, onClose, onEdit, onLog, on
   const gp = inv ? (g! / inv) * 100 : null
   return (
     <Sheet onClose={onClose} label={holdingName(asset)}>
-      <SheetHead mono={holdingMono(asset)} tint={kindTint(asset.kind)} name={holdingName(asset)} onClose={onClose}
+      <SheetHead mono={holdingMono(asset)} tint={kindTint(asset.kind)} logo={holdingLogoOf(asset, prices)} name={holdingName(asset)} onClose={onClose}
         sub={<><span style={{ width: 8, height: 8, borderRadius: 2, background: kindColor(asset.kind) }} />{KIND_LABEL[asset.kind]}</>} />
       <div>
         <div className="nw-num" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-.035em' }}>{M(rs(asset.currentValue), false)}</div>
@@ -140,7 +141,7 @@ export function LiabilitySheet({ l, masked, onClose, onEdit, onDelete }: { l: Li
     : [['EMI', l.emi > 0 ? `${rs(l.emi)}/mo` : '—'], ['Rate', `${l.item.interestRate}% p.a.`], ['EMIs left', String(l.remaining ?? '—')], ['Started', monthYear(l.item.startDate)]]
   return (
     <Sheet onClose={onClose} label={l.item.name}>
-      <SheetHead mono={l.mono} tint="var(--bad-soft)" ink="var(--bad-ink)" name={l.item.name} sub={l.meta} onClose={onClose} />
+      <SheetHead mono={l.mono} tint="var(--bad-soft)" ink="var(--bad-ink)" logo={liabilityLogo(l.item)} name={l.item.name} sub={l.meta} onClose={onClose} />
       <div>
         <div style={{ ...EYEBROW, fontSize: 10, letterSpacing: '.1em' }}>OUTSTANDING</div>
         <div className="nw-num" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-.035em', color: 'var(--bad-ink)', marginTop: 2 }}>{M(rs(l.outstanding), false)}</div>

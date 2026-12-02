@@ -24,7 +24,9 @@ import type { Asset, AssetKind, Liability, LiabilityKind, Transaction } from '@/
 import AssetModal from './AssetModal'
 import LinkSavingsModal from './LinkSavingsModal'
 import LiabilityModal from './LiabilityModal'
-import MyAssetsSection, { holdingName } from './MyAssetsSection'
+import MyAssetsSection, { holdingLogoOf, holdingName } from './MyAssetsSection'
+import LogoTile from '@/components/ui/LogoTile'
+import { liabilityLogo } from '@/lib/logos'
 import MutualFundProjection from './MutualFundProjection'
 import WealthHeader from './WealthHeader'
 import EmergencyFundForm from '@/components/ui/EmergencyFundForm'
@@ -455,7 +457,12 @@ export default function NetWorthPage() {
                 {awaiting.map(a => (
                   <Tap key={a.id} onClick={() => setSheet({ type: 'holding', id: a.id })} label={holdingName(a)}
                     style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '10px 10px 10px 12px', borderRadius: 14, background: 'var(--surface)' }}>
-                    <span className="nw-mono" style={{ width: 34, height: 34, flex: 'none', borderRadius: 10, background: 'var(--warn)', opacity: 0.9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: '#1d1a10' }}>{monogram(holdingName(a))}</span>
+                    <LogoTile
+                      src={holdingLogoOf(a, prices)} size={34} radius={10}
+                      fallback={<span className="nw-mono" style={{ width: 34, height: 34, flex: 'none', borderRadius: 10, background: 'var(--warn)', opacity: 0.9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: '#1d1a10' }}>{monogram(holdingName(a))}</span>}
+                      // Keeps the amber "needs attention" cue the initials tile carried
+                      corner={<span style={{ display: 'block', width: 14, height: 14, borderRadius: '50%', background: 'var(--warn)', boxShadow: '0 0 0 2.5px var(--surface)' }} />}
+                    />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{holdingName(a).split(' – ')[0]}</div>
                       <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>{M(rs(Math.abs(a.pendingAmount)))} awaiting units · counted at cost</div>
@@ -471,7 +478,7 @@ export default function NetWorthPage() {
           {!settled ? <HoldingsSkeleton /> : (
             <div style={{ order: 3 }}>
               <MyAssetsSection
-                assets={valuedAssets} masked={masked} lifetime={lifetime} updating={refreshing}
+                assets={valuedAssets} prices={prices} masked={masked} lifetime={lifetime} updating={refreshing}
                 openKind={openKind} onOpenKind={setOpenKind}
                 onAdd={() => setAssetModal({ open: true })}
                 onLog={() => setSavingsModalOpen(true)}
@@ -558,7 +565,10 @@ export default function NetWorthPage() {
               <Tap key={l.item.id} onClick={() => setSheet({ type: 'liability', id: l.item.id })} label={l.item.name}
                 style={{ display: 'flex', flexDirection: 'column', gap: 9, padding: '13px 0', borderTop: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <span className="nw-mono" style={{ width: 36, height: 36, flex: 'none', borderRadius: 11, background: 'var(--bad-soft)', color: 'var(--bad-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10.5, fontWeight: 700 }}>{l.mono}</span>
+                  <LogoTile
+                    src={liabilityLogo(l.item)} size={36} radius={11}
+                    fallback={<span className="nw-mono" style={{ width: 36, height: 36, flex: 'none', borderRadius: 11, background: 'var(--bad-soft)', color: 'var(--bad-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10.5, fontWeight: 700 }}>{l.mono}</span>}
+                  />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 14, fontWeight: 600 }}>{l.item.name}</span>

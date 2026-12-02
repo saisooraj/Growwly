@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from 'react'
 import { legacyGoldPurchases } from '@/lib/gold'
-import type { AssetWithValue } from '@/lib/assetValuation'
+import type { AssetWithValue, LivePrices } from '@/lib/assetValuation'
 import type { AssetKind } from '@/types'
+import { holdingLogo } from '@/lib/logos'
+import LogoTile from '@/components/ui/LogoTile'
 import { BRAND_BTN, CARD, Chevron, EYEBROW, KIND_LABEL, KIND_ORDER, PILL_BTN, Tap, kindColor, kindTint, maskWith, monogram, pc, rs } from './nwUi'
 
 // ── Per-holding helpers (also used by the holding sheet) ──────────────────────
@@ -20,6 +22,8 @@ function goldKarat(a: AssetWithValue): string {
 }
 
 export const holdingMono = (a: AssetWithValue) => a.kind === 'gold_grams' ? goldKarat(a) : monogram(a.name || KIND_LABEL[a.kind])
+/** Fund house / stock / NPS logo, falling back to the live scheme name when the holding was renamed */
+export const holdingLogoOf = (a: AssetWithValue, prices?: LivePrices) => holdingLogo(a, code => prices?.mf?.[code]?.schemeName)
 export const holdingName = (a: AssetWithValue) => a.name || (a.kind === 'gold_grams' ? `${goldKarat(a)} Gold` : a.ticker ?? a.schemeCode ?? KIND_LABEL[a.kind])
 
 /** "8,412.306 units · invested ₹5,20,000" */
@@ -44,6 +48,7 @@ const gainColor = (g: number | null) => g == null || g === 0 ? 'var(--text-3)' :
 
 interface Props {
   assets: AssetWithValue[]   // already valued by the page, so this list and the net worth total agree
+  prices?: LivePrices        // only for logos: a renamed fund's scheme name
   masked: boolean
   lifetime: { invested: number; returns: number; pct: number | null }
   updating: boolean          // prices are being fetched again
@@ -55,7 +60,7 @@ interface Props {
   onAddUnits: (a: AssetWithValue) => void  // a holding still waiting on its units
 }
 
-export default function MyAssetsSection({ assets, masked, lifetime, updating, openKind, onOpenKind, onAdd, onLog, onOpen, onAddUnits }: Props) {
+export default function MyAssetsSection({ assets, prices, masked, lifetime, updating, openKind, onOpenKind, onAdd, onLog, onOpen, onAddUnits }: Props) {
   const M = maskWith(masked)
   const [activeSeg, setActiveSeg] = useState<AssetKind | null>(null)
 
@@ -171,7 +176,10 @@ export default function MyAssetsSection({ assets, masked, lifetime, updating, op
                       return (
                         <Tap key={a.id} onClick={() => onOpen(a)} label={holdingName(a)}
                           style={{ display: 'flex', gap: 11, alignItems: 'center', padding: '10px 12px 10px 10px', borderRadius: 14, background: 'var(--surface-2)' }}>
-                          <span className="nw-mono" style={{ width: 36, height: 36, flex: 'none', borderRadius: 11, background: kindTint(a.kind), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10.5, fontWeight: 700, color: 'var(--text)' }}>{holdingMono(a)}</span>
+                          <LogoTile
+                            src={holdingLogoOf(a, prices)} size={36} radius={11}
+                            fallback={<span className="nw-mono" style={{ width: 36, height: 36, flex: 'none', borderRadius: 11, background: kindTint(a.kind), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10.5, fontWeight: 700, color: 'var(--text)' }}>{holdingMono(a)}</span>}
+                          />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, textWrap: 'pretty', overflowWrap: 'anywhere' } as React.CSSProperties}>{holdingName(a)}</div>
                             <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 2 }}>{masked ? detail.replace(/₹[\d,]+/g, '₹ ••••') : detail}</div>

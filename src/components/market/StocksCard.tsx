@@ -8,6 +8,7 @@ import {
 } from './ui'
 import { useSearch, type StockData, type StockPosition, type useStocks } from './useMarketData'
 import type { WatchItem } from './useWatchlist'
+import { stockLogo } from '@/lib/logos'
 
 const POPULAR = [
   { symbol: 'RELIANCE.NS',  label: 'Reliance' },
@@ -180,6 +181,7 @@ function StockRow({ item, data: d, holding, pos, masked, expanded, onToggle, onR
   return (
     <AssetRow
       badge={d ? { bg: t.soft, ink: t.ink, path: ARROW[dir] } : { bg: 'var(--warn-soft)', ink: 'var(--warn-ink)', path: PATH.warn }}
+      logo={stockLogo(key)}
       name={shortName(d?.name ?? item.name)}
       tag={<Tag holding={holding} />}
       sub={<SubLine>{symLine}{holding && qty > 0 ? ` · ${shares} shares` : ''}</SubLine>}

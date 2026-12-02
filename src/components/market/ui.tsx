@@ -2,6 +2,7 @@
 
 import { Fragment, useId, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { TONE, dirOf, inr, pctOf, signedInr, signedPct } from './format'
+import LogoTile from '@/components/ui/LogoTile'
 
 // Shared pieces of the market cards: header, tag, summary, stat grid, rows, charts and the add panel
 
@@ -234,8 +235,9 @@ export function HiddenNote({ count, onRestore, icon }: { count: number; onRestor
 
 export interface Badge { bg: string; ink: string; path: string }
 
-export function AssetRow({ badge, name, tag, sub, subPhone, spark, price, pnl, expanded, onToggle, cols = 'var(--rowCols)', children }: {
+export function AssetRow({ badge, logo, name, tag, sub, subPhone, spark, price, pnl, expanded, onToggle, cols = 'var(--rowCols)', children }: {
   badge: Badge
+  logo?: string | null   // shown in place of the badge tile, with the badge as a dot on its corner
   name: string
   tag?: ReactNode
   sub: ReactNode
@@ -259,9 +261,22 @@ export function AssetRow({ badge, name, tag, sub, subPhone, spark, price, pnl, e
         display: 'grid', gridTemplateColumns: cols, gap: 12, alignItems: 'center', padding: 'var(--rowPad)', cursor: 'pointer',
         background: expanded ? 'var(--surface-2)' : 'transparent',
       }}>
-        <div style={{ width: 36, height: 36, borderRadius: 11, display: 'grid', placeItems: 'center', background: badge.bg, color: badge.ink }}>
-          <Svg d={badge.path} size={18} sw={2.2} />
-        </div>
+        <LogoTile
+          src={logo ?? null} size={36} radius={11}
+          fallback={
+            <div style={{ width: 36, height: 36, borderRadius: 11, display: 'grid', placeItems: 'center', background: badge.bg, color: badge.ink }}>
+              <Svg d={badge.path} size={18} sw={2.2} />
+            </div>
+          }
+          corner={
+            // Solid ring in the row's colour, then the soft tone on top, so the dot reads over any logo
+            <span className="mkt-dot-ring" style={{ display: 'grid', placeItems: 'center', width: 18, height: 18, borderRadius: '50%', background: expanded ? 'var(--surface-2)' : 'var(--surface)' }}>
+              <span style={{ display: 'grid', placeItems: 'center', width: 14, height: 14, borderRadius: '50%', background: badge.bg, color: badge.ink }}>
+                <Svg d={badge.path} size={9} sw={3} />
+              </span>
+            </span>
+          }
+        />
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             <span style={{ fontWeight: 600, fontSize: 14.5, minWidth: 0, ...clip }}>{name}</span>

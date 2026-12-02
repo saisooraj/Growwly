@@ -13,6 +13,7 @@ import {
 } from './upView'
 import { nextDueOf, type NewPayment } from './upActions'
 import { CYCLE_LABEL, cycleOf } from '@/lib/subscriptions'
+import LogoTile from '@/components/ui/LogoTile'
 
 type Money = (n: number, round?: boolean) => string
 
@@ -83,8 +84,8 @@ export function SheetFrame({ desktop, side, title, eyebrow, onClose, footer, chi
 
 // ── Item detail ──────────────────────────────────────────────────────────────
 
-export function DetailSheet({ desktop, x, money, masked, projects, holdingName, nextItem, onClose, onEdit, onDelete, onPay, onSettle, onAddNext, onEditPay, onDeletePay }: {
-  desktop: boolean; x: Derived; money: Money; masked: boolean; projects: Project[]; holdingName?: string; nextItem?: UpcomingExpense
+export function DetailSheet({ desktop, x, money, masked, projects, holdingName, holdingLogo, nextItem, onClose, onEdit, onDelete, onPay, onSettle, onAddNext, onEditPay, onDeletePay }: {
+  desktop: boolean; x: Derived; money: Money; masked: boolean; projects: Project[]; holdingName?: string; holdingLogo?: string | null; nextItem?: UpcomingExpense
   onClose: () => void; onEdit: () => void; onDelete: () => void; onPay: () => void; onSettle: () => void; onAddNext: () => void
   onEditPay: (p: UpcomingPayment) => void; onDeletePay: (p: UpcomingPayment) => void
 }) {
@@ -105,11 +106,11 @@ export function DetailSheet({ desktop, x, money, masked, projects, holdingName, 
   const dueV = settled ? `${inc ? 'Received' : 'Paid'} ${sh(x.last ?? it.dueDate)}` : dueText(x, it.dueDate, false)
   const nxDate = nextDueOf(it), nxM = monthName(nxDate)
   const cyc = it.isSubscription ? CYCLE_LABEL[cycleOf(it)] : 'Monthly'
-  const metas: { k: string; v: string; sub?: string; color?: string; dot?: string }[] = [
+  const metas: { k: string; v: string; sub?: string; color?: string; dot?: string; logo?: string | null }[] = [
     { k: inc ? 'Expected' : 'Due', v: dueV, sub: settled ? `Was due ${fullD(it.dueDate)}` : fullD(it.dueDate), color: overdue ? 'var(--bad-ink)' : soon ? 'var(--warn-ink)' : undefined },
     sav
       ? {
-          k: 'Goes to', v: tagName(it), dot: tagColor(it),
+          k: 'Goes to', v: tagName(it), dot: tagColor(it), logo: holdingLogo,
           sub: it.savingsVehicle === EMERGENCY_FUND_VEHICLE ? 'Adds to your Emergency Fund.'
             : holdingName ? `Adds to ${holdingName} in Net Worth.` : 'No holding linked, so it shows under Unlinked savings in Net Worth.',
         }
@@ -182,7 +183,7 @@ export function DetailSheet({ desktop, x, money, masked, projects, holdingName, 
               <span style={{ width: 78, flexShrink: 0, color: 'var(--text-3)', fontSize: 13, paddingTop: 1 }}>{m.k}</span>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: m.color ?? 'var(--text)', fontWeight: 500, overflowWrap: 'anywhere' }}>
-                  {m.dot && <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: m.dot }} />}{m.v}
+                  {m.dot && <LogoTile src={m.logo ?? null} size={18} radius={5} fallback={<span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: m.dot }} />} />}{m.v}
                 </span>
                 {m.sub && <span style={{ fontSize: 12, color: 'var(--text-3)', textWrap: 'pretty' } as CSSProperties}>{m.sub}</span>}
               </div>

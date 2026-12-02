@@ -828,6 +828,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .mkt button:focus-visible, .mkt [role="button"]:focus-visible, .mkt a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 @media (hover: hover) {
   .mkt .mkt-hov:hover { background: var(--surface-2) !important; }
+  .mkt .mkt-hov:hover .mkt-dot-ring { background: var(--surface-2) !important; }
   .mkt .mkt-res:hover { background: var(--surface-3) !important; }
 }
 .mkt-page { margin: -24px -28px -40px; }

@@ -8,7 +8,9 @@ import {
   type MFScenario, type ProjectionFund,
 } from '@/lib/mfProjection'
 import { getCAGR, inferCategory, CATEGORY_LABELS } from '@/services/mfCAGR'
-import { CARD, Chevron, EYEBROW, Toggle, cpt, maskWith, rs } from './nwUi'
+import { CARD, Chevron, EYEBROW, Toggle, cpt, kindTint, maskWith, monogram, rs } from './nwUi'
+import { fundLogo } from '@/lib/logos'
+import LogoTile from '@/components/ui/LogoTile'
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -270,6 +272,13 @@ export default function MutualFundProjection({ assets, masked }: Props) {
               return (
                 <div key={a.id} style={{ padding: '12px 14px', borderRadius: 15, background: 'var(--surface-2)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                    {/* Fund house logo, or the fund's initials on the mutual fund tint */}
+                    <span style={{ opacity: op, flex: 'none' }}>
+                      <LogoTile
+                        src={fundLogo(a.name)} size={32} radius={10}
+                        fallback={<span className="nw-mono" style={{ width: 32, height: 32, borderRadius: 10, background: kindTint('mutual_fund'), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: 'var(--text)' }}>{monogram(a.name)}</span>}
+                      />
+                    </span>
                     <div style={{ flex: 1, minWidth: 0, opacity: op }}>
                       <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, textWrap: 'pretty' } as React.CSSProperties}>{a.name}</div>
                       <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 3 }}>

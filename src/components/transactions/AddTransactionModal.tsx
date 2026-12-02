@@ -23,6 +23,8 @@ import {
 } from '@/components/transactions/TxnSheetParts'
 import type { Asset, Transaction, TransactionType, TransferKind } from '@/types'
 import toast from 'react-hot-toast'
+import { holdingLogo } from '@/lib/logos'
+import LogoTile from '@/components/ui/LogoTile'
 
 const GOLD_VEHICLE = 'Gold'
 
@@ -1932,9 +1934,14 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                             <div style={{ borderRadius: 14, background: 'var(--card)', border: '1px solid var(--line)', overflow: 'hidden' }}>
                               <button type="button" onClick={() => setHoldingOpen(o => !o)} aria-expanded={holdingOpen}
                                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 12px', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
-                                <span style={{ width: 34, height: 34, borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', background: holding ? vTone.soft : 'var(--sunk)', color: holding ? vTone.ink : 'var(--t3)', flex: 'none' }}>
-                                  <Sym name={holding ? 'link' : 'link_off'} size={19} />
-                                </span>
+                                <LogoTile
+                                  src={holding ? holdingLogo(holding) : null} size={34} radius={11}
+                                  fallback={
+                                    <span style={{ width: 34, height: 34, borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', background: holding ? vTone.soft : 'var(--sunk)', color: holding ? vTone.ink : 'var(--t3)', flex: 'none' }}>
+                                      <Sym name={holding ? 'link' : 'link_off'} size={19} />
+                                    </span>
+                                  }
+                                />
                                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                                   <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--t1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{holding ? holding.name || 'Gold' : 'Not linked'}</span>
                                   <span style={{ fontSize: 12, color: 'var(--t3)' }}>
@@ -1947,11 +1954,12 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                               </button>
                               {holdingOpen && linkableAssets.length > 0 && (
                                 <div role="listbox" style={{ borderTop: '1px solid var(--line)', padding: 4 }}>
-                                  {[{ id: '', name: 'Not linked', bal: '' }, ...linkableAssets.map(a => ({ id: a.id, name: a.name || 'Gold', bal: holdingSummary(a) }))].map(o => (
+                                  {[{ id: '', name: 'Not linked', bal: '', logo: null as string | null }, ...linkableAssets.map(a => ({ id: a.id, name: a.name || 'Gold', bal: holdingSummary(a), logo: holdingLogo(a) }))].map(o => (
                                     <button key={o.id || 'none'} type="button" role="option" aria-selected={holdingId === o.id}
                                       onClick={() => { holdingTouched.current = true; setHoldingId(o.id); setLinkMode(null); setHoldingOpen(false) }}
                                       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: 46, padding: '0 8px', border: 0, borderRadius: 10, background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
                                       <span style={radio(holdingId === o.id)} />
+                                      {o.logo && <LogoTile src={o.logo} size={24} radius={7} fallback={null} />}
                                       <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: 'var(--t1)' }}>{o.name}</span>
                                       <span style={{ fontFamily: MONO, fontSize: 12.5, color: 'var(--t3)' }}>{o.bal}</span>
                                     </button>

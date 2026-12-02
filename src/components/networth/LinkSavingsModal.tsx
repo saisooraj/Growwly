@@ -12,6 +12,8 @@ import {
 import type { Asset, Transaction } from '@/types'
 import { KINDS } from './AssetModal'
 import { KIND_LABEL, Ring, Sheet, SheetActions, SheetTitle, kindTint, monogram } from './nwUi'
+import { holdingLogo } from '@/lib/logos'
+import LogoTile from '@/components/ui/LogoTile'
 
 // Move a whole Unlinked savings row into a holding in one go: every unlinked transaction of
 // that vehicle (and, where it fits, its prior balance) is linked to the holding picked here.
@@ -175,7 +177,10 @@ export default function LinkSavingsModal({
             return (
               <button key={a.id} type="button" role="radio" aria-checked={on} onClick={() => { setCreating(false); setHoldingId(a.id); setPickedMode(null) }}
                 style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', borderRadius: 14, border: `1.5px solid ${on ? 'var(--brand)' : 'var(--border)'}`, background: on ? 'var(--brand-soft)' : 'var(--surface)', color: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
-                <span className="nw-mono" style={{ width: 34, height: 34, flex: 'none', borderRadius: 10, background: kindTint(a.kind), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{monogram(a.name || kindLabel(a))}</span>
+                <LogoTile
+                  src={holdingLogo(a)} size={34} radius={10}
+                  fallback={<span className="nw-mono" style={{ width: 34, height: 34, flex: 'none', borderRadius: 10, background: kindTint(a.kind), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{monogram(a.name || kindLabel(a))}</span>}
+                />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
                   <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

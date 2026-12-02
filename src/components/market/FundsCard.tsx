@@ -9,6 +9,7 @@ import {
   noneText, resultList,
 } from './ui'
 import { useSearch, type FundData, type FundPosition, type useFunds } from './useMarketData'
+import { fundLogo } from '@/lib/logos'
 
 interface SearchResult { schemeCode: string; schemeName: string }
 
@@ -156,6 +157,7 @@ function FundRow({ fund, holding, pos, masked, expanded, onToggle, onRemove }: {
   return (
     <AssetRow
       badge={{ bg: t.soft, ink: t.ink, path: ARROW[dir] }}
+      logo={fundLogo(fund.name)}
       name={shortFund(fund.name)}
       tag={<Tag holding={holding} />}
       // A held fund's line under the name becomes its P&L on a phone; the returns move into the detail

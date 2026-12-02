@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode } from 'react'
 import SharedSheet from '@/components/ui/Sheet'
 import type { AssetKind } from '@/types'
 import { usePrivacy } from '@/store/privacyStore'
+import LogoTile from '@/components/ui/LogoTile'
 
 // Shared pieces of the Net Worth page: one asset palette, ₹ formatting, cards, sheets.
 
@@ -171,10 +172,13 @@ export function SheetTitle({ title, sub, onClose }: { title: string; sub?: React
 }
 
 /** Big tile + name + subline + close, for the detail sheets. */
-export function SheetHead({ mono, tint, ink, name, sub, onClose }: { mono: string; tint: string; ink?: string; name: string; sub: ReactNode; onClose: () => void }) {
+export function SheetHead({ mono, tint, ink, logo, name, sub, onClose }: { mono: string; tint: string; ink?: string; logo?: string | null; name: string; sub: ReactNode; onClose: () => void }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 6 }}>
-      <span className="nw-mono" style={{ width: 46, height: 46, flex: 'none', borderRadius: 14, background: tint, color: ink ?? 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>{mono}</span>
+      <LogoTile
+        src={logo ?? null} size={46} radius={14}
+        fallback={<span className="nw-mono" style={{ width: 46, height: 46, flex: 'none', borderRadius: 14, background: tint, color: ink ?? 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>{mono}</span>}
+      />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 15.5, fontWeight: 700, lineHeight: 1.3, textWrap: 'pretty' } as CSSProperties}>{name}</div>
         <div style={{ fontSize: 12, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>{sub}</div>
