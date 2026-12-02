@@ -24,6 +24,7 @@ import SavingsCard, { useSavingsHistory } from '@/components/overview/SavingsCar
 import LoansCard, { useLoans } from '@/components/overview/LoansCard'
 import GoalsCard from '@/components/overview/GoalsCard'
 import TrendsCard from '@/components/overview/TrendsCard'
+import NewsCard from '@/components/overview/NewsCard'
 import { OverviewSkeleton, PrivacyBar, SetupTray, type TrayChip } from '@/components/overview/Extras'
 import { OverviewCtx, scrollToBlock, useMediaQuery, type OverviewActions } from '@/components/overview/ui'
 
@@ -55,11 +56,11 @@ export default function RootPage() {
 // Starting desktop (≥1280) and tablet (≥768) spans on the 12-column grid; packRows widens them to fill each row
 const NAME: Record<string, string> = {
   month: 'Month', attention: 'Needs attention', spend: 'Today', week: 'This week', streak: 'Streak',
-  upcoming: 'Upcoming', emergency: 'Emergency fund', savings: 'Savings', loans: 'Loans', goals: 'Goals', trends: 'Trends',
+  upcoming: 'Upcoming', news: 'News', emergency: 'Emergency fund', savings: 'Savings', loans: 'Loans', goals: 'Goals', trends: 'Trends',
 }
 const SPAN: Record<string, [number, number]> = {
   month: [8, 12], attention: [4, 6], spend: [4, 6], week: [5, 8], streak: [3, 4],
-  upcoming: [4, 6], emergency: [4, 6], savings: [7, 12], loans: [4, 12], goals: [12, 12], trends: [5, 12],
+  upcoming: [4, 6], news: [4, 6], emergency: [4, 6], savings: [7, 12], loans: [4, 12], goals: [12, 12], trends: [5, 12],
 }
 
 // Lays blocks out row by row on the 12-column grid. When the next block doesn't fit, a later one
@@ -126,7 +127,7 @@ function DashboardPage() {
 
   // Blocks with nothing to show hide on their own (and offer a chip in the setup tray)
   const has: Record<string, boolean> = {
-    month: true, spend: true, week: true, streak: true, emergency: true,
+    month: true, spend: true, week: true, streak: true, emergency: true, news: true,
     attention: !isNew,
     upcoming: relevantUpcoming(upcoming).length > 0,
     savings: savingsHist.some(h => h.contributed > 0 || h.withdrawn > 0),
@@ -147,6 +148,7 @@ function DashboardPage() {
     week: <WeekCard isNew={isNew} />,
     streak: <StreakCard isNew={isNew} />,
     upcoming: <UpcomingCard />,
+    news: <NewsCard />,
     emergency: <EmergencyCard ref={emergency} />,
     savings: <SavingsCard />,
     loans: <LoansCard />,

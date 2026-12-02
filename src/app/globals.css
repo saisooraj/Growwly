@@ -842,6 +842,10 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .mkt-status { order: var(--chipOrder); flex-basis: var(--chipBasis); }
 .mkt-chips { scrollbar-width: none; }
 .mkt-chips::-webkit-scrollbar { display: none; }
+/* News topics: one swipeable row on phones, wrapped on desktop where sideways scrolling is awkward */
+.mkt-news-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 var(--cx); }
+.mkt-news-chips::-webkit-scrollbar { display: none; }
+@media (min-width: 1025px) { .mkt-news-chips { flex-wrap: wrap; overflow-x: visible; } }
 @keyframes mkt-sheet { from { transform: translateY(100%) } to { transform: none } }
 @keyframes mkt-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
 @media (max-width: 1024px) { .mkt-sheet { animation: mkt-sheet .32s cubic-bezier(0.32,0.72,0,1); } }

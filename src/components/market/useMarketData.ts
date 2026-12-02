@@ -7,6 +7,7 @@ import { computeValue, type LivePrices } from '@/lib/assetValuation'
 import { goldBuys, goldPricesFrom22k, legacyGoldPurchases, priceForKarat, type GoldDayPrice } from '@/lib/gold'
 import type { Asset, GoldPurchase } from '@/types'
 import { useWatchlist, type WatchItem } from './useWatchlist'
+import { followsAnything, forYouFrom, isNewsTopic, newsQuery, type NewsTopic } from '@/lib/newsTopics'
 
 // The page's data, one hook per source. The page reads them all so the hero can total the
 // holdings and the header can say how fresh the prices are.
@@ -499,31 +500,61 @@ export function useGold() {
 
 // ── News ─────────────────────────────────────────────────────────────────────
 
-export interface Article { title: string; link: string; pubDate: string; source: string; description: string }
+export interface Article { title: string; link: string; pubDate: string; source: string; description: string; tags?: string[] }
+
+// One topic's headlines at a time; each topic's last answer is kept so switching back is instant.
+// "For you" sends only holding names and kinds (see lib/newsTopics).
+const TOPIC_KEY = 'sw-market-news-topic'
 
 export function useNews() {
-  const [articles, setArticles] = useState<Article[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+  const assets = useAppStore(s => s.assets)
+  const initialized = useAppStore(s => s.initialized)
+  const follows = useMemo(() => forYouFrom(assets), [assets])
 
+  // The chip picked last on this device; until then For you if there's anything to follow
+  const [chosen, setChosen] = useState<NewsTopic | null>(null)
+  useEffect(() => {
+    try { const v = localStorage.getItem(TOPIC_KEY); if (isNewsTopic(v)) setChosen(v) } catch {}
+  }, [])
+  const setTopic = useCallback((t: NewsTopic) => {
+    setChosen(t)
+    try { localStorage.setItem(TOPIC_KEY, t) } catch {}
+  }, [])
+  const topic: NewsTopic | null = chosen ?? (initialized ? (followsAnything(follows) ? 'foryou' : 'markets') : null)
+
+  const url = topic ? `/api/market/news?${newsQuery(topic, follows)}` : null
+
+  // "For you" with nothing in Net Worth to follow has nothing to fetch
+  const nothingToFollow = topic === 'foryou' && !followsAnything(follows)
+
+  const [cache, setCache] = useState<Record<string, { articles: Article[]; updatedAt: Date }>>({})
+  const [failed, setFailed] = useState<Record<string, boolean>>({})
+
+  // Keyed on the URL alone, so editing a holding's amount doesn't refetch
   const load = useCallback(async () => {
+    if (!url || nothingToFollow) return
     try {
-      const res = await fetch('/api/market/news')
+      const res = await fetch(url)
       const json = await res.json()
       const list: Article[] = json.articles ?? []
       if (!list.length) throw new Error('No news')
-      setArticles(list)
-      setError(false)
-      setUpdatedAt(new Date())
+      setCache(c => ({ ...c, [url]: { articles: list, updatedAt: new Date() } }))
+      setFailed(f => ({ ...f, [url]: false }))
     } catch {
-      setError(true)
-    } finally {
-      setLoading(false)
+      setFailed(f => ({ ...f, [url]: true }))
     }
-  }, [])
+  }, [url, nothingToFollow])
   usePoll(load, 15 * 60 * 1000)
   const { refreshing, refresh } = useManualRefresh(load)
 
-  return { articles, loading, error, updatedAt, refreshing, refresh }
+  const hit = url ? cache[url] : undefined
+  const error = !!(url && failed[url]) && !hit
+  return {
+    articles: hit?.articles ?? [],
+    loading: !hit && !error && !nothingToFollow,
+    error,
+    updatedAt: hit?.updatedAt ?? null,
+    refreshing, refresh,
+    topic, setTopic, follows, nothingToFollow,
+  }
 }

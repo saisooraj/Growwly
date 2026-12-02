@@ -172,6 +172,7 @@ const OV_META: Record<string, { name: string; sub?: string; h: number; w: 1 | 0.
   week:      { name: 'This week', h: 30, w: 0.5 },
   streak:    { name: 'Money streak', h: 22, w: 1 },
   upcoming:  { name: 'Upcoming', h: 30, w: 1 },
+  news:      { name: 'News', sub: 'Top 3 headlines', h: 30, w: 0.5 },
   emergency: { name: 'Emergency fund', h: 28, w: 0.5 },
   savings:   { name: 'Savings', h: 28, w: 0.5 },
   loans:     { name: 'Loans', h: 26, w: 0.5 },

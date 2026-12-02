@@ -110,11 +110,11 @@ export default function MarketPage() {
               <IndexChips indices={indices.data} loading={indices.loading} />
               <StocksCard stocks={stocks} masked={masked} addOpen={stockAddOpen} setAddOpen={setStockAddOpen} />
               <FundsCard funds={funds} masked={masked} />
+              <NewsCard news={news} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)', minWidth: 0 }}>
               <IndexCard indices={indices.data} loading={indices.loading} />
               <GoldCard gold={gold} masked={masked} />
-              <NewsCard news={news} />
             </div>
           </div>
 
@@ -122,7 +122,7 @@ export default function MarketPage() {
             <span>Stock prices: Yahoo Finance · every 60s</span>
             <span>NAVs: MFAPI.in (AMFI) · updated daily after 9 PM</span>
             <span>Gold: IBJA national rate · every 5 min · local prices may vary by ₹50–200/10g</span>
-            <span>News: NDTV Profit, Economic Times · every 15 min</span>
+            <span>News: NDTV Profit, Economic Times, Mint, Business Standard, Google News · every 15 min</span>
           </footer>
         </div>
       </div>

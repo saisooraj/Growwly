@@ -1,6 +1,6 @@
 export const DEFAULT_CARD_ORDER = [
   'month', 'attention', 'spend', 'week', 'streak',
-  'upcoming', 'emergency', 'savings', 'loans', 'goals', 'trends',
+  'upcoming', 'news', 'emergency', 'savings', 'loans', 'goals', 'trends',
 ]
 
 // The setup tray isn't reorderable (it always sits last) but can be turned off
@@ -13,6 +13,7 @@ export const CARD_LABELS: Record<string, string> = {
   week:      'This week',
   streak:    'Money streak',
   upcoming:  'Upcoming',
+  news:      'News: top headlines',
   emergency: 'Emergency fund',
   savings:   'Savings',
   loans:     'Loans',
