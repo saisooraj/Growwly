@@ -136,7 +136,7 @@ function Capture() {
   const showKeypad = phone && focus === 'amount' && !padMenu
 
   return (
-    <Sheet onClose={close} label={edit ? 'Edit scribble' : 'Scribble an expense'} className="txn-sheet" maxWidth={460}>
+    <Sheet onClose={close} label={edit ? 'Edit scribble' : 'Scribble an expense'} className="txn-sheet" maxWidth={460} followKeyboard>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 0, margin: '0 -2px' }}>
         {/* Header: title and the pad */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -153,7 +153,7 @@ function Capture() {
         </div>
 
         {padMenu ? (
-          <PadPicker tags={tags} current={tag} onPick={t => { setTag(t); setPadMenu(false) }} />
+          <PadPicker tags={tags} current={tag} autoFocus={!phone} onPick={t => { setTag(t); setPadMenu(false) }} />
         ) : (
           <>
             {/* Amount */}
@@ -189,7 +189,8 @@ function Capture() {
               <Sym name="notes" size={20} style={{ color: 'var(--t3)' }} />
               <input
                 value={note} onChange={e => setNote(e.target.value)} placeholder="What was it? (optional)" maxLength={120} aria-label="Note"
-                onFocus={() => setFocus('note')} onBlur={() => setFocus('amount')}
+                onFocus={e => { setFocus('note'); if (phone) { const el = e.currentTarget; setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 320) } }}
+                onBlur={() => setFocus('amount')}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); save(e.shiftKey) } }}
                 style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', fontSize: 16, color: 'var(--t1)' }}
               />
@@ -238,7 +239,8 @@ function Capture() {
 }
 
 /** Choose the pad: open pads first, then every tag; typing a new name makes a new pad */
-function PadPicker({ tags, current, onPick }: { tags: string[]; current: string; onPick: (t: string) => void }) {
+// On phones the field isn't focused on open, so the keyboard doesn't cover the list of pads
+function PadPicker({ tags, current, onPick, autoFocus }: { tags: string[]; current: string; onPick: (t: string) => void; autoFocus: boolean }) {
   const scribbles = useAppStore(s => s.scribbles)
   const [q, setQ] = useState('')
   const pads = useMemo(() => new Map(groupPads(scribbles).map(p => [p.tag.toLowerCase(), p])), [scribbles])
@@ -255,7 +257,7 @@ function PadPicker({ tags, current, onPick }: { tags: string[]; current: string;
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 14 }}>
       <div style={{ height: 46, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--card)', display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px' }}>
         <span style={{ fontFamily: MONO, color: 'var(--t3)', fontSize: 16 }}>#</span>
-        <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tags.length ? 'Find or name a pad' : 'Name your first pad, e.g. Goa Trip'} maxLength={40} aria-label="Pad name"
+        <input autoFocus={autoFocus} value={q} onChange={e => setQ(e.target.value)} placeholder={tags.length ? 'Find or name a pad' : 'Name your first pad, e.g. Goa Trip'} maxLength={40} aria-label="Pad name"
           onKeyDown={e => { if (e.key === 'Enter' && typed) { e.preventDefault(); onPick(shown.find(t => t.toLowerCase() === typed.toLowerCase()) ?? (exact ? shown[0] : typed)) } }}
           style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', fontSize: 16, color: 'var(--t1)' }} />
       </div>

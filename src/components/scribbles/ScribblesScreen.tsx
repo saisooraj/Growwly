@@ -32,12 +32,14 @@ export default function ScribblesScreen() {
 
   return (
     <div className="txn-sheet" data-masked={masked || undefined}
-      style={{ maxWidth: 760, margin: '0 auto', paddingTop: phone ? 'env(safe-area-inset-top, 0px)' : 0, paddingBottom: 120 }}>
+      // Phones: <main> already leaves room for the nav pill. Desktop: room for the Scribble button.
+      style={{ maxWidth: 760, margin: '0 auto', paddingTop: phone ? 'env(safe-area-inset-top, 0px)' : 0, paddingBottom: phone ? 0 : 56 }}>
       {pad ? <PadView tag={pad} onLog={setConverting} /> : <Inbox />}
 
       {/* Scribble button */}
       <button type="button" onClick={() => openScribble(pad ? { tag: pad } : undefined)} title={phone ? undefined : 'New scribble'}
-        style={{ position: 'fixed', right: phone ? 16 : 32, bottom: phone ? 'calc(max(20px, env(safe-area-inset-bottom, 0px)) + 84px)' : 32, zIndex: 40,
+        // Beside the AI button, never on it: same spot as Borrowings' Add record on phones
+        style={{ position: 'fixed', right: phone ? 74 : 86, bottom: phone ? 'max(98px, calc(env(safe-area-inset-bottom, 0px) + 78px))' : 22, zIndex: 40,
           height: 54, padding: '0 20px', borderRadius: 999, border: 0, background: 'var(--brand)', color: '#fff', display: 'flex', alignItems: 'center', gap: 8,
           fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 12px 28px -8px color-mix(in oklch, var(--brand) 60%, transparent)' }}>
         <Sym name="edit_note" size={22} />Scribble

@@ -15,19 +15,38 @@ function useWide(): boolean {
   return wide
 }
 
+/** The visible part of the screen (above the on-screen keyboard), while `active` */
+function useVisualViewport(active: boolean) {
+  const [vv, setVv] = useState<{ h: number; top: number } | null>(null)
+  useEffect(() => {
+    const v = window.visualViewport
+    if (!active || !v) { setVv(null); return }
+    const on = () => setVv({ h: v.height, top: v.offsetTop })
+    on()
+    v.addEventListener('resize', on)
+    v.addEventListener('scroll', on)
+    return () => { v.removeEventListener('resize', on); v.removeEventListener('scroll', on) }
+  }, [active])
+  return vv
+}
+
 /** The app's one sheet: a bottom sheet on phones (swipe the handle down to close) and a centred
  *  dialog from 1024px. Rendered on <body>, closes on Escape or a tap on the backdrop, and locks the
  *  page scroll while open. `className` adds a page's colour scope (e.g. "nw-scope") when its
- *  content relies on that page's colours. */
-export default function Sheet({ onClose, children, label, className, maxWidth = 540, zIndex = 200 }: {
+ *  content relies on that page's colours. `followKeyboard` (for sheets with text fields) keeps a
+ *  phone sheet inside the visible area above the keyboard, and puts the page back where it was on
+ *  close, since iOS scrolls the page to make room for the keyboard and doesn't scroll it back. */
+export default function Sheet({ onClose, children, label, className, maxWidth = 540, zIndex = 200, followKeyboard = false }: {
   onClose: () => void
   children: ReactNode
   label: string
   className?: string
   maxWidth?: number
   zIndex?: number
+  followKeyboard?: boolean
 }) {
   const desktop = useWide()
+  const vv = useVisualViewport(followKeyboard && !desktop)
   const close = useRef(onClose)
   close.current = onClose
   const [drag, setDrag] = useState(0)
@@ -35,14 +54,16 @@ export default function Sheet({ onClose, children, label, className, maxWidth = 
 
   useEffect(() => {
     const previous = document.body.style.overflow
+    const scrollY = window.scrollY
     document.body.style.overflow = 'hidden'
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current() }
     window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
+      if (followKeyboard) requestAnimationFrame(() => { if (window.scrollY !== scrollY) window.scrollTo(0, scrollY) })
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Swipe down on the handle to close
   const handle = {
@@ -57,7 +78,7 @@ export default function Sheet({ onClose, children, label, className, maxWidth = 
       className={`nw-fade${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-label={label}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
       style={{
-        position: 'fixed', inset: 0, zIndex, background: 'var(--scrim, rgba(20,21,26,.38))', display: 'flex', justifyContent: 'center', boxSizing: 'border-box',
+        position: 'fixed', left: 0, right: 0, top: vv ? vv.top : 0, height: vv ? vv.h : '100%', zIndex, background: 'var(--scrim, rgba(20,21,26,.38))', display: 'flex', justifyContent: 'center', boxSizing: 'border-box',
         alignItems: desktop ? 'center' : 'flex-end', padding: desktop ? 40 : 0,
       }}
     >

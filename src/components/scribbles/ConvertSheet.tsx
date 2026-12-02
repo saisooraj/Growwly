@@ -136,7 +136,7 @@ export default function ConvertSheet({ scribble: s, onClose }: { scribble: Scrib
   const padB = phone ? 'max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))' : '24px'
 
   return (
-    <Sheet onClose={onClose} label="Log scribble" className="txn-sheet" maxWidth={480}>
+    <Sheet onClose={onClose} label="Log scribble" className="txn-sheet" maxWidth={480} followKeyboard>
       {/* What's being logged */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
