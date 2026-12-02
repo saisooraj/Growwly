@@ -33,7 +33,11 @@ export default function ScribblesScreen() {
   return (
     <div className="txn-sheet" data-masked={masked || undefined}
       // Phones: <main> already leaves room for the nav pill. Desktop: room for the Scribble button.
-      style={{ maxWidth: 760, margin: '0 auto', paddingTop: phone ? 'env(safe-area-inset-top, 0px)' : 0, paddingBottom: phone ? 0 : 56 }}>
+      // Phones also fill at least the whole screen: in an iPhone home-screen app, a page shorter than
+      // the screen gets fixed items (the nav pill, the AI and Scribble buttons) lifted by the status
+      // bar's height. 136px is <main>'s phone padding (16 top + 120 bottom).
+      style={{ maxWidth: 760, margin: '0 auto', paddingTop: phone ? 'env(safe-area-inset-top, 0px)' : 0, paddingBottom: phone ? 0 : 56,
+        minHeight: phone ? 'calc(100dvh + env(safe-area-inset-top, 0px) - 136px)' : undefined }}>
       {pad ? <PadView tag={pad} onLog={setConverting} /> : <Inbox />}
 
       {/* Scribble button */}
