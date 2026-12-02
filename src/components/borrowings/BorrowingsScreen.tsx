@@ -58,6 +58,23 @@ function repaymentTx(b: Borrowing, amount: number, date: string, note: string) {
   } as Omit<Transaction, 'id' | 'userId' | 'createdAt'>
 }
 
+// The app's data is loaded once, so a save has to be put into it by hand or the totals stay stale
+// until a full reload. Both helpers are safe to run when the saved item is already there.
+function putBorrowing(b: Borrowing) {
+  const { borrowings: cur, setBorrowings } = useAppStore.getState()
+  setBorrowings([b, ...cur.filter(x => x.id !== b.id)].sort((x, y) => y.date.localeCompare(x.date)))
+}
+function putTransaction(t: Transaction) {
+  const { transactions: cur, setTransactions } = useAppStore.getState()
+  if (cur.some(x => x.id === t.id)) return
+  setTransactions([t, ...cur].sort((x, y) => y.date.localeCompare(x.date) || y.createdAt.localeCompare(x.createdAt)))
+}
+/** Logs a repayment transaction and adds it to the app's data */
+async function logRepayment(uid: string, tx: Omit<Transaction, 'id' | 'userId' | 'createdAt'>) {
+  const id = await addTransaction(uid, tx)
+  putTransaction({ ...tx, id, userId: uid, createdAt: new Date().toISOString() })
+}
+
 function formErrors(f: Form) {
   const amt = parseFloat(f.amount) || 0, rep = parseFloat(f.repaid) || 0, ten = parseInt(f.tenure, 10) || 0
   const e: Partial<Record<'amount' | 'person' | 'repaid' | 'due' | 'loan', string>> = {}
@@ -216,7 +233,7 @@ export default function BorrowingsScreen() {
     const { borrowings: cur, setBorrowings } = useAppStore.getState()
     setBorrowings(cur.map(x => x.id === id ? { ...x, repaidAmount: x.amount, status: 'repaid' as const } : x))
     try {
-      if (out > 0) await addTransaction(user.uid, repaymentTx(b, out, todayISO(), ''))
+      if (out > 0) await logRepayment(user.uid, repaymentTx(b, out, todayISO(), ''))
       await updateBorrowing(id, { repaidAmount: b.amount, status: 'repaid' })
       showToast(out > 0 ? 'Marked repaid & transaction logged' : 'Marked repaid')
     } catch {
@@ -261,9 +278,12 @@ export default function BorrowingsScreen() {
         const old = borrowings.find(b => b.id === F.id)
         // An empty dueDate clears one that was removed in the form
         await updateBorrowing(F.id, { ...payload, dueDate: due })
-        if (diff > 0 && old) await addTransaction(user.uid, repaymentTx({ ...old, ...payload }, diff, todayISO(), ''))
+        if (old) putBorrowing({ ...old, ...payload, dueDate: due })
+        if (diff > 0 && old) await logRepayment(user.uid, repaymentTx({ ...old, ...payload }, diff, todayISO(), ''))
       } else {
-        await addBorrowing(user.uid, { ...payload, ...(due ? { dueDate: due } : {}) })
+        const data = { ...payload, ...(due ? { dueDate: due } : {}) }
+        const id = await addBorrowing(user.uid, data)
+        putBorrowing({ ...data, id, userId: user.uid, createdAt: new Date().toISOString() })
       }
       update(prev => ({ selected: nkey(person), form: null, sheet: prev.sheet?.back ?? null }))
       showToast(diff > 0 ? 'Updated & transaction logged' : F.mode === 'edit' ? 'Record updated' : 'Record added')
@@ -285,8 +305,10 @@ export default function BorrowingsScreen() {
     const repaid = b.repaidAmount + amt
     setBusy(true)
     try {
-      await addTransaction(user.uid, repaymentTx(b, amt, RP.date || todayISO(), RP.note))
-      await updateBorrowing(b.id, { repaidAmount: repaid, status: repaid >= b.amount ? 'repaid' : 'partial' })
+      await logRepayment(user.uid, repaymentTx(b, amt, RP.date || todayISO(), RP.note))
+      const status = repaid >= b.amount ? 'repaid' as const : 'partial' as const
+      await updateBorrowing(b.id, { repaidAmount: repaid, status })
+      putBorrowing({ ...b, repaidAmount: repaid, status })
       closeSheet()
       showToast(amt === out ? 'Repayment logged — record settled' : 'Repayment logged')
     } catch {
