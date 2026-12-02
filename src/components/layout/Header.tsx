@@ -214,6 +214,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
   const pathname = usePathname()
   const { user } = useAuth()
   const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const scribblesOn = useAppStore(s => s.settings?.showScribblesTab !== false)
 
   const meta       = PAGE_META[pathname] ?? { title: title ?? 'Overview', sub: '' }
   const isHome     = pathname === '/'
@@ -345,7 +346,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
           onClose={() => setAddMenuOpen(false)}
           onManual={onAdd}
           onScan={onScan ?? onAdd}
-          onScribble={() => useAddEntry.getState().openScribble()}
+          onScribble={scribblesOn ? () => useAddEntry.getState().openScribble() : undefined}
           anchor={
             <button
               onClick={() => (onScan ? setAddMenuOpen(o => !o) : onAdd())}

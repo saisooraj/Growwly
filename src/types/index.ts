@@ -191,6 +191,7 @@ export interface UserSettings {
   noSpendDays?: string[]                           // YYYY-MM-DD dates user marked as no-spend (counts for streak)
   showHealthTab?: boolean                         // show Health tab in navigation (default: false)
   showTasksTab?: boolean                          // show Tasks tab in navigation (default: false)
+  showScribblesTab?: boolean                      // show Scribbles in navigation and the + menus (default: true)
   accentColor?: 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black'  // brand accent (default: green)
   seenBadges?: number[]                            // badge thresholds the user has already seen (cross-device)
   seenAnnouncements?: string[]                     // announcement ids already shown — "id:platform" when the announcement is oncePerPlatform, else just "id" (cross-device)

@@ -28,7 +28,7 @@ const MORE_SECTIONS = [
   { href: '/upcoming',   label: 'Upcoming',   Icon: CalendarClock },
   { href: '/goals',      label: 'Goals',      Icon: Target        },
   { href: '/borrowings', label: 'Borrowings', Icon: HandCoins     },
-  { href: '/scribbles',  label: 'Scribbles',  Icon: NotebookPen   },
+  { href: '/scribbles',  label: 'Scribbles',  Icon: NotebookPen,  settingKey: 'showScribblesTab' as const, defaultOn: true },
   { href: '/tasks',      label: 'Tasks',      Icon: CheckSquare,  settingKey: 'showTasksTab' as const  },
   { href: '/health',     label: 'Health',     Icon: Activity,     settingKey: 'showHealthTab' as const },
   { href: '/market',     label: 'Market',     Icon: LineChart     },
@@ -96,7 +96,8 @@ function MoreSheet({
 
   const visibleSections = MORE_SECTIONS.filter(s => {
     if (!s.settingKey) return true
-    return settings?.[s.settingKey] === true
+    // Tabs that start on stay until switched off; the rest show once switched on
+    return s.defaultOn ? settings?.[s.settingKey] !== false : settings?.[s.settingKey] === true
   })
 
   function badge(href: string): string | number | null {
@@ -271,7 +272,7 @@ export default function MobileNav() {
               onClose={() => setAddMenuOpen(false)}
               onManual={openAdd}
               onScan={openScan}
-              onScribble={() => openScribble()}
+              onScribble={settings?.showScribblesTab === false ? undefined : () => openScribble()}
               placement="up"
               variant="icons"
               anchor={
