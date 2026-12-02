@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { format, parseISO } from 'date-fns'
@@ -61,11 +61,34 @@ function Heading({ title, sub, subTone, back }: { title: string; sub: string; su
           <Sym name="arrow_back" size={22} />
         </button>
       )}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-        <h1 className="page-title" style={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{title}</h1>
-        <span style={{ fontSize: 14, color: subTone ? 'var(--good-ink)' : 'var(--t3)', fontWeight: subTone ? 600 : 400 }}>{sub}</span>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+          <h1 className="page-title" style={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{title}</h1>
+          <span style={{ fontSize: 14, color: subTone ? 'var(--good-ink)' : 'var(--t3)', fontWeight: subTone ? 600 : 400 }}>{sub}</span>
+        </div>
+        <PrivacyButton />
       </div>
     </div>
+  )
+}
+
+/** The app's hide-amounts switch: this page draws its own header, so it carries its own eye */
+function PrivacyButton() {
+  const masked = usePrivacy(s => s.masked)
+  const toggle = usePrivacy(s => s.toggle)
+  const hydrate = usePrivacy(s => s.hydrate)
+  const phone = useIsPhone()
+  useEffect(() => { hydrate() }, [hydrate])
+  const colors: CSSProperties = masked
+    ? { background: 'var(--t1)', color: 'var(--sheet)', border: '1px solid var(--t1)' }
+    : { background: 'var(--card)', color: 'var(--t2)', border: '1px solid var(--line)' }
+  return (
+    <button type="button" onClick={toggle} aria-pressed={masked} aria-label={masked ? 'Show amounts' : 'Hide amounts'}
+      style={{ flex: 'none', height: 44, borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+        ...(phone ? { width: 44 } : { padding: '0 16px 0 14px', fontSize: 13.5, fontWeight: 600 }), ...colors }}>
+      <Sym name={masked ? 'visibility_off' : 'visibility'} size={20} />
+      {!phone && (masked ? 'Amounts hidden' : 'Hide amounts')}
+    </button>
   )
 }
 
