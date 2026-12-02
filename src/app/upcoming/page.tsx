@@ -13,13 +13,15 @@ import {
 } from '@/components/upcoming/UpcomingSheets'
 import {
   MONTHS, RECURRING_MODE, addDays, catColor, catName, derive, dueText, endOfMonth, firstOfNextMonth, makeMoney,
-  monthName, nextMonth, pd, plural, r2, sh, todayIso, type Derived,
+  monthName, nextMonth, pd, plural, r2, sh, tagColor, tagName, todayIso, type Derived,
 } from '@/components/upcoming/upView'
 import {
   addNextMonth, cancelSubscription, deleteItem, dismissSpotted, freshSubscription, linkTransactions, logPayment, nextDueOf,
-  restoreSubscription, saveItem, saveSubscription, settleRemainder, undoCancelledTrial, unlinkCharge, type NewPayment, type SubDraft,
+  recordSaving, restoreSubscription, saveItem, saveSubscription, settleRemainder, undoCancelledTrial, unlinkCharge, type NewPayment, type SubDraft,
 } from '@/components/upcoming/upActions'
 import SubscriptionsView from '@/components/upcoming/SubscriptionsView'
+import LogSavingSheet, { type LoggedSaving } from '@/components/upcoming/LogSavingSheet'
+import { SAVINGS_VEHICLES } from '@/lib/utils'
 import { LinkTransactionsSheet, SubscriptionFormSheet, SubscriptionSheet, blankSubDraft } from '@/components/upcoming/SubscriptionSheets'
 import { buildSubscriptions, cycleOf, findSubscription, serviceById, sortSubscriptions, spotSubscriptions, type Charge, type SpottedSubscription, type Subscription } from '@/lib/subscriptions'
 import { deleteUpcomingPayment, updateUpcomingPayment } from '@/lib/firestore'
@@ -33,13 +35,14 @@ type Sheet =
   | { kind: 'detail'; id: string }
   | { kind: 'form'; editId: string | null; draft: ItemDraft; from?: 'detail' }
   | { kind: 'pay'; id: string; payId: string | null; from?: 'detail' | 'sub' }
+  | { kind: 'save'; id: string; from?: 'detail' }                 // log a planned saving through the savings form
   | { kind: 'filter' }
   | { kind: 'sub'; id: string }                                   // any item in the subscription's chain
   | { kind: 'subForm'; editId: string | null; draft: SubDraft; from?: 'detail' | 'sub'; spottedKey?: string; spottedTxnIds?: string[] }
   | { kind: 'link'; id: string }                                  // link old transactions to this subscription
 type Tab = 'bills' | 'subs'
 type Toast = { msg: string; action?: { label: string; on: () => void } }
-type Segment = 'all' | 'bills' | 'income'
+type Segment = 'all' | 'bills' | 'savings' | 'income'
 
 // Hero stat tints that read on the brand gradient
 const GLASS = { background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.2)' }
@@ -57,7 +60,7 @@ export default function UpcomingPage() {
   const desktop = useIsDesktop(), phone = !desktop
   const { user } = useAuth()
   const refresh = useRefreshData()
-  const { upcomingExpenses: items, upcomingPayments: payments, projects, emergencyFund, initialized, transactions, settings } = useAppStore()
+  const { upcomingExpenses: items, upcomingPayments: payments, projects, emergencyFund, initialized, transactions, settings, assets } = useAppStore()
   const masked = usePrivacy(s => s.masked)
   const toggleMask = usePrivacy(s => s.toggle)
   const hydratePrivacy = usePrivacy(s => s.hydrate)
@@ -129,8 +132,8 @@ export default function UpcomingPage() {
   const ql = q.trim().toLowerCase()
   const filtering = !!ql || cats.length > 0
   const ok = (x: Derived) =>
-    (segment === 'all' || (segment === 'bills' ? !x.inc : x.inc))
-    && (!ql || `${x.it.label} ${catName(x.it.category)} ${x.it.notes ?? ''}`.toLowerCase().includes(ql))
+    (segment === 'all' || (segment === 'bills' ? !x.inc && !x.sav : segment === 'savings' ? x.sav : x.inc))
+    && (!ql || `${x.it.label} ${tagName(x.it)} ${x.it.notes ?? ''}`.toLowerCase().includes(ql))
     && (!cats.length || cats.includes(x.it.category ?? ''))
 
   const thisMonth = today.slice(0, 7)
@@ -149,7 +152,7 @@ export default function UpcomingPage() {
     const hasOut = xs.some(x => !x.inc), hasIn = xs.some(x => x.inc)
     const logged = xs.reduce((a, x) => a + x.paid, 0)
     let title: string, sub: string, dotC = 'var(--text-4)', titleColor = 'var(--text)'
-    if (k === 'overdue') { title = 'Overdue'; sub = `${plural(xs.length, 'bill')} past due`; dotC = 'var(--bad)'; titleColor = 'var(--bad-ink)' }
+    if (k === 'overdue') { title = 'Overdue'; sub = `${plural(xs.length, xs.some(x => x.sav) ? 'payment' : 'bill')} past due`; dotC = 'var(--bad)'; titleColor = 'var(--bad-ink)' }
     else if (k === 'week') { title = 'This week'; sub = `${sh(today)} – ${sh(addDays(today, 7))}`; dotC = 'var(--warn)' }
     else if (k === 'later') { title = `Later in ${monthName(today)}`; sub = `${sh(addDays(today, 8))} – ${pd(endOfMonth(today)).getDate()}`; dotC = 'var(--brand)' }
     else { const d = pd(`${k}-01`); title = `${MONTHS[d.getMonth()]} ${d.getFullYear()}`; sub = plural(xs.length, 'item') }
@@ -175,7 +178,9 @@ export default function UpcomingPage() {
       on: () => setCats(cs => (sel ? cs.filter(c => c !== n) : [...cs, n])),
     }
   })
-  const segs: Seg[] = ([['all', 'All'], ['bills', 'Bills'], ['income', phone ? 'Income' : 'Expected income']] as [Segment, string][])
+  // Savings shows once there's a planned saving to filter to
+  const hasSavings = items.some(i => i.flowType === 'savings')
+  const segs: Seg[] = ([['all', 'All'], ['bills', 'Bills'], ...(hasSavings || segment === 'savings' ? [['savings', 'Savings']] : []), ['income', phone ? 'Income' : 'Expected income']] as [Segment, string][])
     .map(([key, label]) => ({ key, label, sel: segment === key, on: () => setSegment(key) }))
   const clearFilters = () => { setQ(''); setCats([]); setSegment('all'); setCatPop(false) }
   const shownCount = view === 'settled' ? setlF.length : pend.length
@@ -185,7 +190,7 @@ export default function UpcomingPage() {
   const open = (s: Sheet) => { setSheet(s); setSheetKey(k => k + 1) }
   const openAdd = (pre?: Partial<ItemDraft>) => open({
     kind: 'form', editId: null,
-    draft: { flow: 'expense', label: '', amount: '', date: firstOfNextMonth(today), cat: 'Food & Dining', project: null, notes: '', recurring: false, ...pre },
+    draft: { flow: 'expense', label: '', amount: '', date: firstOfNextMonth(today), cat: 'Food & Dining', project: null, notes: '', recurring: false, vehicle: '', holding: null, ...pre },
   })
   const subDraftOf = (it: UpcomingExpense): SubDraft => ({
     label: it.label, amount: String(it.amount), cycle: cycleOf(it), trial: !!it.isTrial, date: it.dueDate,
@@ -194,13 +199,18 @@ export default function UpcomingPage() {
   const openSubAdd = (pre?: Partial<SubDraft>, spotted?: SpottedSubscription) => open({ kind: 'subForm', editId: null, draft: blankSubDraft(firstOfNextMonth(today), pre), spottedKey: spotted?.key, spottedTxnIds: spotted?.txnIds })
   const openEdit = (it: UpcomingExpense) => it.isSubscription ? open({ kind: 'subForm', editId: it.id, from: 'detail', draft: subDraftOf(it) }) : open({
     kind: 'form', editId: it.id, from: 'detail',
-    draft: { flow: it.flowType ?? 'expense', label: it.label, amount: String(it.amount), date: it.dueDate, cat: it.category ?? 'Other', project: it.projectId ?? null, notes: it.notes ?? '', recurring: !!it.isRecurring },
+    draft: {
+      flow: it.flowType ?? 'expense', label: it.label, amount: String(it.amount), date: it.dueDate, cat: it.category ?? 'Other', project: it.projectId ?? null,
+      notes: it.notes ?? '', recurring: !!it.isRecurring, vehicle: it.savingsVehicle ?? '', holding: it.holdingId ?? null,
+    },
   })
+  // Paying a bill opens the payment sheet; a planned saving is logged through the savings form
+  const openPay = (it: UpcomingExpense, from?: 'detail') => open(it.flowType === 'savings' ? { kind: 'save', id: it.id, from } : { kind: 'pay', id: it.id, payId: null, from })
   const closeSheet = useCallback(() => {
     setSheet(s => {
       if (s?.kind === 'link') return items.some(i => i.id === s.id) ? { kind: 'sub', id: s.id } : null
-      if (!s || !(s.kind === 'pay' || s.kind === 'form' || s.kind === 'subForm') || !s.from) return null
-      const id = s.kind === 'pay' ? s.id : s.editId
+      if (!s || !(s.kind === 'pay' || s.kind === 'save' || s.kind === 'form' || s.kind === 'subForm') || !s.from) return null
+      const id = s.kind === 'pay' || s.kind === 'save' ? s.id : s.editId
       if (!id || !items.some(i => i.id === id)) return null
       return s.from === 'sub' ? { kind: 'sub', id } : { kind: 'detail', id }
     })
@@ -239,7 +249,7 @@ export default function UpcomingPage() {
       await saveItem(user.uid, editId, f)
       await refresh()
       if (editId) { setSheet({ kind: 'detail', id: editId }); notify('Updated') }
-      else { setSheet(null); setView('pending'); notify(f.flow === 'expense' ? 'Added to upcoming' : 'Expected income added') }
+      else { setSheet(null); setView('pending'); notify(f.flow === 'expense' ? 'Added to upcoming' : f.flow === 'savings' ? 'Planned saving added' : 'Expected income added') }
     })
   }
 
@@ -253,6 +263,19 @@ export default function UpcomingPage() {
       setSheet(from === 'detail' ? { kind: 'detail', id: x.it.id } : from === 'sub' ? { kind: 'sub', id: x.it.id } : null)
       notify(msg, action)
     })
+  }
+
+  // The savings form saved the contribution (with its own toast); mark the item paid against it.
+  // Errors surface in the form, which says the saving was added but the item wasn't marked.
+  const onLoggedSaving = async (x: Derived, tx: LoggedSaving) => {
+    if (!user) return
+    await recordSaving(user.uid, x.it, tx)
+    if (x.it.amount > 0 && r2(x.paid + tx.amount) >= x.it.amount) {
+      const r = await afterSettle(x.it)
+      notify(`${x.it.label} marked done${r.extra}`, r.action)
+    } else {
+      notify(`${money(tx.amount)} logged against ${x.it.label}`)
+    }
   }
 
   const onSavePayEdit = (pay: UpcomingPayment, p: { amount: number; date: string; notes: string }) => run(async () => {
@@ -345,7 +368,7 @@ export default function UpcomingPage() {
 
   // ── Rows ──────────────────────────────────────────────────────────────────
   const row = (x: Derived, i: number) => {
-    const { it, paid, remaining, d, inc } = x
+    const { it, paid, remaining, d, inc, sav } = x
     const overdue = !inc && d < 0, soon = !inc && d >= 0 && d <= 7, urgent = overdue || soon
     const tiny = remaining > 0 && remaining < 1
     const pct = it.amount > 0 ? Math.min(100, Math.round(paid / it.amount * 100)) : 100
@@ -371,7 +394,7 @@ export default function UpcomingPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, color: 'var(--text-3)', minWidth: 0 }}>
             <span style={{ color: overdue ? 'var(--bad-ink)' : soon ? 'var(--warn-ink)' : inc ? 'var(--good-ink)' : 'var(--text-3)', fontWeight: 500, whiteSpace: 'nowrap' }}>{dueText(x, it.dueDate)}</span>
             <span style={{ color: 'var(--text-4)' }}>·</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><span style={dot(catColor(it.category), 7)} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{catName(it.category)}</span></span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}><span style={dot(tagColor(it), 7)} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{tagName(it)}</span></span>
             {project && <><span style={{ color: 'var(--text-4)' }}>·</span><span style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}><Folder size={12} strokeWidth={2} />{project}</span></>}
           </div>
           {paid > 0 && (
@@ -382,14 +405,14 @@ export default function UpcomingPage() {
           )}
         </div>
         <button
-          onClick={e => { e.stopPropagation(); if (tiny) markSettled(x); else open({ kind: 'pay', id: it.id, payId: null }) }}
+          onClick={e => { e.stopPropagation(); if (tiny) markSettled(x); else openPay(it) }}
           style={{
             height: 42, minWidth: phone ? 66 : 84, padding: '0 14px', borderRadius: 12, border: 0, fontWeight: 600, fontSize: 14, cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0,
             background: tiny ? 'var(--surface-2)' : urgent ? 'var(--brand)' : inc ? 'var(--good-soft)' : 'var(--brand-soft)',
             color: tiny ? 'var(--text)' : urgent ? 'var(--on-brand)' : inc ? 'var(--good-ink)' : 'var(--brand-ink)',
           }}
-        >{tiny ? 'Settle' : inc ? 'Receive' : 'Pay'}</button>
+        >{tiny ? 'Settle' : inc ? 'Receive' : sav ? 'Log' : 'Pay'}</button>
       </div>
     )
   }
@@ -444,9 +467,10 @@ export default function UpcomingPage() {
       sheetEl = (
         <DetailSheet
           key={sheetKey} desktop={desktop} x={x} money={money} masked={masked} projects={projects}
+          holdingName={it.holdingId ? assets.find(a => a.id === it.holdingId)?.name : undefined}
           nextItem={it.nextUpcomingId ? findItem(it.nextUpcomingId) : undefined}
           onClose={closeSheet} onEdit={() => openEdit(it)} onDelete={() => delItem(x)}
-          onPay={() => open({ kind: 'pay', id: it.id, payId: null, from: 'detail' })}
+          onPay={() => openPay(it, 'detail')}
           onSettle={() => markSettled(x)} onAddNext={() => addNext(it)}
           onEditPay={p => open({ kind: 'pay', id: it.id, payId: p.id, from: 'detail' })}
           onDeletePay={delPay}
@@ -454,7 +478,8 @@ export default function UpcomingPage() {
       )
     }
   } else if (sheet?.kind === 'form') {
-    sheetEl = <ItemFormSheet key={sheetKey} desktop={desktop} editing={!!sheet.editId} initial={sheet.draft} today={today} projects={projects} saving={saving} onClose={closeSheet} onSave={onSaveItem} />
+    const vehicles = Array.from(new Set([...SAVINGS_VEHICLES, ...(settings?.customSavingsVehicles ?? []), ...(sheet.draft.vehicle ? [sheet.draft.vehicle] : [])]))
+    sheetEl = <ItemFormSheet key={sheetKey} desktop={desktop} editing={!!sheet.editId} initial={sheet.draft} today={today} projects={projects} assets={assets} vehicles={vehicles} saving={saving} onClose={closeSheet} onSave={onSaveItem} />
   } else if (sheet?.kind === 'pay') {
     const it = findItem(sheet.id)
     const pay = sheet.payId ? payments.find(p => p.id === sheet.payId) ?? null : null
@@ -467,6 +492,12 @@ export default function UpcomingPage() {
           onSave={p => onSavePay(x, p, from)} onSaveEdit={p => pay && onSavePayEdit(pay, p)}
         />
       )
+    }
+  } else if (sheet?.kind === 'save') {
+    const it = findItem(sheet.id)
+    if (it) {
+      const x = derive(it, payments, today)
+      sheetEl = <LogSavingSheet key={sheetKey} item={it} remaining={x.remaining} onClose={closeSheet} onLogged={tx => onLoggedSaving(x, tx)} />
     }
   } else if (sheet?.kind === 'filter') {
     sheetEl = <FilterSheet segs={segs} cats={catOpts} shown={shownCount} onClear={clearFilters} onClose={closeSheet} />
@@ -499,7 +530,7 @@ export default function UpcomingPage() {
   const addNow = () => (subsTab ? openSubAdd() : openAdd())
   const catLabel = cats.length ? cats.length === 1 ? catName(cats[0]) : `${cats.length} categories` : 'Category'
   const caughtUpSub = setl.length
-    ? `Nothing pending${segment === 'bills' ? ' in bills' : segment === 'income' ? ' in expected income' : ''}. ${setl.length} settled items are kept below.`
+    ? `Nothing pending${segment === 'bills' ? ' in bills' : segment === 'savings' ? ' in savings' : segment === 'income' ? ' in expected income' : ''}. ${setl.length} settled items are kept below.`
     : 'Nothing pending right now.'
 
   return (
@@ -511,7 +542,7 @@ export default function UpcomingPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h1 className="page-title">Upcoming</h1>
-                {desktop && <div style={{ color: 'var(--text-3)', marginTop: 3 }}>{subsTab ? 'Every subscription, when it renews and what it costs you.' : 'Bills, EMIs and money you expect, in the order they land.'}</div>}
+                {desktop && <div style={{ color: 'var(--text-3)', marginTop: 3 }}>{subsTab ? 'Every subscription, when it renews and what it costs you.' : 'Bills, EMIs, savings and money you expect, in the order they land.'}</div>}
               </div>
               {masked && (
                 <button onClick={toggleMask} aria-label="Show amounts" style={{ display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderRadius: 99, border: 0, background: 'var(--surface-2)', color: 'var(--text-2)', fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer' }}>
@@ -629,7 +660,7 @@ export default function UpcomingPage() {
             <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 14, padding: phone ? '44px 20px' : '72px 24px' }}>
               <div style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--brand-soft)', color: 'var(--brand-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Calendar size={28} strokeWidth={1.8} /></div>
               <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em' }}>Nothing planned yet</div>
-              <div style={{ color: 'var(--text-3)', maxWidth: 340, textWrap: 'pretty' } as CSSProperties}>Track upcoming bills, EMIs, and money you expect to receive.</div>
+              <div style={{ color: 'var(--text-3)', maxWidth: 340, textWrap: 'pretty' } as CSSProperties}>Track upcoming bills, EMIs, SIPs and money you expect to receive.</div>
               <button onClick={() => openAdd()} style={{ height: 46, padding: '0 22px', borderRadius: 12, border: 0, background: 'var(--brand)', color: 'var(--on-brand)', fontWeight: 600, cursor: 'pointer', marginTop: 4 }}>Add first item</button>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center', marginTop: 10 }}>
                 <span style={{ fontSize: 12, color: 'var(--text-3)' }}>Or start with</span>
@@ -637,6 +668,7 @@ export default function UpcomingPage() {
                   {([['Rent', 'expense', 'Rent / Deposit'], ['Credit card bill', 'expense', 'Other'], ['Freelance payout', 'income', 'Freelance']] as const).map(([label, flow, cat]) => (
                     <button key={label} onClick={() => openAdd({ label, flow, cat, recurring: label === 'Rent' })} style={{ height: 36, padding: '0 14px', borderRadius: 99, border: '1px solid var(--border-strong)', background: 'transparent', color: 'var(--text-2)', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><span style={dot(catColor(cat))} />{label}</button>
                   ))}
+                  <button onClick={() => openAdd({ label: 'Monthly SIP', flow: 'savings', vehicle: 'SIP / Investments', recurring: true })} style={{ height: 36, padding: '0 14px', borderRadius: 99, border: '1px solid var(--border-strong)', background: 'transparent', color: 'var(--text-2)', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><span style={dot('var(--brand)')} />Monthly SIP</button>
                 </div>
               </div>
             </div>
@@ -834,6 +866,8 @@ function buildHero(all: Derived[], today: string, money: (n: number, round?: boo
   const monT = sum(inMonth(exps), x => x.it.amount), monP = sum(inMonth(exps), x => Math.min(x.paid, x.it.amount))
   const monIT = sum(inMonth(incs), x => x.it.amount), monIP = sum(inMonth(incs), x => Math.min(x.paid, x.it.amount))
   const range = `${sh(today)} – ${sh(addDays(today, 29))}`
+  // Planned savings go out with the bills, so a list holding one counts payments, not bills
+  const bills = (xs: Derived[]) => plural(xs.length, xs.some(x => x.sav) ? 'payment' : 'bill')
 
   if (exps.length === 0) {
     const nextI = pendInc.slice().sort((a, b) => a.d - b.d)[0]
@@ -860,10 +894,10 @@ function buildHero(all: Derived[], today: string, money: (n: number, round?: boo
     okTitle: dueWeek > 0 ? undefined : pendExp.length ? 'Nothing due this week' : 'All settled',
     okSub: pendExp.length
       ? nextE ? `Next: ${nextE.it.label.slice(0, 32)}${nextE.it.label.length > 32 ? '…' : ''} · ${sh(nextE.it.dueDate)}` : ''
-      : 'Every bill is paid.',
-    sub: dueWeek > 0 ? `${plural(week.length, 'bill')}${od.length ? ', including overdue' : ''} · through ${sh(addDays(today, 7))}` : undefined,
+      : exps.some(x => x.sav) ? 'Everything is paid.' : 'Every bill is paid.',
+    sub: dueWeek > 0 ? `${bills(week)}${od.length ? ', including overdue' : ''} · through ${sh(addDays(today, 7))}` : undefined,
     month: monT > 0 ? { label: `${mName} bills · paid`, val: `${m(monP)} of ${m(monT)}`, pct: Math.round(monP / monT * 100) } : undefined,
-    stats: [{ label: 'Going out', value: m(out30), sub: plural(pendExp.filter(in30d).length, 'bill'), tint: out30 > 0 && od.length ? WATCH : GLASS }],
+    stats: [{ label: 'Going out', value: m(out30), sub: bills(pendExp.filter(in30d)), tint: out30 > 0 && od.length ? WATCH : GLASS }],
     scope: `Next 30 days = ${range} · includes overdue · unpaid amounts only`,
   }
   if (incs.length) {

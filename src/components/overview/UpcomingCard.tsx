@@ -49,7 +49,8 @@ export default function UpcomingCard() {
     return { all: relevantUpcoming(upcoming), paid: m, paidOn: last }
   }, [upcoming, payments])
   const left = (i: UpcomingExpense) => Math.max(0, i.amount - (paid.get(i.id) ?? 0))
-  const dueOut = all.filter(i => (i.flowType ?? 'expense') === 'expense').reduce((s, i) => s + left(i), 0)
+  // Bills and planned savings are both money going out of the account
+  const dueOut = all.filter(i => i.flowType !== 'income').reduce((s, i) => s + left(i), 0)
   const dueIn = all.filter(i => i.flowType === 'income').reduce((s, i) => s + left(i), 0)
   const logged = all.reduce((s, i) => s + (paid.get(i.id) ?? 0), 0)
   const net = dueIn - dueOut

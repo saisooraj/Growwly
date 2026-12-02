@@ -63,6 +63,10 @@ export function makeMoney(masked: boolean) {
 
 export const catColor = (c?: string) => (c && CATEGORY_COLORS[c]) || 'var(--text-4)'
 export const catName = (c?: string) => (c ? getCategoryDisplayName(c) : 'Uncategorised')
+/** What a row shows beside the date: a saving's vehicle, else its category */
+export const tagColor = (it: UpcomingExpense) => it.flowType === 'savings' ? savingsVehicleColor(it.savingsVehicle) : catColor(it.category)
+export const tagName = (it: UpcomingExpense) => it.flowType === 'savings' ? (it.savingsVehicle || 'Savings') : catName(it.category)
+const savingsVehicleColor = (v?: string) => (v && CATEGORY_COLORS[v]) || 'var(--brand)'
 
 export interface Derived {
   it: UpcomingExpense
@@ -72,6 +76,7 @@ export interface Derived {
   settled: boolean
   d: number               // days until due
   inc: boolean
+  sav: boolean            // a planned saving (money out, but into savings, not spent)
   last?: string           // latest payment date
 }
 
@@ -85,6 +90,7 @@ export function derive(it: UpcomingExpense, payments: UpcomingPayment[], today: 
     settled: it.amount > 0 && paid >= it.amount,
     d: daysTo(it.dueDate, today),
     inc: it.flowType === 'income',
+    sav: it.flowType === 'savings',
     last: ps[0]?.date,
   }
 }

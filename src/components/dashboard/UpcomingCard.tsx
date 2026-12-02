@@ -43,7 +43,7 @@ export default function UpcomingCard() {
 
   // Use remaining (unpaid) amounts — paid items should not inflate the pending net
   const remainingOut = relevantAll
-    .filter(i => (i.flowType ?? 'expense') === 'expense')
+    .filter(i => i.flowType !== 'income')
     .reduce((s, i) => s + Math.max(0, i.amount - (paidByItem.get(i.id) ?? 0)), 0)
   const remainingIn  = relevantAll
     .filter(i => i.flowType === 'income')

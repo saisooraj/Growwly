@@ -4,6 +4,7 @@
 // Needs attention. Same sheet and same save as Upcoming: logPayment (transaction, Emergency Fund
 // part, payment record), then, when a recurring item is settled, its next copy the way Upcoming
 // does it (a subscription's next renewal is added; a monthly bill offers to add next month's).
+// A planned saving is logged through the savings form instead (LogSavingSheet), the way Upcoming does it.
 
 import { useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
@@ -15,7 +16,8 @@ import { useIsDesktop } from '@/components/transactions/TransactionDetailModal'
 import type { UpcomingExpense } from '@/types'
 import { PaySheet } from './UpcomingSheets'
 import { RECURRING_MODE, derive, makeMoney, monthName, nextMonth, r2, sh, todayIso } from './upView'
-import { addNextMonth, logPayment, nextDueOf, type NewPayment } from './upActions'
+import { addNextMonth, logPayment, nextDueOf, recordSaving, type NewPayment } from './upActions'
+import LogSavingSheet, { type LoggedSaving } from './LogSavingSheet'
 
 export default function QuickPaySheet({ itemId, onClose }: { itemId: string | null; onClose: () => void }) {
   const { user } = useAuth()
@@ -53,35 +55,44 @@ export default function QuickPaySheet({ itemId, onClose }: { itemId: string | nu
     }
   }
 
+  // A recurring item just settled: add its next copy now, or offer to from the toast
+  async function followUp(item: UpcomingExpense, amount: number, msg: string) {
+    let offer: { label: string; item: UpcomingExpense } | null = null
+    const settled = item.amount > 0 && r2(x.paid + amount) >= item.amount
+    if (settled && item.isRecurring && !item.nextUpcomingId && !item.cancelledOn) {
+      if (item.isSubscription) { await addNextMonth(uid, item); msg += ` · renews ${sh(nextDueOf(item))}` }
+      else if (RECURRING_MODE === 'auto') { await addNextMonth(uid, item); msg += ` · ${monthName(nextMonth(item.dueDate))}’s added` }
+      else offer = { label: `Add ${monthName(nextMonth(item.dueDate))}’s`, item }
+    }
+    return { msg, offer }
+  }
+
+  function announce(msg: string, offer: { label: string; item: UpcomingExpense } | null) {
+    if (offer) {
+      const o = offer
+      toast(t => (
+        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span>{msg}</span>
+          <button
+            onClick={() => { toast.dismiss(t.id); addNext(o.item) }}
+            style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontWeight: 700, fontSize: 14, cursor: 'pointer', padding: 0, whiteSpace: 'nowrap', fontFamily: 'inherit' }}
+          >{o.label}</button>
+        </span>
+      ), { duration: 8000 })
+    } else {
+      toast.success(msg)
+    }
+  }
+
   async function onSave(p: NewPayment) {
     if (saving || !it) return
     setSaving(true)
     try {
       await logPayment(uid, x.it, p, emergencyFund)
-      let msg = x.inc ? 'Receipt logged' : 'Payment logged'
-      let offer: { label: string; item: UpcomingExpense } | null = null
-      const settled = x.it.amount > 0 && r2(x.paid + p.amount) >= x.it.amount
-      if (settled && it.isRecurring && !it.nextUpcomingId && !it.cancelledOn) {
-        if (it.isSubscription) { await addNextMonth(uid, it); msg += ` · renews ${sh(nextDueOf(it))}` }
-        else if (RECURRING_MODE === 'auto') { await addNextMonth(uid, it); msg += ` · ${monthName(nextMonth(it.dueDate))}’s added` }
-        else offer = { label: `Add ${monthName(nextMonth(it.dueDate))}’s`, item: it }
-      }
+      const { msg, offer } = await followUp(it, p.amount, x.inc ? 'Receipt logged' : 'Payment logged')
       await refresh()
       onClose()
-      if (offer) {
-        const o = offer
-        toast(t => (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span>{msg}</span>
-            <button
-              onClick={() => { toast.dismiss(t.id); addNext(o.item) }}
-              style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontWeight: 700, fontSize: 14, cursor: 'pointer', padding: 0, whiteSpace: 'nowrap', fontFamily: 'inherit' }}
-            >{o.label}</button>
-          </span>
-        ), { duration: 8000 })
-      } else {
-        toast.success(msg)
-      }
+      announce(msg, offer)
     } catch (e) {
       console.error(e)
       toast.error('Something went wrong')
@@ -89,6 +100,15 @@ export default function QuickPaySheet({ itemId, onClose }: { itemId: string | nu
       setSaving(false)
     }
   }
+
+  // The savings form saves the contribution (and shows its own toast); this marks the item paid
+  async function onLogged(tx: LoggedSaving) {
+    await recordSaving(uid, it!, tx)
+    const { msg, offer } = await followUp(it!, tx.amount, `${it!.label} marked done`)
+    if (offer) announce(msg, offer)
+  }
+
+  if (x.sav) return <LogSavingSheet key={it.id} item={it} remaining={x.remaining} onClose={onClose} onLogged={onLogged} />
 
   return (
     <PaySheet

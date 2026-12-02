@@ -49,6 +49,14 @@ interface Props {
   /** Prefilled from a bill: its picture for the banner, and a way back to the scanner */
   scanImage?: string | null
   onRescan?: () => void
+  /** Holding a new savings contribution starts linked to (the user can still change it) */
+  initialHoldingId?: string
+  /**
+   * Logging a planned saving from Upcoming: the popup is a savings contribution only (no other
+   * tabs, no withdraw, no "add another"), titled for the item, and hands back the transaction
+   * it created so Upcoming can mark the item paid against it.
+   */
+  upcomingSaving?: { label: string; onCreated: (tx: { id: string; amount: number; date: string }) => Promise<void> }
 }
 
 type SplitMode = 'equal' | 'percentage' | 'manual'
@@ -168,7 +176,7 @@ function dateLabel(d: string) {
   return format(dt, dt.getFullYear() === new Date().getFullYear() ? 'EEE, d MMM' : 'd MMM yyyy')
 }
 
-export default function AddTransactionModal({ open, onClose, editTx, initialTab, initialSavingsVehicle, initialPrefill, onViewOriginal, scanImage, onRescan }: Props) {
+export default function AddTransactionModal({ open, onClose, editTx, initialTab, initialSavingsVehicle, initialPrefill, onViewOriginal, scanImage, onRescan, initialHoldingId, upcomingSaving }: Props) {
   const { user } = useAuth()
   const refresh = useRefreshData()
   const { projects, budgets, transactions, borrowings, contacts, settings, emergencyFund, savingsGoals, setSavingsGoals, assets } = useAppStore()
@@ -433,11 +441,14 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     setGoldPricePerGram(src?.goldPricePerGram ? String(src.goldPricePerGram) : '')
     const linked = src ? findLinkedAsset(assets, src.id) : undefined
     const linkedEntry = linked && src ? linkedContribution(linked, src.id) : undefined
-    setHoldingId(linked?.id ?? '')
+    // A holding chosen up front counts as picked, so the vehicle default doesn't replace it. An Upcoming
+    // saving's holding (or its "None") is what the user chose for it, so it is never defaulted either.
+    const preHolding = !src && !again && initialHoldingId && assets.some(a => a.id === initialHoldingId) ? initialHoldingId : ''
+    setHoldingId(linked?.id ?? preHolding)
     setLinkUnits(linkedEntry?.units ? String(Math.abs(linkedEntry.units)) : '')
     setLinkScheme(linkedEntry?.schemeCode ?? '')
     setLinkMode(null)
-    holdingTouched.current = false
+    holdingTouched.current = !!preHolding || (!src && !again && !!upcomingSaving)
     setAmount(src ? String(src.amount) : pre?.amount != null ? String(pre.amount) : '')
     setCategory(src?.category ?? pre?.category ?? '')
     setNotes(src?.notes ?? pre?.notes ?? '')
@@ -1030,6 +1041,16 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
 
         await syncHoldingLink(txId, effectiveAmount)
 
+        // Logged from Upcoming: mark the planned saving paid against this transaction
+        if (upcomingSaving) {
+          try {
+            await upcomingSaving.onCreated({ id: txId, amount: effectiveAmount, date })
+          } catch (e) {
+            console.error(e)
+            toast.error(`Added to savings, but “${upcomingSaving.label}” wasn’t marked paid in Upcoming. Log it there without a transaction.`, { duration: 8000 })
+          }
+        }
+
         // ── Auto-sync loan transfers → borrowings ──────────────────────────────
         if (txType === 'transfer' && loanPerson.trim()) {
           const person = loanPerson.trim()
@@ -1288,7 +1309,10 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
 
   const dirty = editTx
     ? amount !== String(editTx.amount) || notes !== (editTx.notes ?? '') || date !== editTx.date || (!!category && category !== editTx.category)
-    : !!amount || !!notes.trim() || participants.length > 0
+    : upcomingSaving
+      // Filled in from the Upcoming item: only a change from that counts
+      ? amount !== String(initialPrefill?.amount ?? '') || notes !== (initialPrefill?.notes ?? '')
+      : !!amount || !!notes.trim() || participants.length > 0
 
   // Esc, a scrim tap and the drag handle all come here: close the innermost layer first,
   // and ask before throwing away anything typed
@@ -1306,8 +1330,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   const isTyping = (el: EventTarget | null) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
 
   function onPanelKey(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(!editTx) ; return }
-    if (!isTyping(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-4]$/.test(e.key) && !isRefundEdit && !allCats) {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(!editTx && !upcomingSaving) ; return }
+    if (!isTyping(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-4]$/.test(e.key) && !isRefundEdit && !allCats && !upcomingSaving) {
       e.preventDefault()
       setTab(TYPE_TABS[Number(e.key) - 1].id)
     }
@@ -1467,15 +1491,15 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                 </div>
               )}
 
-              {/* Title row — edit modes */}
-              {editTx && (
+              {/* Title row — edit modes, and logging a planned saving from Upcoming */}
+              {(editTx || upcomingSaving) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px 6px 20px', flex: 'none', ...(isDesktop ? { paddingTop: 14 } : {}) }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <Dialog.Title style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--t1)', letterSpacing: '-0.01em' }}>
-                      {isRefundEdit ? 'Edit refund' : 'Edit transaction'}
+                      {upcomingSaving && !editTx ? 'Log saving' : isRefundEdit ? 'Edit refund' : 'Edit transaction'}
                     </Dialog.Title>
-                    <div style={{ fontSize: 12.5, color: 'var(--t3)', fontWeight: 500 }}>
-                      {isRefundEdit ? 'Refund · editing' : `${TYPE_TABS.find(t => t.id === activeTab)!.label} · ${dateLabel(date)}`}
+                    <div style={{ fontSize: 12.5, color: 'var(--t3)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {upcomingSaving && !editTx ? `${upcomingSaving.label} · from Upcoming` : isRefundEdit ? 'Refund · editing' : `${TYPE_TABS.find(t => t.id === activeTab)!.label} · ${dateLabel(date)}`}
                     </div>
                   </div>
                   <button type="button" onClick={requestClose} aria-label="Close" style={{ ...closeBtn, width: 40, height: 40 }}><Sym name="close" /></button>
@@ -1483,7 +1507,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
               )}
 
               {/* Type tabs */}
-              {!isRefundEdit && (
+              {!isRefundEdit && !upcomingSaving && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px 10px 16px', flex: 'none', ...(isDesktop && !editTx ? { paddingTop: 14 } : {}) }}>
                   <div role="tablist" aria-label="Transaction type" style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 2, padding: 3, borderRadius: 14, background: 'var(--sunk)' }}>
                     {TYPE_TABS.map(t => {
@@ -1741,7 +1765,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                     {/* Savings: direction + where it's going */}
                     {isSav && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12 }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                        {/* A planned saving from Upcoming is always money going in */}
+                        {!upcomingSaving && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                           {([
                             { id: 'savings_contribution' as const, label: 'Contribute', sub: 'Into savings', icon: 'south_east' },
                             { id: 'savings_withdrawal' as const,   label: 'Withdraw',   sub: 'Back to cash', icon: 'north_west' },
@@ -1758,8 +1783,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                               </button>
                             )
                           })}
-                        </div>
-                        {fieldLabel('Where’s it going?', { paddingTop: 4 })}
+                        </div>}
+                        {fieldLabel('Where’s it going?', { paddingTop: upcomingSaving ? 0 : 4 })}
                         <div className="txn-scroll" style={{ display: 'grid', gridAutoFlow: 'column', gridTemplateRows: 'repeat(2, auto)', gap: 6, overflowX: 'auto', margin: '0 -16px', padding: '0 16px 2px', justifyContent: 'start' }}>
                           {vehicles.map(v => {
                             const sel = savingsVehicle === v
@@ -2366,7 +2391,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                 {isDesktop && (
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 14, fontSize: 12, color: 'var(--t3)', fontWeight: 500 }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Kbd>↵</Kbd>Save</span>
-                    {!editTx && <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Kbd>{isMac ? '⌘↵' : 'Ctrl ↵'}</Kbd>Save &amp; add another</span>}
+                    {!editTx && !upcomingSaving && <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Kbd>{isMac ? '⌘↵' : 'Ctrl ↵'}</Kbd>Save &amp; add another</span>}
                     <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Kbd>esc</Kbd>Close</span>
                   </div>
                 )}

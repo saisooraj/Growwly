@@ -2,11 +2,13 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowDown, ArrowLeftRight, ArrowUp, Check, Link2, Lock, Pencil, Repeat, Shield, Trash, X } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, Link2, Lock, Pencil, PiggyBank, Repeat, Shield, Trash, X } from 'lucide-react'
 import CategoryPicker from '@/components/transactions/CategoryPicker'
-import type { Project, UpcomingExpense, UpcomingPayment } from '@/types'
+import type { Asset, Project, UpcomingExpense, UpcomingFlow, UpcomingPayment } from '@/types'
+import { EMERGENCY_FUND_VEHICLE } from '@/lib/utils'
+import { defaultHoldingFor, isLinkable, vehicleKinds } from '@/lib/holdingLinks'
 import {
-  RECURRING_MODE, catColor, catName, dueText, endOfMonth, firstOfNextMonth, fullD, monthName, nextMonth,
+  RECURRING_MODE, dueText, tagColor, tagName, endOfMonth, firstOfNextMonth, fullD, monthName, nextMonth,
   num, plainInr, r2, sh, words, wsh, type Derived,
 } from './upView'
 import { nextDueOf, type NewPayment } from './upActions'
@@ -81,14 +83,14 @@ export function SheetFrame({ desktop, side, title, eyebrow, onClose, footer, chi
 
 // ── Item detail ──────────────────────────────────────────────────────────────
 
-export function DetailSheet({ desktop, x, money, masked, projects, nextItem, onClose, onEdit, onDelete, onPay, onSettle, onAddNext, onEditPay, onDeletePay }: {
-  desktop: boolean; x: Derived; money: Money; masked: boolean; projects: Project[]; nextItem?: UpcomingExpense
+export function DetailSheet({ desktop, x, money, masked, projects, holdingName, nextItem, onClose, onEdit, onDelete, onPay, onSettle, onAddNext, onEditPay, onDeletePay }: {
+  desktop: boolean; x: Derived; money: Money; masked: boolean; projects: Project[]; holdingName?: string; nextItem?: UpcomingExpense
   onClose: () => void; onEdit: () => void; onDelete: () => void; onPay: () => void; onSettle: () => void; onAddNext: () => void
   onEditPay: (p: UpcomingPayment) => void; onDeletePay: (p: UpcomingPayment) => void
 }) {
   const [confirm, setConfirm] = useState<string | null>(null)
   const [histAll, setHistAll] = useState(false)
-  const { it, paid, remaining, d, inc, settled, ps } = x
+  const { it, paid, remaining, d, inc, sav, settled, ps } = x
   const overdue = !inc && d < 0 && !settled, soon = !inc && d >= 0 && d <= 7 && !settled, tiny = remaining > 0 && remaining < 1
   const pct = it.amount > 0 ? Math.min(100, Math.round(paid / it.amount * 100)) : 100
 
@@ -105,7 +107,13 @@ export function DetailSheet({ desktop, x, money, masked, projects, nextItem, onC
   const cyc = it.isSubscription ? CYCLE_LABEL[cycleOf(it)] : 'Monthly'
   const metas: { k: string; v: string; sub?: string; color?: string; dot?: string }[] = [
     { k: inc ? 'Expected' : 'Due', v: dueV, sub: settled ? `Was due ${fullD(it.dueDate)}` : fullD(it.dueDate), color: overdue ? 'var(--bad-ink)' : soon ? 'var(--warn-ink)' : undefined },
-    { k: 'Category', v: catName(it.category), dot: catColor(it.category) },
+    sav
+      ? {
+          k: 'Goes to', v: tagName(it), dot: tagColor(it),
+          sub: it.savingsVehicle === EMERGENCY_FUND_VEHICLE ? 'Adds to your Emergency Fund.'
+            : holdingName ? `Adds to ${holdingName} in Net Worth.` : 'No holding linked, so it shows under Unlinked savings in Net Worth.',
+        }
+      : { k: 'Category', v: tagName(it), dot: tagColor(it) },
   ]
   if (it.projectId) metas.push({ k: 'Project', v: projects.find(p => p.id === it.projectId)?.name ?? 'Project' })
   if (it.isRecurring) metas.push({
@@ -119,13 +127,13 @@ export function DetailSheet({ desktop, x, money, masked, projects, nextItem, onC
   const shown = histAll ? ps : ps.slice(0, 4)
   const over = r2(paid - it.amount)
   const wordsTxt = words(it.amount)
-  const cta = settled ? (inc ? 'Log another receipt' : 'Log another payment') : tiny ? 'Settle (less than ₹1 left)' : `${inc ? 'Receive' : 'Pay'} ${money(remaining)}`
+  const cta = settled ? (inc ? 'Log another receipt' : sav ? 'Log another saving' : 'Log another payment') : tiny ? 'Settle (less than ₹1 left)' : `${inc ? 'Receive' : sav ? 'Log' : 'Pay'} ${money(remaining)}`
   const showRecurPrompt = settled && !!it.isRecurring && !it.nextUpcomingId && RECURRING_MODE === 'prompt'
   const delBtn: CSSProperties = { height: 38, padding: '0 14px', borderRadius: 10, border: 0, fontWeight: 500, cursor: 'pointer' }
 
   return (
     <SheetFrame
-      desktop={desktop} side title="Item details" eyebrow={inc ? 'Expected income' : 'Upcoming bill'} onClose={onClose}
+      desktop={desktop} side title="Item details" eyebrow={inc ? 'Expected income' : sav ? 'Planned saving' : 'Upcoming bill'} onClose={onClose}
       footer={<>
         <button onClick={onEdit} aria-label="Edit item" style={{ height: 50, padding: '0 16px', borderRadius: 14, border: '1px solid var(--border-strong)', background: 'transparent', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer' }}><Pencil size={16} strokeWidth={2} />Edit</button>
         <button onClick={() => setConfirm('item')} aria-label="Delete item" style={{ width: 50, height: 50, borderRadius: 14, border: '1px solid var(--border-strong)', background: 'transparent', color: 'var(--bad-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><Trash size={17} strokeWidth={2} /></button>
@@ -137,7 +145,7 @@ export function DetailSheet({ desktop, x, money, masked, projects, nextItem, onC
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 99, background: stBg, color: stInk }}>{status}</span>
             {it.isRecurring && <span style={{ fontSize: 12, fontWeight: 500, padding: '3px 9px', borderRadius: 99, background: 'var(--surface-2)', color: 'var(--text-2)', display: 'flex', alignItems: 'center', gap: 5 }}><Repeat size={12} strokeWidth={2} />{cyc}</span>}
-            <span style={{ fontSize: 12, fontWeight: 500, padding: '3px 9px', borderRadius: 99, background: 'var(--surface-2)', color: 'var(--text-2)' }}>{inc ? 'Income' : 'Expense'}</span>
+            <span style={{ fontSize: 12, fontWeight: 500, padding: '3px 9px', borderRadius: 99, background: 'var(--surface-2)', color: 'var(--text-2)' }}>{inc ? 'Income' : sav ? 'Savings' : 'Expense'}</span>
           </div>
           <div style={{ fontSize: 19, fontWeight: 600, letterSpacing: '-0.01em', textWrap: 'pretty', overflowWrap: 'anywhere', lineHeight: 1.3 } as CSSProperties}>{it.label}</div>
           <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{(inc ? '+' : '') + money(it.amount)}</div>
@@ -188,7 +196,7 @@ export function DetailSheet({ desktop, x, money, masked, projects, nextItem, onC
             <span style={{ color: 'var(--text-3)', fontSize: 13 }}>{ps.length ? `· ${ps.length}` : ''}</span>
             <span style={{ flex: 1 }} /><span style={{ fontSize: 12, color: 'var(--text-3)' }}>Newest first</span>
           </div>
-          {ps.length === 0 && <div style={{ padding: 14, borderRadius: 12, background: 'var(--surface-2)', color: 'var(--text-3)', fontSize: 13 }}>{inc ? 'Nothing received yet. Log part or all of it when it arrives.' : 'No payments yet. Log part or all of it when you pay.'}</div>}
+          {ps.length === 0 && <div style={{ padding: 14, borderRadius: 12, background: 'var(--surface-2)', color: 'var(--text-3)', fontSize: 13 }}>{inc ? 'Nothing received yet. Log part or all of it when it arrives.' : sav ? 'Nothing logged yet. Log it when the money goes into savings: it’s added as a savings contribution, not spending.' : 'No payments yet. Log part or all of it when you pay.'}</div>}
           {shown.map(p => {
             const ef = p.efAmount ?? 0, linked = !!p.linkedTransactionId
             return (
@@ -209,7 +217,7 @@ export function DetailSheet({ desktop, x, money, masked, projects, nextItem, onC
                 </div>
                 {confirm === `pay:${p.id}` && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12, marginBottom: 10, borderRadius: 12, background: 'var(--bad-soft)', color: 'var(--bad-ink)', fontSize: 13 }}>
-                    <div><div style={{ fontWeight: 600 }}>Remove this payment entry?</div>{linked && <div style={{ marginTop: 2 }}>The {money(p.amount)} {inc ? 'income' : 'expense'} in Transactions stays as is.</div>}</div>
+                    <div><div style={{ fontWeight: 600 }}>Remove this payment entry?</div>{linked && <div style={{ marginTop: 2 }}>The {money(p.amount)} {inc ? 'income' : sav ? 'savings contribution' : 'expense'} in Transactions stays as is.</div>}</div>
                     <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                       <button onClick={() => setConfirm(null)} style={{ ...delBtn, height: 36, background: 'var(--surface)' }}>Keep</button>
                       <button onClick={() => { setConfirm(null); onDeletePay(p) }} style={{ ...delBtn, height: 36, background: 'var(--bad)', color: '#fff', fontWeight: 600 }}>Remove</button>
@@ -242,7 +250,7 @@ export function DetailSheet({ desktop, x, money, masked, projects, nextItem, onC
 // ── Add / edit item ──────────────────────────────────────────────────────────
 
 export interface ItemDraft {
-  flow: 'expense' | 'income'
+  flow: UpcomingFlow
   label: string
   amount: string
   date: string
@@ -250,16 +258,29 @@ export interface ItemDraft {
   project: string | null
   notes: string
   recurring: boolean
+  vehicle: string          // savings only: where the money goes
+  holding: string | null   // savings only: the Net Worth holding it adds to
 }
 
-export function ItemFormSheet({ desktop, editing, initial, today, projects, saving, onClose, onSave }: {
-  desktop: boolean; editing: boolean; initial: ItemDraft; today: string; projects: Project[]; saving: boolean
+export function ItemFormSheet({ desktop, editing, initial, today, projects, assets, vehicles, saving, onClose, onSave }: {
+  desktop: boolean; editing: boolean; initial: ItemDraft; today: string; projects: Project[]; assets: Asset[]; vehicles: string[]; saving: boolean
   onClose: () => void; onSave: (f: ItemDraft) => void
 }) {
-  const [f, setF] = useState<ItemDraft>(initial)
+  // A new saving starting on a vehicle (the "Monthly SIP" shortcut) starts on its obvious holding
+  const [f, setF] = useState<ItemDraft>(() =>
+    !editing && initial.flow === 'savings' && !initial.holding && initial.vehicle && initial.vehicle !== EMERGENCY_FUND_VEHICLE
+      ? { ...initial, holding: defaultHoldingFor(initial.vehicle, assets)?.id ?? null }
+      : initial)
   const set = (p: Partial<ItemDraft>) => setF(s => ({ ...s, ...p }))
-  const isExp = f.flow === 'expense', amt = num(f.amount)
-  const can = !!f.label.trim() && amt > 0 && !saving
+  const isExp = f.flow === 'expense', isSav = f.flow === 'savings', amt = num(f.amount)
+  const can = !!f.label.trim() && amt > 0 && (!isSav || !!f.vehicle.trim()) && !saving
+  // A vehicle that names a holding kind (SIP → mutual funds, PPF…) offers only those; others offer any.
+  // The holding already picked always stays listed.
+  const kinds = vehicleKinds(f.vehicle)
+  const holdings = assets
+    .filter(a => isLinkable(a) && (!kinds.length || kinds.includes(a.kind) || a.id === f.holding))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const pickVehicle = (v: string) => set({ vehicle: v, holding: v === EMERGENCY_FUND_VEHICLE ? null : defaultHoldingFor(v, assets)?.id ?? null })
   const nm = monthName(nextMonth(f.date || today))
   const echo = amt > 0 ? `${words(amt) ? `${words(amt)} · ` : ''}${plainInr(amt)}` : ''
   const dateChips: [string, string][] = [['1st of next month', firstOfNextMonth(today)], ['End of this month', endOfMonth(today)], ['Today', today]]
@@ -270,7 +291,11 @@ export function ItemFormSheet({ desktop, editing, initial, today, projects, savi
   const flowBtn = (flow: ItemDraft['flow'], label: string, Icon: typeof ArrowDown) => {
     const s = f.flow === flow
     return (
-      <button key={flow} onClick={() => { if (!editing && !s) set({ flow, cat: flow === 'expense' ? 'Food & Dining' : 'Other Income', project: null }) }} style={{
+      <button key={flow} onClick={() => {
+        if (editing || s) return
+        if (flow === 'savings') { const v = f.vehicle || 'SIP / Investments'; set({ flow, project: null, vehicle: v, holding: f.holding ?? (v === EMERGENCY_FUND_VEHICLE ? null : defaultHoldingFor(v, assets)?.id ?? null) }) }
+        else set({ flow, cat: flow === 'expense' ? 'Food & Dining' : 'Other Income', project: null })
+      }} style={{
         flex: 1, height: 42, borderRadius: 11, border: 0, background: s ? 'var(--surface)' : 'transparent',
         color: s ? (flow === 'income' ? 'var(--good-ink)' : 'var(--text)') : editing ? 'var(--text-4)' : 'var(--text-3)',
         boxShadow: s ? '0 1px 3px rgba(0,0,0,.12)' : 'none', fontWeight: 600, cursor: editing ? 'not-allowed' : 'pointer',
@@ -282,19 +307,21 @@ export function ItemFormSheet({ desktop, editing, initial, today, projects, savi
   return (
     <SheetFrame
       desktop={desktop} onClose={onClose}
-      title={editing ? 'Edit item' : f.flow === 'income' ? 'Expected income' : 'New upcoming bill'}
+      title={editing ? 'Edit item' : f.flow === 'income' ? 'Expected income' : isSav ? 'Planned saving' : 'New upcoming bill'}
       eyebrow={editing ? undefined : 'Add to Upcoming'}
       footer={<>
         <button onClick={onClose} style={ghostBtn}>Cancel</button>
-        <button onClick={() => can && onSave(f)} disabled={!can} style={primaryBtn(can)}>{editing ? 'Save changes' : isExp ? 'Add to upcoming' : 'Add expected income'}</button>
+        <button onClick={() => can && onSave(f)} disabled={!can} style={primaryBtn(can)}>{editing ? 'Save changes' : isExp ? 'Add to upcoming' : isSav ? 'Add planned saving' : 'Add expected income'}</button>
       </>}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', padding: 4, borderRadius: 14, background: 'var(--surface-2)', gap: 4 }}>
             {flowBtn('expense', 'Expense', ArrowDown)}
+            {flowBtn('savings', 'Savings', PiggyBank)}
             {flowBtn('income', 'Income', ArrowUp)}
           </div>
+          {isSav && !editing && <div style={{ fontSize: 12, color: 'var(--text-3)', textWrap: 'pretty' } as CSSProperties}>A SIP, RD or deposit you plan to make. When you log it, it’s added as a savings contribution, not spending.</div>}
           {editing && <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-3)' }}><Lock size={12} strokeWidth={2} />Type can’t change after an item is created.</div>}
         </div>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -306,11 +333,11 @@ export function ItemFormSheet({ desktop, editing, initial, today, projects, savi
           {echo && <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{echo}</span>}
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <span style={fieldLabel}>{isExp ? 'What is it?' : 'What’s coming in?'}</span>
-          <input value={f.label} onChange={e => set({ label: e.target.value })} placeholder={isExp ? 'e.g. Rent, Credit card bill, Flight…' : 'e.g. Security deposit, Freelance payout…'} style={input} />
+          <span style={fieldLabel}>{f.flow === 'income' ? 'What’s coming in?' : 'What is it?'}</span>
+          <input value={f.label} onChange={e => set({ label: e.target.value })} placeholder={isExp ? 'e.g. Rent, Credit card bill, Flight…' : isSav ? 'e.g. Nippon SIP, RD, PPF deposit…' : 'e.g. Security deposit, Freelance payout…'} style={input} />
         </label>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <span style={fieldLabel}>{isExp ? 'Expected date' : 'Expected by'}</span>
+          <span style={fieldLabel}>{f.flow === 'income' ? 'Expected by' : 'Expected date'}</span>
           <input type="date" value={f.date} onChange={e => set({ date: e.target.value })} style={input} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {dateChips.map(([label, v]) => (
@@ -318,10 +345,40 @@ export function ItemFormSheet({ desktop, editing, initial, today, projects, savi
             ))}
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span style={fieldLabel}>Category</span>
-          <CategoryPicker key={f.flow} value={f.cat} onChange={v => set({ cat: v })} type={f.flow} />
-        </div>
+        {isSav ? (
+          <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span style={fieldLabel}>Where’s it going?</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {vehicles.map(v => (
+                  <button key={v} onClick={() => pickVehicle(v)} aria-pressed={f.vehicle === v} style={{ height: 36, padding: '0 12px', borderRadius: 99, ...chip(f.vehicle === v), fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>{v}</button>
+                ))}
+              </div>
+            </div>
+            {f.vehicle === EMERGENCY_FUND_VEHICLE ? (
+              <div style={{ fontSize: 12, color: 'var(--text-3)' }}>The Emergency Fund keeps its own balance, so there’s no holding to pick.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span style={fieldLabel}>Holding in Net Worth (optional)</span>
+                {holdings.length > 0 ? (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {[{ id: null as string | null, name: 'None' }, ...holdings].map(h => (
+                      <button key={h.id ?? 'none'} onClick={() => set({ holding: h.id })} aria-pressed={f.holding === h.id} style={{ height: 36, maxWidth: '100%', padding: '0 12px', borderRadius: 99, ...chip(f.holding === h.id), fontSize: 13, fontWeight: 500, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.name}</button>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12, color: 'var(--text-3)' }}>No matching holding yet. Add one in Net Worth to have this counted in it.</div>
+                )}
+                <span style={{ fontSize: 12, color: 'var(--text-3)', textWrap: 'pretty' } as CSSProperties}>{f.holding ? 'Each time you log it, the amount is added to this holding. You can add units then too.' : 'Without a holding, logged amounts show under Unlinked savings in Net Worth.'}</span>
+              </div>
+            )}
+          </>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={fieldLabel}>Category</span>
+            <CategoryPicker key={f.flow} value={f.cat} onChange={v => set({ cat: v })} type={f.flow === 'income' ? 'income' : 'expense'} />
+          </div>
+        )}
         {isExp && projects.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span style={fieldLabel}>Link to Project (optional)</span>
@@ -510,7 +567,7 @@ export function PaySheet({ desktop, x, editPay, money, today, projects, efBalanc
           <div style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 12, background: 'var(--info-soft)', color: 'var(--info-ink)', fontSize: 13 }}>
             <Link2 size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span>The {money(editPay.amount)} {inc ? 'income' : 'expense'} in Transactions stays as is. Edit it there if the amount or date changed.</span>
+              <span>The {money(editPay.amount)} {inc ? 'income' : x.sav ? 'savings contribution' : 'expense'} in Transactions stays as is. Edit it there if the amount or date changed.</span>
               <Link href={`/transactions?search=${encodeURIComponent(searchFor)}`} style={{ fontWeight: 600, color: 'var(--info-ink)', textDecoration: 'none' }}>Open in Transactions →</Link>
             </div>
           </div>

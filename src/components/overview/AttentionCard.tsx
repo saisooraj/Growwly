@@ -151,7 +151,7 @@ function useRuleItems(M: (s: string) => string): Item[] {
     for (const p of payments) paid.set(p.upcomingId, (paid.get(p.upcomingId) ?? 0) + p.amount)
     const today0 = startOfDay(new Date())
     for (const u of upcoming) {
-      if ((u.flowType ?? 'expense') !== 'expense') continue
+      if (u.flowType === 'income') continue
       const left = u.amount - (paid.get(u.id) ?? 0)
       if (left <= 0) continue
       const days = differenceInCalendarDays(parseISO(u.dueDate), today0)
@@ -172,7 +172,7 @@ function useRuleItems(M: (s: string) => string): Item[] {
       items.push({
         id: `due-${u.id}`, sev: days <= 1 ? 'bad' : 'warn', icon: '!',
         title: `${u.label} ${when}`, detail: `${M(inr(left))} · ${format(parseISO(u.dueDate), 'EEE, MMM d')}`,
-        cta: 'Pay', action: () => actions.openPay(u.id),
+        cta: u.flowType === 'savings' ? 'Log' : 'Pay', action: () => actions.openPay(u.id),
       })
     }
 

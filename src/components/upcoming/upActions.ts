@@ -9,20 +9,31 @@ import type { BillingCycle, EmergencyFund, Transaction, UpcomingExpense, Upcomin
 import { num } from './upView'
 import type { ItemDraft } from './UpcomingSheets'
 
-/** Adds a new item, or saves edits to one (a cleared project is removed) */
+const cleared = () => deleteField() as unknown as undefined
+
+/** Adds a new item, or saves edits to one (a cleared project or holding is removed) */
 export async function saveItem(uid: string, editId: string | null, f: ItemDraft) {
-  const project = f.flow === 'expense' ? f.project : null
-  const data = {
-    flowType: f.flow,
-    label: f.label.trim(),
-    amount: num(f.amount),
-    dueDate: f.date,
-    category: f.cat as UpcomingExpense['category'],
-    notes: f.notes,
-    isRecurring: f.recurring,
+  const base = { flowType: f.flow, label: f.label.trim(), amount: num(f.amount), dueDate: f.date, notes: f.notes, isRecurring: f.recurring }
+  if (f.flow === 'savings') {
+    // A saving has a vehicle and maybe a holding instead of a category; Emergency Fund keeps its own tracker
+    const holding = f.vehicle === EMERGENCY_FUND_VEHICLE ? null : f.holding
+    const data = { ...base, savingsVehicle: f.vehicle.trim() }
+    if (editId) await updateUpcoming(editId, { ...data, holdingId: holding ?? cleared() })
+    else await addUpcoming(uid, { ...data, ...(holding ? { holdingId: holding } : {}) })
+    return
   }
-  if (editId) await updateUpcoming(editId, { ...data, projectId: project ?? (deleteField() as unknown as undefined) })
+  const project = f.flow === 'expense' ? f.project : null
+  const data = { ...base, category: f.cat as UpcomingExpense['category'] }
+  if (editId) await updateUpcoming(editId, { ...data, projectId: project ?? cleared() })
   else await addUpcoming(uid, { ...data, ...(project ? { projectId: project } : {}) })
+}
+
+/**
+ * A planned saving was logged through the Add transaction popup (as a savings contribution,
+ * linked to its holding there): record it against the item, pointing at that transaction.
+ */
+export async function recordSaving(uid: string, item: UpcomingExpense, tx: { id: string; amount: number; date: string }) {
+  await addUpcomingPayment(uid, { upcomingId: item.id, amount: tx.amount, date: tx.date, notes: '', linkedTransactionId: tx.id })
 }
 
 export interface NewPayment {
@@ -106,6 +117,8 @@ export async function addNextMonth(uid: string, item: UpcomingExpense): Promise<
     ...(item.category ? { category: item.category } : {}),
     ...(item.projectId ? { projectId: item.projectId } : {}),
     ...(item.notes ? { notes: item.notes } : {}),
+    ...(item.savingsVehicle ? { savingsVehicle: item.savingsVehicle } : {}),
+    ...(item.holdingId ? { holdingId: item.holdingId } : {}),
     // A renewal is never a trial, even when the item before it was
     ...(item.isSubscription ? { isSubscription: true, billingCycle: cycleOf(item) } : {}),
   })

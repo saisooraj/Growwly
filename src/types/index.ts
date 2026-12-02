@@ -280,7 +280,7 @@ export interface UpcomingPayment {
 export interface UpcomingExpense {
   id: string
   userId: string
-  flowType?: 'expense' | 'income'  // defaults to 'expense' for legacy records
+  flowType?: UpcomingFlow  // defaults to 'expense' for legacy records
   label: string
   amount: number
   dueDate: string       // YYYY-MM-DD
@@ -296,8 +296,15 @@ export interface UpcomingExpense {
   isTrial?: boolean            // this item's due date is when a free trial ends and the first charge lands
   cancelledOn?: string         // YYYY-MM-DD the subscription was stopped; no more renewals are added
   pastCharge?: boolean         // a past renewal added by linking an old transaction to the subscription
+  // Savings (a SIP, RD, PPF deposit…): money planned into a savings vehicle. Logging it adds a
+  // savings contribution transaction, not an expense, linked to the holding when one is set.
+  savingsVehicle?: string
+  holdingId?: string           // Net Worth holding the contribution goes into (never the Emergency Fund)
   createdAt: string
 }
+
+/** expense: a bill · income: money expected in · savings: money planned into a savings vehicle */
+export type UpcomingFlow = 'expense' | 'income' | 'savings'
 
 export type BillingCycle = 'monthly' | 'quarterly' | 'yearly'
 
@@ -367,7 +374,7 @@ export interface PulseCashPosition {
   lentOut: number         // cash lent this cycle that didn't come back this cycle
   repaymentIn: number     // money you lent earlier that came back this cycle (real cash inflow)
   repaymentPaid: number   // borrowed money you paid back this month (real cash outflow)
-  upcomingTotal: number   // expense outflows still owed in next 30 days
+  upcomingTotal: number   // bills and planned savings still owed in next 30 days (set aside from free cash)
   upcomingIncome: number  // income still pending to arrive in next 30 days
   carryForward: number    // previous cycle's positive cashNet
   surplusNet: number      // cashNet + carryForward — matches Net cashflow everywhere else
@@ -382,7 +389,7 @@ export interface PulseUpcoming {
   dueDate: string
   daysUntil: number      // negative when overdue
   isOverdue: boolean
-  type: 'expense' | 'income' | 'borrowing'
+  type: 'expense' | 'income' | 'savings' | 'borrowing'
 }
 
 export interface PulseAllocation {

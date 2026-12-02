@@ -203,17 +203,18 @@ function computeAllocations(
   snapshot: PulseSnapshot,
   daysLeft: number,
   monthTxs: Transaction[],
+  plannedVehicles: Set<string> = new Set(),
 ): PulseAllocation[] {
   const { settings, emergencyFund, projects, borrowings } = snapshot
   if (freeCash < 500) return []
   const now = new Date()
 
-  // Which goals already received contributions this month?
-  const efFundedThisMonth = monthTxs.some(
+  // Which goals already received contributions this month, or have one planned in Upcoming?
+  const efFundedThisMonth = plannedVehicles.has(EMERGENCY_FUND_VEHICLE) || monthTxs.some(
     t => (t.transferKind === 'savings_contribution' || t.transferKind === 'savings_transfer') &&
          t.savingsVehicle === EMERGENCY_FUND_VEHICLE
   )
-  const sipFundedThisMonth = monthTxs.some(
+  const sipFundedThisMonth = plannedVehicles.has('SIP / Investments') || monthTxs.some(
     t => (t.transferKind === 'savings_contribution' || t.transferKind === 'savings_transfer') &&
          t.savingsVehicle === 'SIP / Investments'
   )
@@ -409,13 +410,14 @@ export function computePulse(
     paidByUpcoming.set(p.upcomingId, (paidByUpcoming.get(p.upcomingId) ?? 0) + p.amount)
   }
 
-  // Upcoming expenses: anything still owed that is either overdue (past due date)
-  // or due within the next 30 days. Overdue items stay until paid.
+  // Money going out: bills and planned savings (a SIP, RD…) still owed that are either overdue
+  // (past due date) or due within the next 30 days. Overdue items stay until paid. A planned
+  // saving is set aside like a bill: once logged it's a savings transfer, already out of cashNet.
   const relevantUpcoming = upcomingExpenses.filter(u => {
     const d = parseISO(u.dueDate)
     const remaining = u.amount - (paidByUpcoming.get(u.id) ?? 0)
     return isBefore(d, thirtyDaysOut) &&
-           (u.flowType === 'expense' || !u.flowType) &&
+           u.flowType !== 'income' &&
            remaining > 0
   })
   const upcomingTotal = relevantUpcoming.reduce((s, u) => {
@@ -471,7 +473,7 @@ export function computePulse(
       dueDate: u.dueDate,
       daysUntil,
       isOverdue: daysUntil < 0,
-      type: 'expense',
+      type: u.flowType === 'savings' ? 'savings' : 'expense',
     })
   }
   for (const b of borrowings) {
@@ -493,7 +495,9 @@ export function computePulse(
 
   // ── Allocations ────────────────────────────────────────────────────────────
   const monthTxs = getTransactionsForMonth(transactions, month, snapshot.settings)
-  const allocations = computeAllocations(freeCash, snapshot, daysLeft, monthTxs)
+  // Vehicles with a saving already planned in the next 30 days: that money is set aside above
+  const plannedVehicles = new Set(relevantUpcoming.filter(u => u.flowType === 'savings' && u.savingsVehicle).map(u => u.savingsVehicle!))
+  const allocations = computeAllocations(freeCash, snapshot, daysLeft, monthTxs, plannedVehicles)
 
   // ── Spend analysis (top 5 categories, MoM) ────────────────────────────────
   const spendAnalysis: PulseSpendCategory[] = Object.entries(curSummary.byCategory)

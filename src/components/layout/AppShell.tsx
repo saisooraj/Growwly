@@ -359,7 +359,7 @@ export default function AppShell({ title, children, fillPage }: Props) {
     }
 
     const due = upcomingExpenses.filter(u => {
-      if ((u.flowType ?? 'expense') !== 'expense') return false
+      if (u.flowType === 'income') return false
       const remaining = u.amount - (paidMap.get(u.id) ?? 0)
       if (remaining <= 0) return false
       const days = differenceInCalendarDays(parseISO(u.dueDate), new Date())
@@ -371,7 +371,9 @@ export default function AppShell({ title, children, fillPage }: Props) {
 
     const names = due.slice(0, 2).map(u => u.label).join(', ')
     const extra = due.length > 2 ? ` +${due.length - 2} more` : ''
-    toast(`📅 ${due.length} bill${due.length > 1 ? 's' : ''} due soon: ${names}${extra}`, {
+    // Planned savings (a SIP…) are reminded too, so the word fits both
+    const noun = due.some(u => u.flowType === 'savings') ? 'payment' : 'bill'
+    toast(`📅 ${due.length} ${noun}${due.length > 1 ? 's' : ''} due soon: ${names}${extra}`, {
       duration: 6000,
       icon: undefined,
     })
