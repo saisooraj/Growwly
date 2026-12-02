@@ -94,6 +94,35 @@ export interface Project {
   createdAt: string
 }
 
+// ── Scribbles ────────────────────────────────────────────────────────────────
+// A rough note of a spend, kept on a tag's pad until it's logged as real records. Scribbles live
+// in their own collection, so nothing that reads transactions (budgets, Pulse, Net Worth) sees them.
+
+export type ScribbleStatus = 'pending' | 'logged' | 'archived'
+export type ScribbleLoggedAs = 'mine' | 'split' | 'lent' | 'borrowed'
+
+export interface Scribble {
+  id: string
+  userId: string
+  tag: string               // the pad: one of the transaction tags (stored without the #)
+  amount: number
+  paidByMe: boolean
+  payer?: string            // who paid, when it wasn't you
+  note: string
+  date: string              // YYYY-MM-DD
+  createdAt: string
+  status: ScribbleStatus
+  // Set when logged
+  loggedAs?: ScribbleLoggedAs
+  loggedAt?: string
+  loggedSummary?: string    // "Split · 3 ways", "Mine · you owe Rahul"
+  category?: string
+  myShare?: number          // what landed as your spend (0 for lent / borrowed cash)
+  splitWith?: string[]      // the other people in a split, remembered as the pad's group
+  transactionIds?: string[] // records this scribble created
+  borrowingIds?: string[]
+}
+
 export interface Contact {
   id: string
   userId: string

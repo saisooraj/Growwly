@@ -15,6 +15,7 @@ import type {
   Liability,
   HealthRoutine,
   HealthLog,
+  Scribble,
 } from '@/types'
 import { getCurrentMonth } from '@/lib/utils'
 
@@ -34,6 +35,7 @@ interface AppState {
   liabilities: Liability[]
   healthRoutines: HealthRoutine[]
   healthLogs: HealthLog[]
+  scribbles: Scribble[]
   selectedMonth: string
   loading: boolean
   initialized: boolean
@@ -53,6 +55,7 @@ interface AppState {
   setLiabilities: (l: Liability[]) => void
   setHealthRoutines: (r: HealthRoutine[]) => void
   setHealthLogs: (l: HealthLog[]) => void
+  setScribbles: (s: Scribble[]) => void
   setSelectedMonth: (m: string) => void
   setLoading: (l: boolean) => void
   setInitialized: (i: boolean) => void
@@ -75,6 +78,7 @@ export const useAppStore = create<AppState>((set) => ({
   liabilities: [],
   healthRoutines: [],
   healthLogs: [],
+  scribbles: [],
   selectedMonth: getCurrentMonth(),
   loading: false,
   initialized: false,
@@ -94,6 +98,7 @@ export const useAppStore = create<AppState>((set) => ({
   setLiabilities: (liabilities) => set({ liabilities }),
   setHealthRoutines: (healthRoutines) => set({ healthRoutines }),
   setHealthLogs: (healthLogs) => set({ healthLogs }),
+  setScribbles: (scribbles) => set({ scribbles }),
   setSelectedMonth: (selectedMonth) => set({ selectedMonth }),
   setLoading: (loading) => set({ loading }),
   setInitialized: (initialized) => set({ initialized }),
@@ -114,6 +119,7 @@ export const useAppStore = create<AppState>((set) => ({
       liabilities: [],
       healthRoutines: [],
       healthLogs: [],
+      scribbles: [],
       selectedMonth: getCurrentMonth(),
       initialized: false,
     }),

@@ -20,6 +20,7 @@ import {
   getUserLiabilities,
   getUserHealthRoutines,
   getHealthLogs,
+  getUserScribbles,
 } from '@/lib/firestore'
 
 export function useData() {
@@ -40,6 +41,7 @@ export function useData() {
     setLiabilities,
     setHealthRoutines,
     setHealthLogs,
+    setScribbles,
     setLoading,
     setInitialized,
     setSelectedMonth,
@@ -62,7 +64,7 @@ export function useData() {
         const from60 = new Date(); from60.setDate(from60.getDate() - 60)
         const from60Str = from60.toISOString().slice(0, 10)
 
-        const [txs, budgets, projects, borrowings, contacts, ef, settings, goals, upcoming, upcomingPmts, tasks, assets, liabilities, healthRoutines, healthLogs] =
+        const [txs, budgets, projects, borrowings, contacts, ef, settings, goals, upcoming, upcomingPmts, tasks, assets, liabilities, healthRoutines, healthLogs, scribbles] =
           await Promise.all([
             getUserTransactions(user.uid),
             getUserBudgets(user.uid),
@@ -79,6 +81,7 @@ export function useData() {
             getUserLiabilities(user.uid).catch(() => []),
             getUserHealthRoutines(user.uid).catch(() => []),
             getHealthLogs(user.uid, from60Str).catch(() => []),
+            getUserScribbles(user.uid).catch(() => []),
           ])
         setTransactions(txs)
         setBudgets(budgets)
@@ -99,6 +102,7 @@ export function useData() {
         setLiabilities(liabilities)
         setHealthRoutines(healthRoutines)
         setHealthLogs(healthLogs)
+        setScribbles(scribbles)
         setInitialized(true)
       } finally {
         setLoading(false)
@@ -127,6 +131,7 @@ export function useRefreshData() {
     setLiabilities,
     setHealthRoutines,
     setHealthLogs,
+    setScribbles,
     setLoading,
   } = useAppStore()
 
@@ -137,7 +142,7 @@ export function useRefreshData() {
       const from60 = new Date(); from60.setDate(from60.getDate() - 60)
       const from60Str = from60.toISOString().slice(0, 10)
 
-      const [txs, budgets, projects, borrowings, contacts, ef, settings, goals, upcoming, upcomingPmts, tasks, assets, liabilities, healthRoutines, healthLogs] =
+      const [txs, budgets, projects, borrowings, contacts, ef, settings, goals, upcoming, upcomingPmts, tasks, assets, liabilities, healthRoutines, healthLogs, scribbles] =
         await Promise.all([
           getUserTransactions(user.uid),
           getUserBudgets(user.uid),
@@ -154,6 +159,7 @@ export function useRefreshData() {
           getUserLiabilities(user.uid).catch(() => []),
           getUserHealthRoutines(user.uid).catch(() => []),
           getHealthLogs(user.uid, from60Str).catch(() => []),
+          getUserScribbles(user.uid).catch(() => []),
         ])
       setTransactions(txs)
       setBudgets(budgets)
@@ -170,6 +176,7 @@ export function useRefreshData() {
       setLiabilities(liabilities)
       setHealthRoutines(healthRoutines)
       setHealthLogs(healthLogs)
+      setScribbles(scribbles)
     } finally {
       setLoading(false)
     }

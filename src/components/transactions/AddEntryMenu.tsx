@@ -1,19 +1,21 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Pencil, Camera, ScanLine, Plus } from 'lucide-react'
+import { Pencil, Camera, ScanLine, Plus, NotebookPen } from 'lucide-react'
 
 interface Props {
   open: boolean
   onClose: () => void
   onManual: () => void
   onScan: () => void
+  /** Quick note on a scribble pad, logged as a transaction later */
+  onScribble?: () => void
   anchor: React.ReactNode
   placement?: 'up' | 'down'
   variant?: 'list' | 'icons'
 }
 
-export function AddEntryMenu({ open, onClose, onManual, onScan, anchor, placement = 'down', variant = 'list' }: Props) {
+export function AddEntryMenu({ open, onClose, onManual, onScan, onScribble, anchor, placement = 'down', variant = 'list' }: Props) {
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -108,6 +110,19 @@ export function AddEntryMenu({ open, onClose, onManual, onScan, anchor, placemen
             <span style={iconBubbleStyle}><Plus size={22} /></span>
             <span style={iconLabelStyle}>Add</span>
           </button>
+          {onScribble && (
+            <button
+              type="button"
+              onClick={() => { onClose(); onScribble() }}
+              style={iconColStyle}
+              onPointerDown={e => (e.currentTarget.querySelector('span')!.style.transform = 'scale(0.92)')}
+              onPointerUp={e => (e.currentTarget.querySelector('span')!.style.transform = 'scale(1)')}
+              onPointerLeave={e => (e.currentTarget.querySelector('span')!.style.transform = 'scale(1)')}
+            >
+              <span style={iconBubbleStyle}><NotebookPen size={20} /></span>
+              <span style={iconLabelStyle}>Scribble</span>
+            </button>
+          )}
         </div>
       )}
       {open && variant === 'list' && (
@@ -133,6 +148,21 @@ export function AddEntryMenu({ open, onClose, onManual, onScan, anchor, placemen
             <span style={iconWrapStyle}><Camera size={14} /></span>
             Scan / Upload Bill
           </button>
+          {onScribble && (
+            <>
+              <div style={{ height: 1, background: 'var(--border)' }} />
+              <button
+                type="button"
+                onClick={() => { onClose(); onScribble() }}
+                style={rowStyle}
+                onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-2)')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+              >
+                <span style={iconWrapStyle}><NotebookPen size={14} /></span>
+                Scribble a note
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

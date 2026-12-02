@@ -8,7 +8,7 @@ import {
   Plus, X,
   CalendarDays, CalendarClock, Target,
   HandCoins, CheckSquare, Activity, LineChart, Settings,
-  Flame, Leaf, Sparkles,
+  Flame, Leaf, Sparkles, NotebookPen,
 } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
 import { useAddEntry } from '@/store/addEntryStore'
@@ -28,6 +28,7 @@ const MORE_SECTIONS = [
   { href: '/upcoming',   label: 'Upcoming',   Icon: CalendarClock },
   { href: '/goals',      label: 'Goals',      Icon: Target        },
   { href: '/borrowings', label: 'Borrowings', Icon: HandCoins     },
+  { href: '/scribbles',  label: 'Scribbles',  Icon: NotebookPen   },
   { href: '/tasks',      label: 'Tasks',      Icon: CheckSquare,  settingKey: 'showTasksTab' as const  },
   { href: '/health',     label: 'Health',     Icon: Activity,     settingKey: 'showHealthTab' as const },
   { href: '/market',     label: 'Market',     Icon: LineChart     },
@@ -67,6 +68,7 @@ function MoreSheet({
   const router = useRouter()
   const settings = useAppStore(s => s.settings)
   const tasks = useAppStore(s => s.tasks ?? [])
+  const pendingScribbles = useAppStore(s => s.scribbles.filter(x => x.status === 'pending').length)
   const healthLogs = useAppStore(s => (s as any).healthLogs ?? [])
   const healthStreak: number = (useAppStore(s => (s as any).healthStreak) ?? 0)
   const isHighExpense = settings?.financialMode === 'high-expense'
@@ -99,6 +101,7 @@ function MoreSheet({
 
   function badge(href: string): string | number | null {
     if (href === '/tasks') return pendingTasks > 0 ? pendingTasks : null
+    if (href === '/scribbles') return pendingScribbles > 0 ? pendingScribbles : null
     if (href === '/health') return healthStreak > 0 ? `🔥${healthStreak}` : null
     return null
   }
@@ -214,6 +217,7 @@ export default function MobileNav() {
   const settings = useAppStore(s => s.settings)
   const openAdd = useAddEntry(s => s.openAdd)
   const openScan = useAddEntry(s => s.openScan)
+  const openScribble = useAddEntry(s => s.openScribble)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
 
@@ -267,6 +271,7 @@ export default function MobileNav() {
               onClose={() => setAddMenuOpen(false)}
               onManual={openAdd}
               onScan={openScan}
+              onScribble={() => openScribble()}
               placement="up"
               variant="icons"
               anchor={

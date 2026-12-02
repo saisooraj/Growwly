@@ -6,6 +6,7 @@ import { ArrowLeft, Plus, Search } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
 import { useAuth } from '@/context/AuthContext'
 import { AddEntryMenu } from '@/components/transactions/AddEntryMenu'
+import { useAddEntry } from '@/store/addEntryStore'
 import { getLast6Months } from '@/lib/utils'
 import { getCycleRange } from '@/lib/cycle'
 import { usePathname, useRouter } from 'next/navigation'
@@ -22,6 +23,7 @@ const PAGE_META: Record<string, { title: string; sub: string; back?: { href: str
   '/networth':     { title: 'Net Worth',     sub: 'Assets, cash & liabilities' },
   '/goals':        { title: 'Goals',         sub: 'Savings goals and project budgets' },
   '/borrowings':   { title: 'Borrowings',    sub: 'Who owes whom' },
+  '/scribbles':    { title: 'Scribbles',     sub: 'Rough notes waiting to become transactions' },
   '/upcoming':     { title: 'Upcoming',      sub: 'Bills, autopay & scheduled income' },
   '/tasks':        { title: 'Tasks',         sub: 'Money to-dos and reminders' },
   '/health':       { title: 'Health',        sub: 'Daily movement routines' },
@@ -30,7 +32,7 @@ const PAGE_META: Record<string, { title: string; sub: string; back?: { href: str
 }
 
 // Pages that draw their own header (see the notes in Header below)
-const OWN_HEADER = new Set(['/transactions', '/networth', '/networth/fire', '/upcoming', '/settings', '/market', '/goals', '/borrowings', '/planning', '/planning/spending'])
+const OWN_HEADER = new Set(['/transactions', '/networth', '/networth/fire', '/upcoming', '/settings', '/market', '/goals', '/borrowings', '/planning', '/planning/spending', '/scribbles'])
 
 // Pages whose content follows the header month switcher
 const MONTH_PAGES = new Set(['/'])
@@ -343,6 +345,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
           onClose={() => setAddMenuOpen(false)}
           onManual={onAdd}
           onScan={onScan ?? onAdd}
+          onScribble={() => useAddEntry.getState().openScribble()}
           anchor={
             <button
               onClick={() => (onScan ? setAddMenuOpen(o => !o) : onAdd())}

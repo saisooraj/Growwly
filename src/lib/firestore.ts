@@ -33,6 +33,7 @@ import type {
   Liability,
   HealthRoutine,
   HealthLog,
+  Scribble,
 } from '@/types'
 
 // ── Transactions ────────────────────────────────────────────────────────────
@@ -413,6 +414,77 @@ export async function getUserSavingsGoals(userId: string): Promise<SavingsGoal[]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
+// ── Scribbles ────────────────────────────────────────────────────────────────
+
+export async function addScribble(
+  userId: string,
+  data: Omit<Scribble, 'id' | 'userId' | 'createdAt'>
+): Promise<string> {
+  const ref = await addDoc(collection(db, 'scribbles'), {
+    ...data,
+    userId,
+    createdAt: new Date().toISOString(),
+  })
+  return ref.id
+}
+
+export async function updateScribble(id: string, data: Partial<Scribble>): Promise<void> {
+  await updateDoc(doc(db, 'scribbles', id), data)
+}
+
+/** Sends a logged scribble back to pending, forgetting how it was logged */
+export async function reopenScribble(id: string): Promise<void> {
+  await updateDoc(doc(db, 'scribbles', id), {
+    status: 'pending',
+    loggedAs: deleteField(), loggedAt: deleteField(), loggedSummary: deleteField(), category: deleteField(),
+    myShare: deleteField(), transactionIds: deleteField(), borrowingIds: deleteField(),
+  })
+}
+
+export async function deleteScribble(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'scribbles', id))
+}
+
+export async function getUserScribbles(userId: string): Promise<Scribble[]> {
+  const q = query(collection(db, 'scribbles'), where('userId', '==', userId))
+  const snap = await getDocs(q)
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() } as Scribble))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+}
+
+/**
+ * Logs a scribble: writes its transactions and borrowings and marks it logged, all in one batch,
+ * so a failure leaves nothing half-written. Returns the new ids.
+ */
+export async function logScribble(
+  userId: string,
+  scribbleId: string,
+  records: {
+    transactions: Omit<Transaction, 'id' | 'userId' | 'createdAt'>[]
+    borrowings: Omit<Borrowing, 'id' | 'userId' | 'createdAt'>[]
+  },
+  logged: Pick<Scribble, 'loggedAs' | 'loggedSummary' | 'myShare'> & Partial<Pick<Scribble, 'category' | 'splitWith'>>,
+): Promise<{ transactionIds: string[]; borrowingIds: string[] }> {
+  const now = new Date().toISOString()
+  const batch = writeBatch(db)
+  const transactionIds = records.transactions.map(t => {
+    const ref = doc(collection(db, 'transactions'))
+    batch.set(ref, { ...t, userId, createdAt: now })
+    return ref.id
+  })
+  const borrowingIds = records.borrowings.map(b => {
+    const ref = doc(collection(db, 'borrowings'))
+    batch.set(ref, { ...b, userId, createdAt: now })
+    return ref.id
+  })
+  const body: Record<string, unknown> = { status: 'logged', loggedAt: now, transactionIds, borrowingIds }
+  for (const [k, v] of Object.entries(logged)) if (v !== undefined) body[k] = v
+  batch.update(doc(db, 'scribbles', scribbleId), body)
+  await batch.commit()
+  return { transactionIds, borrowingIds }
+}
+
 // ── Backup / Restore ─────────────────────────────────────────────────────────
 
 // Everything the user owns except AI outputs (regenerable) and account plumbing
@@ -421,7 +493,7 @@ export async function exportAllUserData(userId: string) {
   const [
     transactions, budgets, projects, borrowings, contacts, savingsGoals,
     upcoming, upcomingPayments, tasks, assets, liabilities,
-    healthRoutines, healthLogs, emergencyFund, settings,
+    healthRoutines, healthLogs, scribbles, emergencyFund, settings,
   ] = await Promise.all([
     getUserTransactions(userId),
     getUserBudgets(userId),
@@ -436,6 +508,7 @@ export async function exportAllUserData(userId: string) {
     getUserLiabilities(userId),
     getUserHealthRoutines(userId),
     getHealthLogs(userId, ''), // '' = from the beginning
+    getUserScribbles(userId),
     getEmergencyFund(userId),
     getUserSettings(userId),
   ])
@@ -455,6 +528,7 @@ export async function exportAllUserData(userId: string) {
     liabilities,
     healthRoutines,
     healthLogs,
+    scribbles,
     emergencyFund,
     settings,
   }
@@ -469,7 +543,7 @@ type BackupFile = Pick<FullBackup, 'userId' | 'transactions' | 'budgets' | 'proj
 const BACKUP_COLLECTIONS = [
   'transactions', 'budgets', 'projects', 'borrowings', 'contacts', 'savingsGoals',
   'upcoming', 'upcomingPayments', 'tasks', 'assets', 'liabilities',
-  'healthRoutines', 'healthLogs',
+  'healthRoutines', 'healthLogs', 'scribbles',
 ] as const
 
 export async function importAllUserData(userId: string, data: BackupFile): Promise<void> {
@@ -642,7 +716,7 @@ export async function deleteAllUserData(userId: string, firebaseUser: import('fi
   const userCollections = [
     'transactions', 'budgets', 'projects', 'borrowings', 'contacts',
     'healthRoutines', 'healthLogs', 'savingsGoals', 'upcoming',
-    'upcomingPayments', 'tasks', 'assets', 'liabilities',
+    'upcomingPayments', 'tasks', 'assets', 'liabilities', 'scribbles',
   ]
 
   await Promise.all(

@@ -9,6 +9,7 @@ import FloatingActions from './FloatingActions'
 import AuthGuard from '@/components/ui/AuthGuard'
 import AddTransactionModal from '@/components/transactions/AddTransactionModal'
 import BillScannerModal from '@/components/transactions/BillScannerModal'
+import ScribbleCaptureSheet from '@/components/scribbles/CaptureSheet'
 import BadgeCelebrationModal from '@/components/ui/BadgeCelebrationModal'
 import OnboardingTourModal from '@/components/onboarding/OnboardingTourModal'
 import SpotlightModal from '@/components/announcements/SpotlightModal'
@@ -579,6 +580,7 @@ export default function AppShell({ title, children, fillPage }: Props) {
       {/* Global add-transaction modal — lives outside the scroll/transform tree */}
       <AddTransactionModal open={addOpen} onClose={closeAdd} />
       <BillScannerModal open={scanOpen} onClose={closeScan} />
+      <ScribbleCaptureSheet />
       <EfPaybackPrompt />
 
       {/* Badge celebration — shown once per newly earned badge */}
