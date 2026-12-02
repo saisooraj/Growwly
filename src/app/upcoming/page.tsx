@@ -324,7 +324,7 @@ export default function UpcomingPage() {
     run(async () => { await restoreSubscription(user.uid, sub); await refresh(); notify(`${sub.head.label} restored`) })
   }
   const onTrack = (sp: SpottedSubscription) => openSubAdd({
-    label: sp.service?.name ?? sp.label, amount: String(sp.amount), date: sp.nextDate, cat: sp.category,
+    label: sp.service?.name ?? sp.label, amount: String(sp.amount), cycle: sp.cycle, date: sp.nextDate, cat: sp.category,
   }, sp)
   const onDismiss = (sp: SpottedSubscription) => {
     if (!user) return

@@ -80,12 +80,14 @@ export const SERVICES: Service[] = [
   { id: 'discord', name: 'Discord Nitro', keywords: ['discord', 'nitro'], color: '#5865F2', category: 'Entertainment' },
   { id: 'grammarly', name: 'Grammarly', keywords: ['grammarly'], color: '#15C39A', category: 'Subscriptions' },
   { id: 'medium', name: 'Medium', keywords: ['medium membership'], color: '#111111', category: 'Subscriptions' },
-  // Wi-Fi only: plain "airtel" would also catch mobile recharges
-  { id: 'airtelwifi', name: 'Airtel Wi-Fi', keywords: ['airtel wifi', 'airtel wi fi', 'wifi airtel', 'wi fi airtel', 'airtel broadband', 'airtel fiber', 'airtel fibre', 'airtel xstream fiber', 'airtel xstream fibre'], color: '#ED1C24', category: 'Utilities' },
+  // Plain "airtel" / "jio" match on purpose: one logo for their mobile plans and Wi-Fi alike.
+  // JioHotstar sits higher up, so "jio hotstar" still finds it first.
+  { id: 'airtel', name: 'Airtel', keywords: ['airtel'], color: '#ED1C24', category: 'Subscriptions' },
+  { id: 'jio', name: 'Jio', keywords: ['jio', 'jiofiber', 'jioairfiber'], color: '#0A2885', category: 'Subscriptions' },
 ]
 
 /** Shown first in the add form's quick picks */
-export const QUICK_PICKS = ['netflix', 'spotify', 'youtube', 'prime', 'hotstar', 'chatgpt', 'icloud', 'googleone', 'applemusic', 'linkedin', 'airtelwifi']
+export const QUICK_PICKS = ['netflix', 'spotify', 'youtube', 'prime', 'hotstar', 'chatgpt', 'claude', 'icloud', 'googleone', 'applemusic', 'linkedin', 'airtel', 'jio']
 
 /** Lowercase words only, so "Payment towards: Netflix!" → "payment towards netflix" */
 export const normText = (s: string) => s.toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim()
@@ -227,7 +229,8 @@ export interface SpottedSubscription {
   label: string
   amount: number            // the latest charge
   lastDate: string
-  nextDate: string          // a month after the latest charge
+  cycle: BillingCycle       // read from the gaps between charges; one charge alone reads as monthly
+  nextDate: string          // one cycle after the latest charge
   category: string
   count: number             // matching expenses found
   reason: 'service' | 'category' | 'repeat'
@@ -237,14 +240,27 @@ export interface SpottedSubscription {
 
 // Categories where a same-name, same-amount monthly expense is likely a plan rather than a habit
 const REPEAT_CATEGORIES = new Set(['Entertainment', 'Subscriptions', 'Utilities', 'Education', 'Fitness', 'Insurance', 'Office Expense', 'Personal Care', 'Healthcare', 'Other'])
-const LOOKBACK_DAYS = 100   // how far back to read
-const FRESH_DAYS = 45       // the latest charge must be this recent to count as a live subscription
+const LOOKBACK_DAYS = 800   // about two years, so a yearly plan can show up as two charges
+// The latest charge must be this recent to count as a live subscription: one cycle plus a fortnight
+const FRESH_DAYS: Record<BillingCycle, number> = { monthly: 45, quarterly: 105, yearly: 395 }
+// Gaps between two charges that read as one renewal, per cycle
+const REPEAT_GAPS: [BillingCycle, number, number][] = [['monthly', 26, 35], ['quarterly', 85, 97], ['yearly', 355, 375]]
+const MAX_GAP = 375
+
+/** The plan length that fits the gaps between charges (middle gap; same-fortnight repeats ignored) */
+function inferCycle(dates: string[]): BillingCycle {
+  const s = Array.from(new Set(dates)).sort()
+  const gaps = s.slice(1).map((d, i) => daysBetween(s[i], d)).filter(g => g >= 15).sort((a, b) => a - b)
+  if (!gaps.length) return 'monthly'
+  const g = gaps[Math.floor(gaps.length / 2)]
+  return g >= 300 ? 'yearly' : g >= 70 ? 'quarterly' : 'monthly'
+}
 
 const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, 0.05 * Math.max(a, b))
 
 /**
  * Expenses that look like subscriptions not yet tracked: a known service in the notes, anything
- * logged under Subscriptions, or the same note and amount about a month apart.
+ * logged under Subscriptions, or the same note and amount a month, 3 months or a year apart.
  */
 export function spotSubscriptions(
   transactions: Transaction[], items: UpcomingExpense[], dismissed: string[] | undefined, today: string,
@@ -279,7 +295,7 @@ export function spotSubscriptions(
     if (note.length >= 3 && REPEAT_CATEGORIES.has(t.category)) loose.push(t)
   }
 
-  // Same note, near-same amount, 26–35 days apart
+  // Same note, near-same amount, one renewal apart (see REPEAT_GAPS)
   const byNote = new Map<string, Transaction[]>()
   for (const t of loose) { const n = normText(t.notes); const a = byNote.get(n); if (a) a.push(t); else byNote.set(n, [t]) }
   byNote.forEach((ts, n) => {
@@ -288,8 +304,8 @@ export function spotSubscriptions(
     for (let i = 1; i < s.length; i++) {
       for (let j = i - 1; j >= 0; j--) {
         const gap = daysBetween(s[j].date, s[i].date)
-        if (gap > 35) break
-        if (gap >= 26 && close(s[i].amount, s[j].amount)) { hits.add(s[i]); hits.add(s[j]) }
+        if (gap > MAX_GAP) break
+        if (REPEAT_GAPS.some(([, lo, hi]) => gap >= lo && gap <= hi) && close(s[i].amount, s[j].amount)) { hits.add(s[i]); hits.add(s[j]) }
       }
     }
     if (hits.size >= 2) hits.forEach(t => put(`rep:${n}`, t, 'repeat', (t.notes ?? '').trim()))
@@ -299,10 +315,11 @@ export function spotSubscriptions(
   groups.forEach((g, key) => {
     if (skip.has(key)) return
     const last = g.txns.slice().sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0]
-    if (daysBetween(last.date, today) > FRESH_DAYS) return
+    const cycle = inferCycle(g.txns.map(t => t.date))
+    if (daysBetween(last.date, today) > FRESH_DAYS[cycle]) return
     if (isTracked(g.label, g.service)) return
     out.push({
-      key, label: g.label, amount: last.amount, lastDate: last.date, nextDate: nextRenewal(last.date, 'monthly'),
+      key, label: g.label, amount: last.amount, lastDate: last.date, cycle, nextDate: nextRenewal(last.date, cycle),
       category: g.service?.category ?? last.category, count: g.txns.length, reason: g.reason, service: g.service,
       txnIds: g.txns.map(t => t.id),
     })

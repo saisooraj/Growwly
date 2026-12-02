@@ -174,10 +174,11 @@ function Row({ s, first, money, phone, onOpen }: { s: Subscription; first: boole
 // ── Spotted in spending ──────────────────────────────────────────────────────
 
 function Spotted({ spotted, money, onTrack, onDismiss }: { spotted: SpottedSubscription[]; money: Money; onTrack: (s: SpottedSubscription) => void; onDismiss: (s: SpottedSubscription) => void }) {
+  const APART = { monthly: 'a month apart', quarterly: '3 months apart', yearly: 'a year apart' } as const
   const why = (s: SpottedSubscription) =>
-    s.reason === 'repeat' ? `Same amount ${plural(s.count, 'time')}, a month apart`
-      : s.reason === 'category' ? `Logged under ${catName('Subscriptions')}`
-        : s.count > 1 ? `${plural(s.count, 'charge')} in recent spending` : 'Found in recent spending'
+    s.reason === 'repeat' ? `Same amount ${plural(s.count, 'time')}, ${APART[s.cycle]}`
+      : s.count > 1 ? `${plural(s.count, 'charge')}, ${APART[s.cycle]}`
+        : s.reason === 'category' ? `Logged under ${catName('Subscriptions')}` : 'Found in recent spending'
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
