@@ -34,6 +34,7 @@ import type {
   HealthRoutine,
   HealthLog,
   Scribble,
+  ScribblePadMeta,
 } from '@/types'
 
 // ── Transactions ────────────────────────────────────────────────────────────
@@ -483,6 +484,26 @@ export async function logScribble(
   batch.update(doc(db, 'scribbles', scribbleId), body)
   await batch.commit()
   return { transactionIds, borrowingIds }
+}
+
+/**
+ * Settles a pad, or reopens it: flips its scribbles (pending → settled, or back) and saves the
+ * pad map on settings in one batch. `scribblePads` replaces the whole map, so a reopened pad's
+ * settle fields are really gone.
+ */
+export async function setScribblePadSettled(
+  userId: string,
+  settled: boolean,
+  scribbleIds: string[],
+  scribblePads: Record<string, ScribblePadMeta>,
+): Promise<void> {
+  const now = new Date().toISOString()
+  const batch = writeBatch(db)
+  for (const id of scribbleIds) {
+    batch.update(doc(db, 'scribbles', id), settled ? { status: 'settled', settledAt: now } : { status: 'pending', settledAt: deleteField() })
+  }
+  batch.set(doc(db, 'userSettings', userId), { scribblePads, updatedAt: now }, { mergeFields: ['scribblePads', 'updatedAt'] })
+  await batch.commit()
 }
 
 // ── Backup / Restore ─────────────────────────────────────────────────────────

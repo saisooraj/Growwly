@@ -98,7 +98,7 @@ export interface Project {
 // A rough note of a spend, kept on a tag's pad until it's logged as real records. Scribbles live
 // in their own collection, so nothing that reads transactions (budgets, Pulse, Net Worth) sees them.
 
-export type ScribbleStatus = 'pending' | 'logged' | 'archived'
+export type ScribbleStatus = 'pending' | 'logged' | 'archived' | 'settled' // settled: closed unlogged when its pad was settled
 export type ScribbleLoggedAs = 'mine' | 'split' | 'lent' | 'borrowed'
 
 export interface Scribble {
@@ -121,6 +121,18 @@ export interface Scribble {
   splitWith?: string[]      // the other people in a split, remembered as the pad's group
   transactionIds?: string[] // records this scribble created
   borrowingIds?: string[]
+  settledAt?: string        // set when its pad was settled while it was still pending
+}
+
+/** A pad's own settings, kept on UserSettings.scribblePads under the pad's tag */
+export interface ScribblePadMeta {
+  people?: number           // how many share the pad's total (default: you + everyone named on the pad)
+  // Set when the pad is settled
+  settledAt?: string
+  settleTxIds?: string[]    // the transactions picked as what settled your share
+  total?: number            // the pad's total, your share and what was left at the time
+  share?: number
+  left?: number             // + short of your share, − over it (0 when it matched)
 }
 
 export interface Contact {
@@ -192,6 +204,7 @@ export interface UserSettings {
   showHealthTab?: boolean                         // show Health tab in navigation (default: false)
   showTasksTab?: boolean                          // show Tasks tab in navigation (default: false)
   showScribblesTab?: boolean                      // show Scribbles in navigation and the + menus (default: true)
+  scribblePads?: Record<string, ScribblePadMeta>  // per-pad people count and settle-up, keyed by tag
   accentColor?: 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black'  // brand accent (default: green)
   seenBadges?: number[]                            // badge thresholds the user has already seen (cross-device)
   seenAnnouncements?: string[]                     // announcement ids already shown — "id:platform" when the announcement is oncePerPlatform, else just "id" (cross-device)

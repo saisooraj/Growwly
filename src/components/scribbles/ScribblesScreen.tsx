@@ -8,17 +8,19 @@ import toast from 'react-hot-toast'
 import Sheet from '@/components/ui/Sheet'
 import TransactionDetailModal from '@/components/transactions/TransactionDetailModal'
 import { Sym, MONO, seg, categoryLook } from '@/components/transactions/TxnSheetParts'
+import { useAuth } from '@/context/AuthContext'
 import { useAppStore } from '@/store/appStore'
 import { useAddEntry } from '@/store/addEntryStore'
 import { usePrivacy } from '@/store/privacyStore'
 import { useRefreshData } from '@/hooks/useData'
-import { deleteScribble, reopenScribble, updateScribble } from '@/lib/firestore'
-import { daysSince, firstName, groupPads, sortPadsForInbox, type Pad } from '@/lib/scribbles'
+import { deleteScribble, reopenScribble, setScribblePadSettled, setUserSettings, updateScribble } from '@/lib/firestore'
+import { daysSince, defaultPeople, firstName, groupPads, sortPadsForInbox, type Pad } from '@/lib/scribbles'
 import { formatCurrencyFullOrMask } from '@/lib/maskedMoney'
-import { hueOf } from '@/lib/txnSheetMeta'
-import type { Scribble, Transaction } from '@/types'
+import type { Scribble, ScribblePadMeta, Transaction } from '@/types'
 import ConvertSheet from './ConvertSheet'
-import { Avatar, PadTile, eyebrow, pill, useIsPhone } from './parts'
+import SettleSheet from './SettleSheet'
+import PadCard from './PadCard'
+import { Avatar, PadTile, eyebrow, useIsPhone } from './parts'
 
 const NUDGE_DAYS = 5 // a pad's oldest scribble turns amber after this many days
 
@@ -102,6 +104,7 @@ function PrivacyButton() {
 
 function Inbox() {
   const scribbles = useAppStore(s => s.scribbles)
+  const padMeta = useAppStore(s => s.settings?.scribblePads)
   const router = useRouter()
   const openScribble = useAddEntry(s => s.openScribble)
   const pads = useMemo(() => groupPads(scribbles), [scribbles])
@@ -125,7 +128,7 @@ function Inbox() {
             <span style={{ fontSize: 13, opacity: 0.9 }}>
               {pendingCount
                 ? `${pendingCount} scribble${pendingCount === 1 ? '' : 's'} across ${open.length} pad${open.length === 1 ? '' : 's'}${oldest > 0 ? ` · oldest ${oldest} day${oldest === 1 ? '' : 's'}` : ''}`
-                : 'Every scribble has been logged or archived'}
+                : 'Every scribble is logged, settled or archived'}
             </span>
           </div>
 
@@ -140,14 +143,16 @@ function Inbox() {
 
           {settled.length > 0 && (
             <>
-              <div style={{ padding: '18px 2px 8px', fontSize: 13.5, fontWeight: 700, color: 'var(--t3)' }}>All logged</div>
+              <div style={{ padding: '18px 2px 8px', fontSize: 13.5, fontWeight: 700, color: 'var(--t3)' }}>Done</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {settled.map(p => (
                   <button key={p.tag} type="button" onClick={() => go(p.tag)}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 18, border: '1px dashed var(--line2)', background: 'transparent', cursor: 'pointer', textAlign: 'left', color: 'var(--t1)' }}>
                     <Sym name="check_circle" size={20} style={{ color: 'var(--good-ink)' }} />
                     <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>#{p.tag}</span>
-                    <span style={{ fontSize: 12.5, color: 'var(--t3)', flex: 'none' }}>{p.all.length} note{p.all.length === 1 ? '' : 's'} · settled</span>
+                    <span style={{ fontSize: 12.5, color: padMeta?.[p.tag]?.settledAt ? 'var(--good-ink)' : 'var(--t3)', fontWeight: padMeta?.[p.tag]?.settledAt ? 600 : 400, flex: 'none' }}>
+                      {p.all.length} note{p.all.length === 1 ? '' : 's'} · {padMeta?.[p.tag]?.settledAt ? 'settled' : 'all logged'}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -209,21 +214,68 @@ function FirstRun({ onStart, tag }: { onStart: () => void; tag?: string }) {
 
 // ── Pad: one tag's scribbles ─────────────────────────────────────────────────
 
-type Filter = 'all' | 'pending' | 'logged' | 'archived'
+type Filter = 'all' | 'pending' | 'done' | 'archived'
 
 function PadView({ tag, onLog }: { tag: string; onLog: (s: Scribble) => void }) {
+  const { user } = useAuth()
   const scribbles = useAppStore(s => s.scribbles)
   const transactions = useAppStore(s => s.transactions)
   const borrowings = useAppStore(s => s.borrowings)
+  const settings = useAppStore(s => s.settings)
+  const setSettings = useAppStore(s => s.setSettings)
   const openScribble = useAddEntry(s => s.openScribble)
+  const refresh = useRefreshData()
   const all = useMemo(() => scribbles.filter(s => s.tag === tag), [scribbles, tag])
   const pending = all.filter(s => s.status === 'pending')
   const logged = all.filter(s => s.status === 'logged')
+  const settledNotes = all.filter(s => s.status === 'settled')
+  const done = all.filter(s => s.status === 'logged' || s.status === 'settled')
   const archived = all.filter(s => s.status === 'archived')
   const [filter, setFilter] = useState<Filter | null>(null)
-  const active: Filter = filter ?? (pending.length ? 'all' : logged.length ? 'logged' : 'all')
+  const active: Filter = filter ?? (pending.length ? 'all' : done.length ? 'done' : 'all')
   const [detail, setDetail] = useState<Scribble | null>(null)
   const [openTx, setOpenTx] = useState<Transaction | null>(null)
+  const [settling, setSettling] = useState(false)
+  const [reopening, setReopening] = useState(false)
+
+  // How many share the pad: saved per pad, you plus everyone named on it until changed
+  const meta: ScribblePadMeta | undefined = settings?.scribblePads?.[tag]
+  const defPeople = useMemo(() => defaultPeople(all), [all])
+  const [draftPeople, setDraftPeople] = useState<number | null>(null)
+  const people = draftPeople ?? meta?.people ?? defPeople
+  useEffect(() => {
+    if (draftPeople == null || !user || draftPeople === (meta?.people ?? defPeople)) return
+    const t = setTimeout(async () => {
+      const cur = useAppStore.getState().settings
+      const pads = { ...(cur?.scribblePads ?? {}), [tag]: { ...(cur?.scribblePads?.[tag] ?? {}), people: draftPeople } }
+      try {
+        await setUserSettings(user.uid, { scribblePads: pads })
+        const now = useAppStore.getState().settings
+        if (now) setSettings({ ...now, scribblePads: pads })
+      } catch { toast.error("Couldn't save the people count") }
+    }, 600)
+    return () => clearTimeout(t)
+  }, [draftPeople]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function reopenPad() {
+    if (!user || reopening) return
+    setReopening(true)
+    try {
+      const pads = { ...(settings?.scribblePads ?? {}) }
+      const keep = pads[tag]?.people
+      if (keep) pads[tag] = { people: keep }
+      else delete pads[tag]
+      await setScribblePadSettled(user.uid, false, settledNotes.map(s => s.id), pads)
+      if (settings) setSettings({ ...settings, scribblePads: pads })
+      void refresh()
+      toast.success(settledNotes.length ? `Reopened · ${settledNotes.length} note${settledNotes.length === 1 ? '' : 's'} back to pending` : 'Reopened')
+    } catch (e) {
+      console.error('[scribble] reopen pad', e)
+      toast.error("Couldn't reopen the pad. Try again.")
+    } finally {
+      setReopening(false)
+    }
+  }
 
   // Records a logged scribble made that no longer exist
   const txIds = useMemo(() => new Set(transactions.map(t => t.id)), [transactions])
@@ -244,7 +296,7 @@ function PadView({ tag, onLog }: { tag: string; onLog: (s: Scribble) => void }) 
 
   const first = all.reduce((m, s) => (s.date < m ? s.date : m), all[0].date)
   const pendingTotal = pending.reduce((a, s) => a + s.amount, 0)
-  const shown = active === 'all' ? all : active === 'pending' ? pending : active === 'logged' ? logged : archived
+  const shown = active === 'all' ? all : active === 'pending' ? pending : active === 'done' ? done : archived
 
   // Group by day, newest first (the store keeps scribbles newest first)
   const days: { date: string; rows: Scribble[] }[] = []
@@ -257,13 +309,16 @@ function PadView({ tag, onLog }: { tag: string; onLog: (s: Scribble) => void }) 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <Heading back title={`#${tag}`}
-        sub={pending.length ? `Scribble pad · ${all.length} note${all.length === 1 ? '' : 's'} since ${format(parseISO(first), 'MMM d')}` : `All ${all.length} scribble${all.length === 1 ? '' : 's'} handled`}
+        sub={pending.length ? `Scribble pad · ${all.length} note${all.length === 1 ? '' : 's'} since ${format(parseISO(first), 'MMM d')}`
+          : meta?.settledAt ? `Settled ${format(new Date(meta.settledAt), 'd MMM')} · ${all.length} note${all.length === 1 ? '' : 's'}`
+          : `All ${all.length} scribble${all.length === 1 ? '' : 's'} handled`}
         subTone={pending.length ? undefined : 'good'} />
 
-      {pending.length > 0 && <PaidByCard pending={pending} total={pendingTotal} />}
+      <PadCard all={all} meta={meta} people={people} onPeople={setDraftPeople}
+        onSettle={() => setSettling(true)} onReopen={reopenPad} reopening={reopening} onOpenTx={setOpenTx} />
 
       <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', padding: 3, background: 'var(--sunk2)', borderRadius: 12 }}>
-        {([['all', 'All', all.length], ['pending', 'Pending', pending.length], ['logged', 'Logged', logged.length], ['archived', 'Archived', archived.length]] as const).map(([k, label, n]) => (
+        {([['all', 'All', all.length], ['pending', 'Pending', pending.length], ['done', 'Done', done.length], ['archived', 'Archived', archived.length]] as const).map(([k, label, n]) => (
           <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={active === k} style={seg(active === k, { height: 34, padding: '0 4px', fontSize: 12.5 })}>
             {label} {n}
           </button>
@@ -272,7 +327,7 @@ function PadView({ tag, onLog }: { tag: string; onLog: (s: Scribble) => void }) 
 
       {shown.length === 0 && (
         <div style={{ padding: '28px 8px', textAlign: 'center', fontSize: 13.5, color: 'var(--t3)' }}>
-          {active === 'pending' ? 'Nothing left to log on this pad.' : active === 'logged' ? 'Nothing logged yet.' : 'Nothing archived.'}
+          {active === 'pending' ? 'Nothing left to log on this pad.' : active === 'done' ? 'Nothing logged or settled yet.' : 'Nothing archived.'}
         </div>
       )}
 
@@ -291,11 +346,12 @@ function PadView({ tag, onLog }: { tag: string; onLog: (s: Scribble) => void }) 
         </div>
       ))}
 
-      {(logged.length > 0 || archived.length > 0) && (
+      {(done.length > 0 || archived.length > 0) && (
         <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8, padding: 14, borderRadius: 18, background: 'var(--sunk)' }}>
           <span style={eyebrow}>Pad summary</span>
           <SumRow label="Scribbled" value={all.reduce((a, s) => a + s.amount, 0)} />
-          <SumRow label="Landed as your spend" value={logged.filter(s => !gone(s)).reduce((a, s) => a + (s.myShare ?? 0), 0)} />
+          {logged.length > 0 && <SumRow label="Landed as your spend" value={logged.filter(s => !gone(s)).reduce((a, s) => a + (s.myShare ?? 0), 0)} />}
+          {settledNotes.length > 0 && <SumRow label="Closed by settling, never logged" value={settledNotes.reduce((a, s) => a + s.amount, 0)} muted />}
           {pending.length > 0 && <SumRow label="Still to log" value={pendingTotal} muted />}
           {archived.length > 0 && <SumRow label="Archived, never logged" value={archived.reduce((a, s) => a + s.amount, 0)} muted />}
         </div>
@@ -306,6 +362,7 @@ function PadView({ tag, onLog }: { tag: string; onLog: (s: Scribble) => void }) 
           onOpenTx={t => { setDetail(null); setOpenTx(t) }} />
       )}
       {openTx && <TransactionDetailModal tx={openTx} onClose={() => setOpenTx(null)} />}
+      {settling && <SettleSheet tag={tag} scribbles={all} people={people} onClose={() => setSettling(false)} />}
     </div>
   )
 }
@@ -326,47 +383,16 @@ function SumRow({ label, value, muted }: { label: string; value: number; muted?:
   )
 }
 
-/** Not logged yet, and who fronted it: decides what's worth splitting */
-function PaidByCard({ pending, total }: { pending: Scribble[]; total: number }) {
-  const by = new Map<string, { name: string; me: boolean; amt: number }>()
-  for (const s of pending) {
-    const key = s.paidByMe ? '\u0000me' : (s.payer ?? '').trim().toLowerCase()
-    const c = by.get(key)
-    by.set(key, { name: s.paidByMe ? 'Me' : c?.name ?? (s.payer ?? '').trim(), me: s.paidByMe, amt: (c?.amt ?? 0) + s.amount })
-  }
-  const parts = Array.from(by.values()).sort((a, b) => Number(b.me) - Number(a.me) || b.amt - a.amt)
-  const color = (p: { name: string; me: boolean }) => (p.me ? 'var(--brand)' : `oklch(0.6 0.13 ${hueOf(p.name)})`)
-  return (
-    <div style={{ ...card, marginTop: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={eyebrow}>Not logged yet</span>
-          <span style={{ fontFamily: MONO, fontSize: 26, fontWeight: 600 }}>{money(total)}</span>
-        </div>
-        <span style={pill('warn')}>{pending.length} pending</span>
-      </div>
-      <div style={{ display: 'flex', height: 6, borderRadius: 9, overflow: 'hidden', gap: 2 }}>
-        {parts.map(p => <span key={p.name} style={{ flex: p.amt, background: color(p) }} />)}
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '4px 12px', fontSize: 12, color: 'var(--t2)' }}>
-        {parts.map(p => (
-          <span key={p.name}><b style={{ color: 'var(--t1)' }}>{p.me ? 'Me' : firstName(p.name)}</b> <span style={{ fontFamily: MONO }}>{money(p.amt)}</span></span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 function ScribbleRow({ s, gone, onClick }: { s: Scribble; gone: boolean; onClick: () => void }) {
   const time = s.createdAt && s.createdAt.slice(0, 10) === s.date ? format(new Date(s.createdAt), 'h:mm a') : ''
   const who = s.paidByMe ? 'You paid' : `${firstName(s.payer ?? '')} paid`
-  const isLogged = s.status === 'logged', isArch = s.status === 'archived'
+  const isLogged = s.status === 'logged', isArch = s.status === 'archived', isSettled = s.status === 'settled'
   return (
     <button type="button" onClick={onClick}
-      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', border: 0, borderRadius: 14, background: 'transparent', cursor: 'pointer', textAlign: 'left', color: 'var(--t1)', width: '100%', opacity: isLogged && !gone ? 0.6 : isArch ? 0.5 : 1 }}>
-      {isLogged || isArch ? (
+      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', border: 0, borderRadius: 14, background: 'transparent', cursor: 'pointer', textAlign: 'left', color: 'var(--t1)', width: '100%', opacity: (isLogged && !gone) || isSettled ? 0.6 : isArch ? 0.5 : 1 }}>
+      {isLogged || isArch || isSettled ? (
         <span style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--sunk)', color: 'var(--t2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-          <Sym name={isArch ? 'archive' : gone ? 'link_off' : 'check'} size={20} />
+          <Sym name={isArch ? 'archive' : isSettled ? 'handshake' : gone ? 'link_off' : 'check'} size={20} />
         </span>
       ) : (
         <Avatar name={s.payer ?? ''} me={s.paidByMe} />
@@ -375,6 +401,7 @@ function ScribbleRow({ s, gone, onClick }: { s: Scribble; gone: boolean; onClick
         <span style={{ fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: isArch ? 'line-through' : 'none' }}>{s.note || 'Scribble'}</span>
         <span style={{ fontSize: 12.5, color: gone ? 'var(--warn-ink)' : 'var(--t3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {isArch ? `Archived · ${who.toLowerCase()}`
+            : isSettled ? `Settled with the pad · ${who.toLowerCase()}`
             : isLogged ? (gone ? 'Record deleted · tap to reopen' : `Logged · ${s.loggedSummary ?? s.loggedAs}`)
             : `${who}${time ? ` · ${time}` : ''}`}
         </span>
@@ -416,7 +443,12 @@ function DetailSheet({ s, gone, onClose, onOpenTx }: { s: Scribble; gone: boolea
         <span style={{ fontFamily: MONO, fontSize: 20, fontWeight: 600, flex: 'none' }}>{money(s.amount)}</span>
       </div>
 
-      {s.status === 'archived' ? (
+      {s.status === 'settled' ? (
+        <span style={{ fontSize: 13.5, color: 'var(--t2)', lineHeight: 1.45 }}>
+          Closed when #{s.tag} was settled{s.settledAt ? ` on ${format(new Date(s.settledAt), 'd MMM')}` : ''}. It counts in the pad&apos;s sums but never became a transaction of its own.
+          Reopen the pad to change it.
+        </span>
+      ) : s.status === 'archived' ? (
         <>
           <span style={{ fontSize: 13.5, color: 'var(--t2)', lineHeight: 1.45 }}>Archived, never logged. Restore it to log it, or delete it for good.</span>
           <div style={{ display: 'flex', gap: 8 }}>

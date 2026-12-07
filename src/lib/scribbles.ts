@@ -181,6 +181,7 @@ export interface Pad {
   pending: Scribble[]
   logged: Scribble[]
   archived: Scribble[]
+  settled: Scribble[]           // closed unlogged when the pad was settled
   pendingTotal: number
   oldestPending: string | null  // date of the oldest pending scribble
   lastActivity: string          // newest createdAt / loggedAt
@@ -195,6 +196,7 @@ export function groupPads(scribbles: Scribble[]): Pad[] {
       tag, all, pending,
       logged: all.filter(s => s.status === 'logged'),
       archived: all.filter(s => s.status === 'archived'),
+      settled: all.filter(s => s.status === 'settled'),
       pendingTotal: r2(pending.reduce((a, s) => a + s.amount, 0)),
       oldestPending: pending.length ? pending.reduce((m, s) => (s.date < m ? s.date : m), pending[0].date) : null,
       lastActivity: all.reduce((m, s) => { const t = s.loggedAt && s.loggedAt > s.createdAt ? s.loggedAt : s.createdAt; return t > m ? t : m }, ''),
@@ -232,6 +234,151 @@ export function lastSplitGroup(scribbles: Scribble[]): string[] | null {
     .filter(s => s.loggedAs === 'split' && s.splitWith?.length)
     .sort((a, b) => (b.loggedAt ?? '').localeCompare(a.loggedAt ?? ''))[0]
   return last?.splitWith ?? null
+}
+
+// ── Settling a pad ────────────────────────────────────────────────────────────
+// Your share of a pad is its total split evenly between the people on it. Settling checks that
+// what you paid on the pad, plus the payments you pick, minus money that came back, covers it.
+
+/** Within this many rupees counts as settled: an even share rounds to paise, payments to rupees */
+export const SETTLE_TOLERANCE = 1
+
+/** In the pad's total: every note except archived ones and cash someone handed you (not a spend) */
+export const inPadTotal = (s: Scribble) => s.status !== 'archived' && s.loggedAs !== 'borrowed'
+
+/** How many share a pad until you say otherwise: you plus everyone named on it */
+export function defaultPeople(scribbles: Scribble[]): number {
+  return 1 + padPeople(scribbles).filter(n => n.toLowerCase() !== 'me').length
+}
+
+/** Which way a transaction moves your money: +1 you paid, −1 it came back to you, 0 neither */
+export function settleFlow(t: Transaction): 1 | -1 | 0 {
+  if (t.type === 'expense') return 1
+  if (t.type === 'income' || t.type === 'refund') return -1
+  if (t.type === 'transfer') {
+    if (t.transferKind === 'loan_repayment_paid' || t.transferKind === 'loan_given') return 1
+    if (t.transferKind === 'loan_repayment_received') return -1
+  }
+  return 0
+}
+
+export interface PadSettlement {
+  total: number      // what the pad's notes add up to
+  people: number
+  share: number      // total ÷ people
+  paidOnPad: number  // notes you paid for
+  cashIn: number     // cash someone handed you (Borrowed cash notes)
+  paidOut: number    // picked payments out: what you paid others
+  received: number   // picked money back in
+  left: number       // + still to pay, − paid more than your share
+  settled: boolean   // left is within SETTLE_TOLERANCE
+}
+
+export interface BalanceRow {
+  key: string        // ME_KEY for you, else the lower-cased name
+  name: string
+  me: boolean
+  unnamed: boolean   // counted in the people but not named on the pad ("Other 1")
+  paid: number
+  share: number
+  net: number        // + gets back, − owes
+}
+export interface Payment { from: BalanceRow; to: BalanceRow; amount: number }
+export interface PadBalances {
+  total: number
+  people: number     // never fewer than the people who paid
+  minPeople: number
+  share: number      // total ÷ people, as shown in the headline
+  rows: BalanceRow[] // you first, then whoever paid most
+  payments: Payment[] // the fewest payments that square everyone up
+}
+
+/**
+ * Who paid what on the pad, everyone's equal share and who pays whom. Worked in paise so it adds up
+ * exactly: others get the rounded-down share and you take the odd paise (the transaction form's rule).
+ * People beyond those named on the pad paid nothing and show as "Other 1", "Other 2"…
+ */
+export function padBalances(scribbles: Scribble[], people: number): PadBalances {
+  const counted = scribbles.filter(inPadTotal)
+  const paid = new Map<string, { name: string; p: number }>([[ME_KEY, { name: 'Me', p: 0 }]])
+  for (const s of counted) {
+    const name = s.paidByMe ? 'Me' : (s.payer ?? '').trim()
+    const key = s.paidByMe ? ME_KEY : name.toLowerCase()
+    if (!key) continue
+    const c = paid.get(key)
+    paid.set(key, { name: c?.name ?? name, p: (c?.p ?? 0) + Math.round(s.amount * 100) })
+  }
+  const payers = Array.from(paid.entries())
+    .sort(([ka, a], [kb, b]) => Number(kb === ME_KEY) - Number(ka === ME_KEY) || b.p - a.p)
+  const named = padPeople(scribbles).filter(n => n.toLowerCase() !== 'me' && !paid.has(n.toLowerCase()))
+  const minPeople = payers.length
+  const n = Math.max(minPeople, Math.round(people) || 1)
+  const extra = named.slice(0, n - payers.length)
+  const entities = [
+    ...payers.map(([key, v]) => ({ key, name: v.name, p: v.p, unnamed: false })),
+    ...extra.map(name => ({ key: name.toLowerCase(), name, p: 0, unnamed: false })),
+    ...Array.from({ length: n - payers.length - extra.length }, (_, i) => ({ key: `__other${i + 1}`, name: `Other ${i + 1}`, p: 0, unnamed: true })),
+  ]
+  const totalP = entities.reduce((a, e) => a + e.p, 0)
+  const base = Math.floor(totalP / n)
+  const odd = totalP - base * n
+  const netP = entities.map(e => e.p - (base + (e.key === ME_KEY ? odd : 0)))
+  const rows: BalanceRow[] = entities.map((e, i) => ({
+    key: e.key, name: e.name, me: e.key === ME_KEY, unnamed: e.unnamed,
+    paid: e.p / 100, share: (base + (e.key === ME_KEY ? odd : 0)) / 100, net: netP[i] / 100,
+  }))
+
+  // Biggest debt pays the biggest credit until everyone is square
+  const owe = rows.map((r, i) => ({ r, left: -netP[i] })).filter(x => x.left > 0).sort((a, b) => b.left - a.left)
+  const get = rows.map((r, i) => ({ r, left: netP[i] })).filter(x => x.left > 0).sort((a, b) => b.left - a.left)
+  const payments: Payment[] = []
+  let i = 0, j = 0
+  while (i < owe.length && j < get.length) {
+    const amt = Math.min(owe[i].left, get[j].left)
+    if (amt > 0) payments.push({ from: owe[i].r, to: get[j].r, amount: amt / 100 })
+    owe[i].left -= amt; get[j].left -= amt
+    if (owe[i].left === 0) i++
+    if (get[j].left === 0) j++
+  }
+  return { total: totalP / 100, people: n, minPeople, share: r2(totalP / 100 / n), rows, payments }
+}
+
+export function settlePad(scribbles: Scribble[], people: number, picked: Transaction[]): PadSettlement {
+  const b = padBalances(scribbles, people)
+  const mine = b.rows.find(r => r.me)!
+  const n = b.people
+  const total = b.total
+  const share = mine.share
+  const paidOnPad = mine.paid
+  const cashIn = r2(scribbles.filter(s => s.status !== 'archived' && s.loggedAs === 'borrowed').reduce((a, s) => a + s.amount, 0))
+  const paidOut = r2(picked.filter(t => settleFlow(t) === 1).reduce((a, t) => a + t.amount, 0))
+  const received = r2(picked.filter(t => settleFlow(t) === -1).reduce((a, t) => a + t.amount, 0))
+  const left = r2(share - paidOnPad - paidOut + received + cashIn)
+  return { total, people: n, share, paidOnPad, cashIn, paidOut, received, left, settled: Math.abs(left) < SETTLE_TOLERANCE }
+}
+
+/**
+ * Transactions that could have settled a pad. `linked`: tagged with the pad, or repaying a
+ * borrowing the pad's notes created. `others`: anything else that moves money, from the pad's first
+ * day on. Records the notes themselves created are left out: those are already counted as notes.
+ */
+export function settleCandidates(tag: string, scribbles: Scribble[], transactions: Transaction[]): { linked: Transaction[]; others: Transaction[] } {
+  const own = new Set(scribbles.flatMap(s => s.transactionIds ?? []))
+  const padBorrowings = new Set(scribbles.flatMap(s => s.borrowingIds ?? []))
+  const key = tag.toLowerCase()
+  const first = scribbles.reduce((m, s) => (s.date < m ? s.date : m), scribbles[0]?.date ?? '')
+  const linked: Transaction[] = []
+  const others: Transaction[] = []
+  for (const t of transactions) {
+    if (own.has(t.id) || settleFlow(t) === 0) continue
+    const tagged = (t.tags ?? []).some(x => x.toLowerCase() === key)
+    const repays = (!!t.borrowingId && padBorrowings.has(t.borrowingId))
+      || (!!t.settledBorrowingId && padBorrowings.has(t.settledBorrowingId))
+      || Object.keys(t.settledAllocation ?? {}).some(id => padBorrowings.has(id))
+    if (tagged || repays) linked.push(t)
+    else if (t.date >= first) others.push(t)
+  }
+  return { linked, others }
 }
 
 /** Whole days since a YYYY-MM-DD date */
