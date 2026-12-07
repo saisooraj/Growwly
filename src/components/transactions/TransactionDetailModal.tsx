@@ -14,6 +14,7 @@ import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { applyLink, removeLink, findLinkedAsset, type LinkInput, type LinkMode } from '@/lib/holdingLinks'
 import { fuelFillFor, isFuelExpense } from '@/lib/fuel'
 import { useAppStore } from '@/store/appStore'
+import { applyEfMove, efMoveOf, reverseMove, touchesEf } from '@/lib/efBalance'
 import type { Transaction } from '@/types'
 import AddTransactionModal from './AddTransactionModal'
 import AddBorrowingModal from '@/components/borrowings/AddBorrowingModal'
@@ -85,6 +86,8 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
 
   async function doDelete() {
     if (!tx) return
+    // Deleting an Emergency Fund transaction moves the fund's balance back
+    const efTx = !isSyntheticBorrowing && touchesEf(tx)
     setDeleting(true)
     // What was taken out of a holding, so Undo can put it back
     let unlinked: { assetId: string; restore: LinkInput; mode: LinkMode } | null = null
@@ -119,6 +122,11 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
           }
         }
         await deleteTransaction(tx.id)
+        // Take its top-up off (or put its withdrawal back into) the Emergency Fund balance
+        if (efTx) {
+          const { emergencyFund, settings: s } = useAppStore.getState()
+          await applyEfMove(tx.userId, emergencyFund, s?.emergencyFundTarget ?? 0, reverseMove(efMoveOf(tx)))
+        }
         const { transactions, setTransactions, projects, setProjects } = useAppStore.getState()
         const deletedIds = new Set([tx.id, ...linkedRefunds.map(r => r.id)])
         const freshTxs = transactions.filter(t => !deletedIds.has(t.id))
@@ -248,6 +256,10 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
         const { id, userId, createdAt, ...payload } = snapshot
         const newId = await addTx(userId, payload as never)
         setTxs([{ ...snapshot, id: newId }, ...currentTxs])
+        if (efTx) {
+          const { emergencyFund, settings: s } = useAppStore.getState()
+          await applyEfMove(userId, emergencyFund, s?.emergencyFundTarget ?? 0, efMoveOf(snapshot))
+        }
         if (relink) {
           const asset = (await getUserAssets(userId)).find(a => a.id === relink.assetId)
           // A gold sale's grams were never put back, so restoring it must not sell them again

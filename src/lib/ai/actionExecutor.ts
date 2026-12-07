@@ -9,6 +9,9 @@ import {
   updateAsset,
 } from '@/lib/firestore'
 import { applyLink, removeLink, findLinkedAsset } from '@/lib/holdingLinks'
+import { applyEfMove, efDiff, touchesEf } from '@/lib/efBalance'
+import { useAppStore } from '@/store/appStore'
+import type { Transaction } from '@/types'
 import type {
   PendingAction,
   AddTransactionPayload,
@@ -49,7 +52,14 @@ export async function executeAction(
     case 'update_transaction': {
       const p = action.payload as UpdateTransactionPayload
       const { id, description: _desc, ...fields } = p
+      // An Emergency Fund transaction's amount lives in the fund's balance too
+      const before = useAppStore.getState().transactions.find(t => t.id === id)
+      const after = before ? { ...before, ...fields } as Transaction : null
       await updateTransaction(id, fields)
+      if (touchesEf(before) || touchesEf(after)) {
+        const { emergencyFund, settings } = useAppStore.getState()
+        await applyEfMove(userId, emergencyFund, settings?.emergencyFundTarget ?? 0, efDiff(before, after))
+      }
       // A linked transaction's amount lives inside its holding too (gold is tracked in grams, so skip it)
       const newAmount = (fields as { amount?: number }).amount
       if (typeof newAmount === 'number' && newAmount > 0) {
@@ -65,10 +75,16 @@ export async function executeAction(
 
     case 'delete_transaction': {
       const p = action.payload as DeleteTransactionPayload
+      // Deleting an Emergency Fund transaction moves the fund's balance back
+      const doomed = useAppStore.getState().transactions.find(t => t.id === p.id)
       const asset = findLinkedAsset(await getUserAssets(userId), p.id)
       const removed = asset ? removeLink(asset, p.id) : null
       if (asset && removed) await updateAsset(asset.id, removed.patch)
       await deleteTransaction(p.id)
+      if (touchesEf(doomed)) {
+        const { emergencyFund, settings } = useAppStore.getState()
+        await applyEfMove(userId, emergencyFund, settings?.emergencyFundTarget ?? 0, efDiff(doomed, null))
+      }
       return { success: true, message: `Deleted: ${p.description}` }
     }
 

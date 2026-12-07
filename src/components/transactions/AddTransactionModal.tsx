@@ -11,6 +11,7 @@ import { TRANSFER_KINDS, SAVINGS_VEHICLES, EMERGENCY_FUND_VEHICLE, isSavingsTran
 import { getCategoryDisplayName, ICON_PALETTE, buildCustomCategory } from '@/lib/categoryIcons'
 import { applyLink, removeLink, findLinkedAsset, linkedContribution, linkSummary, defaultHoldingFor, vehicleKinds, isLinkable, type LinkMode, type LinkInput } from '@/lib/holdingLinks'
 import { useAppStore } from '@/store/appStore'
+import { applyEfMove, efDiff } from '@/lib/efBalance'
 import { getCycleMonthForDate } from '@/lib/cycle'
 import { isSavingsPlan } from '@/lib/budgetPlan'
 import AmountInput, { groupINR } from '@/components/ui/AmountInput'
@@ -956,8 +957,12 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
           })
           toast.success(`Updated · ${R(Number(amount))}`)
         } else {
+          // Editing an Emergency Fund transaction (amount, top-up ↔ withdrawal, or vehicle)
+          // moves the fund's balance by the difference
+          const efMove = efDiff(editTx, { ...editTx, ...payload } as Transaction)
           await updateTransaction(editTx.id, payload)
           await syncHoldingLink(editTx.id, effectiveAmount)
+          await applyEfMove(user.uid, emergencyFund, settings?.emergencyFundTarget ?? 0, efMove)
 
           // Reconcile settlement changes on edit: net the old allocation out and the
           // new one in, per borrowing record, in a single pass.
