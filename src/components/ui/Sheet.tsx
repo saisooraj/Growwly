@@ -36,7 +36,7 @@ function useVisualViewport(active: boolean) {
  *  content relies on that page's colours. `followKeyboard` (for sheets with text fields) keeps a
  *  phone sheet inside the visible area above the keyboard, and puts the page back where it was on
  *  close, since iOS scrolls the page to make room for the keyboard and doesn't scroll it back. */
-export default function Sheet({ onClose, children, label, className, maxWidth = 540, zIndex = 200, followKeyboard = false }: {
+export default function Sheet({ onClose, children, label, className, maxWidth = 540, zIndex = 200, followKeyboard = false, background = 'var(--surface)' }: {
   onClose: () => void
   children: ReactNode
   label: string
@@ -44,6 +44,8 @@ export default function Sheet({ onClose, children, label, className, maxWidth = 
   maxWidth?: number
   zIndex?: number
   followKeyboard?: boolean
+  /** Sheet colour; Planning's edit sheet uses the page colour so its white card stands out */
+  background?: string
 }) {
   const desktop = useWide()
   const vv = useVisualViewport(followKeyboard && !desktop)
@@ -86,7 +88,7 @@ export default function Sheet({ onClose, children, label, className, maxWidth = 
         className={desktop ? 'nw-sheet-pop' : 'nw-sheet-up'}
         style={{
           width: '100%', maxWidth: desktop ? maxWidth : '100%', maxHeight: desktop ? '100%' : '90%', overflowY: 'auto', overscrollBehavior: 'contain',
-          background: 'var(--surface)', color: 'var(--text)', borderRadius: desktop ? 24 : '28px 28px 0 0', boxShadow: 'var(--elev-lg)',
+          background, color: 'var(--text)', borderRadius: desktop ? 24 : '28px 28px 0 0', boxShadow: 'var(--elev-lg)',
           padding: desktop ? '10px 20px 24px' : '10px 20px max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))',
           boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16,
           transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : 'transform .2s',
