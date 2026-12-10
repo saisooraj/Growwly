@@ -7,7 +7,7 @@ import {
   LayoutDashboard, ArrowLeftRight, TrendingUp,
   Plus, X,
   CalendarDays, CalendarClock, Target,
-  HandCoins, CheckSquare, Activity, LineChart, Settings,
+  HandCoins, Activity, LineChart, Settings,
   Flame, Leaf, Sparkles, NotebookPen,
 } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
@@ -29,7 +29,6 @@ const MORE_SECTIONS = [
   { href: '/goals',      label: 'Goals',      Icon: Target        },
   { href: '/borrowings', label: 'Borrowings', Icon: HandCoins     },
   { href: '/scribbles',  label: 'Scribbles',  Icon: NotebookPen,  settingKey: 'showScribblesTab' as const, defaultOn: true },
-  { href: '/tasks',      label: 'Tasks',      Icon: CheckSquare,  settingKey: 'showTasksTab' as const  },
   { href: '/health',     label: 'Health',     Icon: Activity,     settingKey: 'showHealthTab' as const },
   { href: '/market',     label: 'Market',     Icon: LineChart     },
   { href: '/chat',       label: 'AI Chat',    Icon: Sparkles      },
@@ -67,7 +66,6 @@ function MoreSheet({
 }: { open: boolean; onClose: () => void; pathname: string }) {
   const router = useRouter()
   const settings = useAppStore(s => s.settings)
-  const tasks = useAppStore(s => s.tasks ?? [])
   const pendingScribbles = useAppStore(s => s.scribbles.filter(x => x.status === 'pending').length)
   const healthLogs = useAppStore(s => (s as any).healthLogs ?? [])
   const healthStreak: number = (useAppStore(s => (s as any).healthStreak) ?? 0)
@@ -92,7 +90,6 @@ function MoreSheet({
 
   if (!mounted) return null
 
-  const pendingTasks = tasks.filter((t: any) => t.status !== 'done').length
 
   const visibleSections = MORE_SECTIONS.filter(s => {
     if (!s.settingKey) return true
@@ -101,7 +98,6 @@ function MoreSheet({
   })
 
   function badge(href: string): string | number | null {
-    if (href === '/tasks') return pendingTasks > 0 ? pendingTasks : null
     if (href === '/scribbles') return pendingScribbles > 0 ? pendingScribbles : null
     if (href === '/health') return healthStreak > 0 ? `🔥${healthStreak}` : null
     return null
@@ -215,6 +211,7 @@ function MoreSheet({
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function MobileNav() {
   const pathname = usePathname()
+  const navRouter = useRouter()
   const settings = useAppStore(s => s.settings)
   const openAdd = useAddEntry(s => s.openAdd)
   const openScan = useAddEntry(s => s.openScan)
@@ -273,6 +270,7 @@ export default function MobileNav() {
               onManual={openAdd}
               onScan={openScan}
               onScribble={settings?.showScribblesTab === false ? undefined : () => openScribble()}
+              onPlan={() => navRouter.push('/planning/plans?capture=1')}
               placement="up"
               variant="icons"
               anchor={

@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+
 import { parseISO } from 'date-fns'
 import {
   IconAlarm, IconChevronDown, IconChevronUp, IconCircleCheck, IconCircleDashed, IconDotsVertical, IconHelpCircle,
@@ -7,6 +9,8 @@ import {
 } from '@tabler/icons-react'
 import { MON, daysOverdue, fmtD, monthYear, paymentLabel, type GoalStatus, type GoalView, type ProjectView, type TablerIcon } from './goalsModel'
 import { DotsButton, GoalGlyph, MONO, MenuPopover, Tile, useGoals, type MenuItem } from './goalsUi'
+import { useAppStore } from '@/store/appStore'
+import { isOpen } from '@/lib/ahead'
 
 // ── Words and colours for a goal, shared by the card and the detail sheet ───────
 
@@ -173,6 +177,10 @@ export function ProjectCard({ p, delay, expanded, shown, menuOpen, menuItems, on
     { l: 'Progress', v: `${Math.round(raw)}%`, c: over ? 'var(--bad-ink)' : raw > 80 ? 'var(--warn-ink)' : 'var(--ink)' },
   ]
   const Chev = expanded ? IconChevronUp : IconChevronDown
+  // Plans linked to this project (Planning → Plans): what's still to decide or buy for it
+  const tasks = useAppStore(st => st.tasks)
+  const planGroup = (tasks ?? []).find(t => t.projectId === id && t.kind === 'group' && isOpen(t))
+  const toDecide = planGroup ? (tasks ?? []).filter(t => t.parentId === planGroup.id && isOpen(t)).length : 0
 
   return (
     <article
@@ -216,6 +224,14 @@ export function ProjectCard({ p, delay, expanded, shown, menuOpen, menuItems, on
           </div>
         ))}
       </div>
+
+      {planGroup && (
+        <Link href={`/planning/plans?plan=${planGroup.id}`} onClick={e => e.stopPropagation()}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 14, background: 'var(--surface2)', textDecoration: 'none', color: 'var(--ink)', fontSize: 13 }}>
+          <span style={{ flex: 1 }}>{toDecide ? `${toDecide} thing${toDecide === 1 ? '' : 's'} to decide in Plans` : 'Nothing left to decide in Plans'}</span>
+          <span style={{ color: 'var(--brand-ink)', fontWeight: 600 }}>Open →</span>
+        </Link>
+      )}
 
       <button onClick={onToggle} aria-expanded={expanded} style={{ height: 44, margin: '0 -8px -6px', padding: '0 8px', border: 0, borderRadius: 12, background: 'transparent', color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 8, font: "600 13.5px 'Plus Jakarta Sans',sans-serif", cursor: 'pointer' }}>
         <IconReceipt size={18} stroke={2} style={{ color: 'var(--ink3)' }} />

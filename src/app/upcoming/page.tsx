@@ -20,6 +20,7 @@ import {
   recordSaving, restoreSubscription, saveItem, saveSubscription, settleRemainder, undoCancelledTrial, unlinkCharge, type NewPayment, type SubDraft,
 } from '@/components/upcoming/upActions'
 import SubscriptionsView from '@/components/upcoming/SubscriptionsView'
+import FromPlans from '@/components/ahead/FromPlans'
 import LogSavingSheet, { type LoggedSaving } from '@/components/upcoming/LogSavingSheet'
 import { SAVINGS_VEHICLES } from '@/lib/utils'
 import { LinkTransactionsSheet, SubscriptionFormSheet, SubscriptionSheet, blankSubDraft } from '@/components/upcoming/SubscriptionSheets'
@@ -727,6 +728,8 @@ export default function UpcomingPage() {
 
                 {view === 'pending' && (
                   <>
+                    {/* Booked payments and expected money from Planning → Plans, so everything due is here */}
+                    {!ql && !cats.length && segment !== 'savings' && <FromPlans show={segment === 'bills' ? 'out' : segment === 'income' ? 'in' : 'all'} />}
                     {groups.map(g => (
                       <div key={g.key} data-grp={g.key} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 4px', flexWrap: 'wrap', rowGap: 4 }}>

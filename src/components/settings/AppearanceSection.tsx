@@ -118,18 +118,17 @@ function ThemeAccentCard() {
 const TABS = [
   { field: 'showScribblesTab' as const, name: 'Scribbles', sub: 'Jot a spend now, log it as a transaction later. Also in the + menu', icon: 'edit_note', on: true },
   { field: 'showHealthTab' as const, name: 'Health', sub: 'Log workouts, sleep, water intake and daily wellness metrics', icon: 'favorite', on: false },
-  { field: 'showTasksTab' as const,  name: 'Tasks',  sub: 'A simple to-do list', icon: 'check_circle', on: false },
 ]
 
 function TabsCard() {
   const { user } = useAuth()
   const settings = useAppStore(s => s.settings)
   const refresh = useRefreshData()
-  const [vals, setVals] = useState({ showScribblesTab: true, showHealthTab: false, showTasksTab: false })
+  const [vals, setVals] = useState({ showScribblesTab: true, showHealthTab: false })
   const [busy, setBusy] = useState(false)
   const [saved, flash] = useSavedFlash()
   useEffect(() => {
-    if (settings) setVals({ showScribblesTab: settings.showScribblesTab ?? true, showHealthTab: settings.showHealthTab ?? false, showTasksTab: settings.showTasksTab ?? false })
+    if (settings) setVals({ showScribblesTab: settings.showScribblesTab ?? true, showHealthTab: settings.showHealthTab ?? false })
   }, [settings])
 
   async function toggle(field: keyof typeof vals) {

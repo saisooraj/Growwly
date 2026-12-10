@@ -202,7 +202,7 @@ export interface UserSettings {
   savingsOpeningBalances?: Record<string, number> // prior balance per vehicle before tracking started
   noSpendDays?: string[]                           // YYYY-MM-DD dates user marked as no-spend (counts for streak)
   showHealthTab?: boolean                         // show Health tab in navigation (default: false)
-  showTasksTab?: boolean                          // show Tasks tab in navigation (default: false)
+  showTasksTab?: boolean                          // no longer used: Tasks became Planning → Plans, always shown
   showScribblesTab?: boolean                      // show Scribbles in navigation and the + menus (default: true)
   scribblePads?: Record<string, ScribblePadMeta>  // per-pad people count and settle-up, keyed by tag
   accentColor?: 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black'  // brand accent (default: green)
@@ -378,18 +378,81 @@ export interface Subtask {
 
 export type TaskPriority = 'immediate' | 'this-week' | 'later' | 'someday'
 
+// ── Ahead ────────────────────────────────────────────────────────────────────
+// Ahead (the old Tasks page) keeps what you might buy, book or do. Its items live in the `tasks`
+// collection: a doc without `kind` is an old task, read as a loose thought in the inbox.
+
+/** thought: a loose note in the inbox · buy: one purchase · save (older plans only; new ones are a Do
+ *  or a Goal): money going into savings (SIP, FD…),
+ *  kept off spending · do: something to get done, cost optional (or money coming in, flow 'in') ·
+ *  get (older plans only, now a Do with flow 'in'): money coming in, kept off spending · trip: dated group of bookings · group: items sharing one budget */
+export type AheadKind = 'thought' | 'buy' | 'save' | 'do' | 'get' | 'trip' | 'group'
+export type AheadStage = 'thinking' | 'deciding' | 'ready' | 'done' | 'dropped'
+
+/** One product being compared on a buy plan. Prices are typed in by hand when checked. */
+export interface AheadOption {
+  id: string
+  name: string
+  price: number
+  prevPrice?: number     // the price before the last check, shown struck through
+  store?: string
+  url?: string
+  checkedAt: string      // YYYY-MM-DD the price was last checked
+  pros?: string[]
+  cons?: string[]
+  note?: string
+}
+
+export interface AheadEvent {
+  at: string             // YYYY-MM-DD
+  text: string
+}
+
 export interface Task {
   id: string
   userId: string
   title: string
-  nextAction?: string
-  dueDate?: string       // YYYY-MM-DD
-  priority: TaskPriority
-  status: 'pending' | 'done'
+  nextAction?: string    // old tasks: shown as the thought's note
+  dueDate?: string       // old tasks: YYYY-MM-DD, read as "bring it back on"
+  priority?: TaskPriority // old tasks only
+  status: 'pending' | 'done' // kept in step with stage: done/dropped → 'done'
   tags: string[]
-  subtasks: Subtask[]
+  subtasks: Subtask[]    // Ahead: the plan's steps (old tasks' checklists carry over)
   createdAt: string
   completedAt?: string
+  // Ahead
+  kind?: AheadKind
+  stage?: AheadStage
+  stageAt?: string       // YYYY-MM-DD the stage last changed ("since 12 Nov")
+  touchedAt?: string     // ISO, last edit: drives "untouched for N days"
+  note?: string
+  url?: string
+  parentId?: string      // the group or trip this item belongs to
+  estimate?: number      // rough cost
+  budget?: number
+  target?: number        // target price: an option at or under it is flagged
+  options?: AheadOption[]
+  leaningId?: string     // the option you're leaning towards
+  bookedAmount?: number  // booked and still to pay (what's left after any part payments)
+  bookedPayOn?: string   // YYYY-MM-DD the booked amount is due
+  bookedRef?: string     // PNR, booking id…
+  linkedTxnIds?: string[] // the payments made for it (part payments too, while it's open); amounts are read live from Activity
+  repeats?: BillingCycle // renews: when it's done, the next one is added to Upcoming
+  flow?: 'in'            // a Do whose money comes in (selling something, a claim): kept off spending, linked to income
+  upcomingId?: string    // the renewal added to Upcoming
+  pocket?: boolean       // a trip's spending money: spends with the trip's tag during its dates count here
+  startDate?: string     // trips
+  endDate?: string
+  people?: number
+  tripTag?: string       // trips: transaction tag (without #) whose spends count as pocket money
+  neededBy?: string      // YYYY-MM-DD it has to be sorted by (old tasks' due date)
+  projectId?: string     // groups: the Project whose payments count as the group's spent
+  category?: string      // Planning category (a savings vehicle for Save plans): the estimate is checked against this month's budget for it
+  revisitOn?: string     // YYYY-MM-DD "bring it back"
+  revisitPayday?: boolean // revisitOn is the next payday
+  snoozedUntil?: string  // YYYY-MM-DD: hidden from the inbox / "Still want it?" until then
+  droppedReason?: string
+  history?: AheadEvent[]
 }
 
 // ── Financial Pulse ──────────────────────────────────────────────────────────

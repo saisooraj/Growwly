@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, ArrowLeftRight, CalendarDays, CalendarClock,
   HandCoins, Settings, Leaf, Flame, LineChart,
-  Target, CheckSquare, TrendingUp, Activity, Sparkles, NotebookPen,
+  Target, TrendingUp, Activity, Sparkles, NotebookPen,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useAppStore } from '@/store/appStore'
@@ -20,7 +20,6 @@ const ALL_NAV = [
   { href: '/goals',        icon: Target,          label: 'Goals',        optional: false },
   { href: '/borrowings',   icon: HandCoins,       label: 'Borrowings',   optional: false },
   { href: '/scribbles',    icon: NotebookPen,     label: 'Scribbles',    optional: true, settingKey: 'showScribblesTab' as const, defaultOn: true },
-  { href: '/tasks',        icon: CheckSquare,     label: 'Tasks',        optional: true, settingKey: 'showTasksTab' as const },
   { href: '/health',       icon: Activity,        label: 'Health',       optional: true, settingKey: 'showHealthTab' as const },
   { href: '/market',       icon: LineChart,       label: 'Market',       optional: false },
   { href: '/chat',         icon: Sparkles,        label: 'AI Assistant', optional: false },
@@ -31,17 +30,14 @@ export default function Sidebar() {
   const pathname = usePathname()
   const { user, logout } = useAuth()
   const settings = useAppStore((s) => s.settings)
-  const tasks = useAppStore(s => (s as any).tasks ?? [])
 
   const isHighExpense = settings?.financialMode === 'high-expense'
   // Optional tabs that start on stay until switched off; the rest show once switched on
   const NAV = ALL_NAV.filter(item => !item.optional || (item.settingKey && ('defaultOn' in item && item.defaultOn ? settings?.[item.settingKey] !== false : settings?.[item.settingKey])))
 
-  const pendingTasks = tasks.filter((t: any) => t.status !== 'done').length
   const pendingScribbles = useAppStore(s => s.scribbles.filter(x => x.status === 'pending').length)
 
   function badge(href: string): number | null {
-    if (href === '/tasks') return pendingTasks > 0 ? pendingTasks : null
     if (href === '/scribbles') return pendingScribbles > 0 ? pendingScribbles : null
     return null
   }

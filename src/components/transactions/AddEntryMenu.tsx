@@ -1,21 +1,23 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Pencil, Camera, ScanLine, Plus, NotebookPen } from 'lucide-react'
+import { Pencil, Camera, ScanLine, Plus, NotebookPen, Lightbulb } from 'lucide-react'
 
 interface Props {
   open: boolean
   onClose: () => void
   onManual: () => void
   onScan: () => void
-  /** Quick note on a scribble pad, logged as a transaction later */
+  /** Quick note on a scribble pad, logged as a transaction later (a spend already made) */
   onScribble?: () => void
+  /** Note something you're planning to buy or do (Planning → Plans) */
+  onPlan?: () => void
   anchor: React.ReactNode
   placement?: 'up' | 'down'
   variant?: 'list' | 'icons'
 }
 
-export function AddEntryMenu({ open, onClose, onManual, onScan, onScribble, anchor, placement = 'down', variant = 'list' }: Props) {
+export function AddEntryMenu({ open, onClose, onManual, onScan, onScribble, onPlan, anchor, placement = 'down', variant = 'list' }: Props) {
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -42,7 +44,8 @@ export function AddEntryMenu({ open, onClose, onManual, onScan, onScribble, anch
     panelStyle.transform = 'translateX(-50%)'
     panelStyle.padding = '16px 18px'
     panelStyle.display = 'flex'
-    panelStyle.gap = 22
+    // Four bubbles (Scan · Add · Scribble · Plan) still fit a 375px phone
+    panelStyle.gap = onScribble && onPlan ? 12 : 22
   } else {
     panelStyle.right = 0
     panelStyle.minWidth = 208
@@ -123,6 +126,19 @@ export function AddEntryMenu({ open, onClose, onManual, onScan, onScribble, anch
               <span style={iconLabelStyle}>Scribble</span>
             </button>
           )}
+          {onPlan && (
+            <button
+              type="button"
+              onClick={() => { onClose(); onPlan() }}
+              style={iconColStyle}
+              onPointerDown={e => (e.currentTarget.querySelector('span')!.style.transform = 'scale(0.92)')}
+              onPointerUp={e => (e.currentTarget.querySelector('span')!.style.transform = 'scale(1)')}
+              onPointerLeave={e => (e.currentTarget.querySelector('span')!.style.transform = 'scale(1)')}
+            >
+              <span style={iconBubbleStyle}><Lightbulb size={20} /></span>
+              <span style={iconLabelStyle}>Plan</span>
+            </button>
+          )}
         </div>
       )}
       {open && variant === 'list' && (
@@ -159,7 +175,22 @@ export function AddEntryMenu({ open, onClose, onManual, onScan, onScribble, anch
                 onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
               >
                 <span style={iconWrapStyle}><NotebookPen size={14} /></span>
-                Scribble a note
+                Scribble a spend
+              </button>
+            </>
+          )}
+          {onPlan && (
+            <>
+              <div style={{ height: 1, background: 'var(--border)' }} />
+              <button
+                type="button"
+                onClick={() => { onClose(); onPlan() }}
+                style={rowStyle}
+                onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-2)')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+              >
+                <span style={iconWrapStyle}><Lightbulb size={14} /></span>
+                Plan something
               </button>
             </>
           )}

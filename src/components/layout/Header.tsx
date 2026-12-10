@@ -25,14 +25,14 @@ const PAGE_META: Record<string, { title: string; sub: string; back?: { href: str
   '/borrowings':   { title: 'Borrowings',    sub: 'Who owes whom' },
   '/scribbles':    { title: 'Scribbles',     sub: 'Rough notes waiting to become transactions' },
   '/upcoming':     { title: 'Upcoming',      sub: 'Bills, autopay & scheduled income' },
-  '/tasks':        { title: 'Tasks',         sub: 'Money to-dos and reminders' },
+  '/planning/plans': { title: 'Plans',       sub: 'Things you’re thinking of buying or doing', back: { href: '/planning', label: 'Planning' } },
   '/health':       { title: 'Health',        sub: 'Daily movement routines' },
   '/market':       { title: 'Market',        sub: 'Stocks, funds, gold & news' },
   '/settings':     { title: 'Settings',      sub: 'Account, mode & appearance' },
 }
 
 // Pages that draw their own header (see the notes in Header below)
-const OWN_HEADER = new Set(['/transactions', '/networth', '/networth/fire', '/upcoming', '/settings', '/market', '/goals', '/borrowings', '/planning', '/planning/spending', '/scribbles'])
+const OWN_HEADER = new Set(['/transactions', '/networth', '/networth/fire', '/upcoming', '/settings', '/market', '/goals', '/borrowings', '/planning', '/planning/spending', '/scribbles', '/planning/plans'])
 
 // Pages whose content follows the header month switcher
 const MONTH_PAGES = new Set(['/'])
@@ -212,6 +212,7 @@ function SearchBar() {
 
 export default function Header({ title, scrolled = false, onAdd, onScan }: { title?: string; scrolled?: boolean; onAdd?: () => void; onScan?: () => void }) {
   const pathname = usePathname()
+  const headerRouter = useRouter()
   const { user } = useAuth()
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const scribblesOn = useAppStore(s => s.settings?.showScribblesTab !== false)
@@ -347,6 +348,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
           onManual={onAdd}
           onScan={onScan ?? onAdd}
           onScribble={scribblesOn ? () => useAddEntry.getState().openScribble() : undefined}
+          onPlan={() => headerRouter.push('/planning/plans?capture=1')}
           anchor={
             <button
               onClick={() => (onScan ? setAddMenuOpen(o => !o) : onAdd())}
