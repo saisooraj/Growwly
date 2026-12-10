@@ -29,6 +29,8 @@ import LogoTile from '@/components/ui/LogoTile'
 import { liabilityLogo } from '@/lib/logos'
 import MutualFundProjection from './MutualFundProjection'
 import WealthHeader from './WealthHeader'
+import WealthChart from './WealthChart'
+import type { WealthInputs } from '@/lib/wealthHistory'
 import EmergencyFundForm from '@/components/ui/EmergencyFundForm'
 import EmergencyFundTransactions, { useEfTransactions } from './EmergencyFundTransactions'
 import EfPaybackBanner from '@/components/emergency/EfPayback'
@@ -268,6 +270,12 @@ export default function NetWorthPage() {
   const ownText = !totalLiabilities ? (isNew ? 'Nothing added yet' : 'Nothing owed. Everything here is yours.')
     : ratio >= 1 ? `You own ₹${ratio.toFixed(2)} for every ₹1 you owe` : 'You owe more than you own right now'
   const hasLive = assets.some(a => LIVE_KINDS.includes(a.kind))
+  // Everything the hero chart rebuilds past days from; today's point is the net worth above
+  const wealthInputs: WealthInputs = useMemo(() => ({
+    assets: valuedAssets, liabilities, transactions, linkedIds,
+    efBalance: emergencyFund ? emergencyFund.currentBalance : null,
+    savings: savingsVehicles.map(v => ({ name: v.name, balance: v.balance })),
+  }), [valuedAssets, liabilities, transactions, linkedIds, emergencyFund, savingsVehicles])
 
   // ── Actions ──────────────────────────────────────────────────────────────────
 
@@ -406,16 +414,10 @@ export default function NetWorthPage() {
                 </div>
               )}
               <div style={{ fontSize: 12.5, opacity: 0.88 }}>{ownText}</div>
-              {/* Needs monthly net worth snapshots; honest about it until there are two */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,.18)' }}>
-                <span className="nw-mono" style={{ fontSize: 9.5, letterSpacing: '.12em', opacity: 0.75 }}>TREND</span>
-                <div style={{ flex: 1, position: 'relative', height: 10, display: 'flex', alignItems: 'center' }}>
-                  <div style={{ flex: 1, borderTop: '1.5px dashed rgba(255,255,255,.35)' }} />
-                  <span style={{ position: 'absolute', right: 0, width: 9, height: 9, borderRadius: '50%', background: '#fff', boxShadow: '0 0 0 4px rgba(255,255,255,.2)' }} />
-                </div>
-                <span style={{ fontSize: 11.5, opacity: 0.82 }}>Builds from next payday</span>
-              </div>
             </div>
+
+            {/* Wealth over time, across the full width under both columns */}
+            {!isNew && <WealthChart inputs={wealthInputs} masked={masked} style={{ flex: '1 1 100%', minWidth: 0, ...rv(0.4) }} />}
           </div>
         )}
       </div>

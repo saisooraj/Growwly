@@ -8,10 +8,11 @@ export function calcEMI(principal: number, annualRate: number, tenureMonths: num
   return principal * r * Math.pow(1 + r, tenureMonths) / (Math.pow(1 + r, tenureMonths) - 1)
 }
 
-export function calcOutstanding(principal: number, annualRate: number, tenureMonths: number, startDate: string): number {
+// `now` reads the balance as of another day (the net worth chart's history); before the
+// loan's start it is the full principal.
+export function calcOutstanding(principal: number, annualRate: number, tenureMonths: number, startDate: string, now = new Date()): number {
   if (tenureMonths === 0) return principal
   const start = new Date(startDate)
-  const now = new Date()
   const monthsPaid = Math.max(0, (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth()))
   if (monthsPaid >= tenureMonths) return 0
   if (annualRate === 0) return principal - (principal / tenureMonths) * monthsPaid
