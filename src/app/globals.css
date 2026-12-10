@@ -956,10 +956,10 @@ select.nw-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
 .pl-head { position: sticky; top: 0; z-index: 7; background: var(--bg); display: flex; flex-direction: column; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 12px; }
 .pl-tabs { flex: 1; max-width: 380px; }
 @media (min-width: 1024px) { .pl-head { padding: 10px 0 14px; } .pl-tabs { flex: none; width: 380px; } }
-/* Phones: three tabs need the full row, so the month switcher gets its own row under them
-   (under, so the tabs don't move when you switch to Plans, which has no month) */
-.pl-ms-phone { display: none; }
-@media (max-width: 639px) { .pl-tabs { max-width: none; } .pl-ms-row { display: none; } .pl-ms-phone { display: flex; justify-content: center; } }
+/* Phones: three tabs need the full row, so the month moves inline under the title (as on Overview),
+   replacing the plain subtitle there */
+.pl-sub-phone { display: none; }
+@media (max-width: 639px) { .pl-tabs { max-width: none; } .pl-ms-row { display: none; } .pl-sub-desk { display: none; } .pl-sub-phone { display: flex; } }
 /* Plans on phones fills at least the whole screen: in the iPhone home-screen app, a page shorter than the
    screen gets its fixed items (nav pill, AI button, capture bar) lifted. 136px is <main>'s phone padding. */
 @media (max-width: 639px) { .pl-fill { min-height: calc(100dvh + env(safe-area-inset-top, 0px) - 136px); } }
