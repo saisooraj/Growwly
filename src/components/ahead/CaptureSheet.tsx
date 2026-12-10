@@ -14,7 +14,6 @@ import { ChipBtn, SheetHead, Sym, btn, input, MONO } from './parts'
 type Back = 'never' | 'payday' | 'pick'
 
 const LAST_KIND = 'ahead.lastKind'
-const LAST_BACK = 'ahead.lastBack'
 
 const KINDS: { kind: AheadKind; label: string; icon: string }[] = [
   { kind: 'buy', label: 'Buy', icon: 'shopping_bag' },
@@ -54,10 +53,9 @@ export default function CaptureSheet({ onClose, title: initialTitle = '', parent
   const [needed, setNeeded] = useState('')
   const [moneyIn, setMoneyIn] = useState(false) // a Do whose money comes in (selling something, a claim)
   const [projectId, setProjectId] = useState('')
-  const [back, setBack] = useState<Back>(() => {
-    const b = typeof window !== 'undefined' ? localStorage.getItem(LAST_BACK) : null
-    return b === 'payday' ? 'payday' : 'never'
-  })
+  // Always starts at Never: remembering "After payday" quietly sent every new thought to Revisit,
+  // so it never showed in the inbox
+  const [back, setBack] = useState<Back>('never')
   const [pick, setPick] = useState('')
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
@@ -109,9 +107,10 @@ export default function CaptureSheet({ onClose, title: initialTitle = '', parent
       const id = await createItem(user.uid, data, k === 'thought' ? 'Noted' : parent ? `Added to ${parent.title}` : 'Planned')
       if (!parent) {
         localStorage.setItem(LAST_KIND, kind)
-        localStorage.setItem(LAST_BACK, back === 'payday' ? 'payday' : 'never')
       }
-      toast.success(k === 'thought' ? 'Sent to inbox' : parent ? `Added to ${parent.title}` : 'Added to Plans')
+      // Say where it went: something set to come back later waits in Revisit, not the inbox or the list
+      const later = data.revisitOn ? `It comes back ${data.revisitPayday ? 'after payday' : `on ${dayLabel(data.revisitOn)}`} (in Revisit)` : ''
+      toast.success(later ? `Saved. ${later}` : k === 'thought' ? 'Sent to inbox' : parent ? `Added to ${parent.title}` : 'Added to Plans')
       onCreated?.(id, k)
       onClose()
     } catch {

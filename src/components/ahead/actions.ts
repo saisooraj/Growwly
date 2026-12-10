@@ -3,10 +3,17 @@ import { addSavingsGoal, addTask, addUpcoming, deleteTask, updateTask } from '@/
 import { nextRenewal } from '@/lib/subscriptions'
 import { formatCurrencyFull } from '@/lib/utils'
 import { AHEAD_LAUNCH, event, stageOf, today } from '@/lib/ahead'
+import { useAppStore } from '@/store/appStore'
 import type { AheadStage, BillingCycle, Task, Transaction, UpcomingExpense } from '@/types'
 
-// Ahead's writes. Items live in the `tasks` collection; `status` is kept in step with the stage so
-// anything still counting pending tasks stays right. Lists show changes through the live listener.
+// Plans' writes. Items live in the `tasks` collection; `status` is kept in step with the stage so
+// anything still counting pending tasks stays right.
+//
+// Each write also updates the on-screen list right away (`local`), instead of waiting for the live
+// listener: on a phone app resumed from the background, Firestore can take a while to deliver the
+// change, and the new item looked missing until the app was reopened. The listener still has the
+// last word: its next snapshot replaces the list with what the server holds (and undoes a write
+// the server refused).
 
 type Patch = Partial<Omit<Task, 'id' | 'userId' | 'createdAt'>>
 
@@ -19,6 +26,19 @@ function toUpdate(patch: Record<string, unknown>): Record<string, unknown> {
   return out
 }
 
+/** Update the list on screen now; the live listener replaces it with the server's copy later */
+function local(fn: (tasks: Task[]) => Task[]) {
+  const s = useAppStore.getState()
+  s.setTasks(fn(s.tasks ?? []))
+}
+
+/** An item with a patch applied as Firestore will: undefined (deleteField) removes the field */
+function applied(t: Task, body: Record<string, unknown>): Task {
+  const out: Record<string, unknown> = { ...t }
+  for (const [k, v] of Object.entries(body)) { if (v === undefined) delete out[k]; else out[k] = v }
+  return out as unknown as Task
+}
+
 function stripUndefined<T extends Record<string, unknown>>(o: T): T {
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(o)) if (v !== undefined) out[k] = v
@@ -27,7 +47,7 @@ function stripUndefined<T extends Record<string, unknown>>(o: T): T {
 
 export async function createItem(userId: string, data: Patch & { title: string }, note = 'Noted'): Promise<string> {
   const stage: AheadStage = data.stage ?? 'thinking'
-  return addTask(userId, stripUndefined({
+  const body = stripUndefined({
     tags: [],
     subtasks: [],
     ...data,
@@ -37,7 +57,10 @@ export async function createItem(userId: string, data: Patch & { title: string }
     stageAt: today(),
     touchedAt: new Date().toISOString(),
     history: [event(note)],
-  }) as Omit<Task, 'id' | 'userId' | 'createdAt'>)
+  }) as Omit<Task, 'id' | 'userId' | 'createdAt'>
+  const id = await addTask(userId, body)
+  local(ts => ts.some(x => x.id === id) ? ts : [...ts, { ...body, id, userId, createdAt: new Date().toISOString() } as Task])
+  return id
 }
 
 /** Save changes to an item, stamping it touched and adding a line to its history */
@@ -56,6 +79,7 @@ export async function patchItem(t: Task, patch: Patch, note?: string): Promise<v
     if (!patch.kind) body.kind = 'thought'
     if (t.dueDate && !t.neededBy && !('neededBy' in patch) && t.dueDate >= AHEAD_LAUNCH) body.neededBy = t.dueDate
   }
+  local(ts => ts.map(x => x.id === t.id ? applied(x, body) : x))
   await updateTask(t.id, toUpdate(body) as Partial<Task>)
 }
 
@@ -74,6 +98,8 @@ export async function dropItem(t: Task, reason?: string): Promise<void> {
 /** Delete an item; a group or trip takes its items with it */
 export async function deleteItem(t: Task, all: Task[]): Promise<void> {
   const kids = all.filter(k => k.parentId === t.id)
+  const gone = new Set([t.id, ...kids.map(k => k.id)])
+  local(ts => ts.filter(x => !gone.has(x.id)))
   await Promise.all(kids.map(k => deleteTask(k.id)))
   await deleteTask(t.id)
 }
@@ -101,6 +127,7 @@ export async function addRenewal(t: Task, o: { cycle: BillingCycle; amount: numb
     ? { ...base, flowType: 'savings', savingsVehicle: o.savingsVehicle || 'Other Savings', isRecurring: o.cycle === 'monthly' }
     : { ...base, flowType: 'expense', isRecurring: true, isSubscription: true, billingCycle: o.cycle, ...(o.category ? { category: o.category } : {}) }
   const id = await addUpcoming(t.userId, data)
+  local(ts => ts.map(x => x.id === t.id ? { ...x, upcomingId: id, repeats: o.cycle } : x))
   await updateTask(t.id, { upcomingId: id, repeats: o.cycle })
   return id
 }
@@ -120,6 +147,7 @@ export async function restoreItem(t: Task): Promise<string> {
   const { id: _id, userId, createdAt, ...rest } = t
   void _id
   const id = await addTask(userId, stripUndefined(rest as Record<string, unknown>) as Omit<Task, 'id' | 'userId' | 'createdAt'>)
+  local(ts => ts.some(x => x.id === id) ? ts : [...ts, { ...t, id }])
   if (createdAt) await updateTask(id, { createdAt })
   return id
 }
