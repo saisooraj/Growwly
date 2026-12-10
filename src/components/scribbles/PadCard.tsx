@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Sym, MONO } from '@/components/transactions/TxnSheetParts'
 import { useAppStore } from '@/store/appStore'
-import { firstName, inPadTotal, padBalances, settlePad, type BalanceRow } from '@/lib/scribbles'
+import { firstName, inPadTotal, padBalances, settleFlow, settlePad, type BalanceRow } from '@/lib/scribbles'
 import { formatCurrencyFullOrMask } from '@/lib/maskedMoney'
 import type { Scribble, ScribblePadMeta, Transaction } from '@/types'
 import { txTitle } from './SettleSheet'
@@ -13,10 +13,10 @@ import { eyebrow, pill } from './parts'
 const money = (n: number) => formatCurrencyFullOrMask(n)
 const card: CSSProperties = { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 18 }
 
-function Row({ label, value }: { label: string; value: number }) {
+function Row({ label, value, sign }: { label: string; value: number; sign?: '−' | '+' }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: 'var(--t1)' }}>
-      <span>{label}</span><span style={{ fontFamily: MONO }}>{money(value)}</span>
+      <span>{label}</span><span style={{ fontFamily: MONO }}>{sign ? `${sign} ` : ''}{money(value)}</span>
     </div>
   )
 }
@@ -45,6 +45,8 @@ export default function PadCard({ all, meta, people, onPeople, onSettle, onReope
   const settledAt = meta?.settledAt
   const linkedTxs = (meta?.settleTxIds ?? []).map(id => transactions.find(t => t.id === id)).filter((t): t is Transaction => !!t)
   const missingTxs = (meta?.settleTxIds?.length ?? 0) - linkedTxs.length
+  // Settled: checked live against the linked transactions, at the people count it was settled with
+  const s = settlePad(all, meta?.people ?? people, linkedTxs)
   const who = (row: BalanceRow) => (row.me ? 'Me' : row.unnamed ? row.name : firstName(row.name))
   const them = (n: number) => (n === 1 ? 'it' : 'them')
   const stepBtn = (disabled: boolean): CSSProperties => ({
@@ -136,9 +138,8 @@ export default function PadCard({ all, meta, people, onPeople, onSettle, onReope
               <Sym name="handshake" size={22} style={{ color: 'var(--good-ink)' }} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <span style={{ fontSize: 14.5, fontWeight: 700 }}>You settled on {format(new Date(settledAt), 'd MMM')}</span>
-                <span style={{ fontSize: 12.5, color: 'var(--t3)' }}>
-                  Your share {money(meta?.share ?? r.share)}
-                  {meta?.left ? ` · ${money(Math.abs(meta.left))} ${meta.left > 0 ? 'short' : 'over'}` : ''}
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: s.settled ? 'var(--good-ink)' : 'var(--warn-ink)' }}>
+                  {s.settled ? 'Your share is covered' : `${money(Math.abs(s.left))} ${s.left > 0 ? 'short of' : 'over'} your share`}
                 </span>
               </div>
               <button type="button" onClick={onReopen} disabled={reopening}
@@ -146,16 +147,32 @@ export default function PadCard({ all, meta, people, onPeople, onSettle, onReope
                 <Sym name="undo" size={17} />Reopen
               </button>
             </div>
-            {linkedTxs.map(t => (
-              <button key={t.id} type="button" onClick={() => onOpenTx(t)}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--sunk)', color: 'var(--t1)', textAlign: 'left', cursor: 'pointer', width: '100%' }}>
-                <Sym name="link" size={18} style={{ color: 'var(--t3)' }} />
-                <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{txTitle(t)}</span>
-                <span style={{ fontSize: 12, color: 'var(--t3)', flex: 'none' }}>{format(parseISO(t.date), 'd MMM')}</span>
-                <span style={{ fontFamily: MONO, fontSize: 13.5, flex: 'none' }}>{money(t.amount)}</span>
-                <Sym name="chevron_right" size={18} style={{ color: 'var(--t3)' }} />
-              </button>
-            ))}
+            {/* How the share was covered: what you paid on the pad plus the linked transactions */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 12, borderRadius: 14, background: 'var(--sunk)' }}>
+              <Row label="Your share" value={s.share} />
+              <Row label="You paid on the pad" value={s.paidOnPad} sign="−" />
+              {s.cashIn > 0 && <Row label="Cash handed to you" value={s.cashIn} sign="+" />}
+              {s.paidOut > 0 && <Row label="Paid to settle it" value={s.paidOut} sign="−" />}
+              {s.received > 0 && <Row label="Paid back to you" value={s.received} sign="+" />}
+              {linkedTxs.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2 }}>
+                  <span style={{ ...eyebrow, fontSize: 10.5 }}>Linked transaction{linkedTxs.length === 1 ? '' : 's'}</span>
+                  {linkedTxs.map(t => {
+                    const out = settleFlow(t) === 1
+                    return (
+                      <button key={t.id} type="button" onClick={() => onOpenTx(t)}
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--card)', color: 'var(--t1)', textAlign: 'left', cursor: 'pointer', width: '100%' }}>
+                        <Sym name="link" size={18} style={{ color: 'var(--t3)' }} />
+                        <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{txTitle(t)}</span>
+                        <span style={{ fontSize: 12, color: 'var(--t3)', flex: 'none' }}>{format(parseISO(t.date), 'd MMM')}</span>
+                        <span style={{ fontFamily: MONO, fontSize: 13.5, flex: 'none', color: out ? 'var(--t1)' : 'var(--good-ink)' }}>{out ? '−' : '+'}{money(t.amount)}</span>
+                        <Sym name="chevron_right" size={18} style={{ color: 'var(--t3)' }} />
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
             {missingTxs > 0 && (
               <span style={{ fontSize: 12.5, color: 'var(--warn-ink)' }}>
                 {missingTxs} linked transaction{missingTxs === 1 ? ' has' : 's have'} been deleted since. Reopen and settle again to relink.

@@ -349,9 +349,9 @@ function PadView({ tag, onLog }: { tag: string; onLog: (s: Scribble) => void }) 
       {(done.length > 0 || archived.length > 0) && (
         <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8, padding: 14, borderRadius: 18, background: 'var(--sunk)' }}>
           <span style={eyebrow}>Pad summary</span>
-          <SumRow label="Scribbled" value={all.reduce((a, s) => a + s.amount, 0)} />
-          {logged.length > 0 && <SumRow label="Landed as your spend" value={logged.filter(s => !gone(s)).reduce((a, s) => a + (s.myShare ?? 0), 0)} />}
-          {settledNotes.length > 0 && <SumRow label="Closed by settling, never logged" value={settledNotes.reduce((a, s) => a + s.amount, 0)} muted />}
+          <SumRow label="Scribbled by everyone" value={all.reduce((a, s) => a + s.amount, 0)} />
+          {logged.length > 0 && <SumRow label="Logged as your spend" value={logged.filter(s => !gone(s)).reduce((a, s) => a + (s.myShare ?? 0), 0)} />}
+          {settledNotes.length > 0 && <SumRow label="Closed by settling" text={`${settledNotes.length} note${settledNotes.length === 1 ? '' : 's'} · in the sums above`} muted />}
           {pending.length > 0 && <SumRow label="Still to log" value={pendingTotal} muted />}
           {archived.length > 0 && <SumRow label="Archived, never logged" value={archived.reduce((a, s) => a + s.amount, 0)} muted />}
         </div>
@@ -375,10 +375,10 @@ function dayLabel(date: string) {
   return format(parseISO(date), 'EEE, MMM d')
 }
 
-function SumRow({ label, value, muted }: { label: string; value: number; muted?: boolean }) {
+function SumRow({ label, value, text, muted }: { label: string; value?: number; text?: string; muted?: boolean }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: muted ? 'var(--t3)' : 'var(--t1)' }}>
-      <span>{label}</span><span style={{ fontFamily: MONO }}>{money(value)}</span>
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13.5, color: muted ? 'var(--t3)' : 'var(--t1)' }}>
+      <span>{label}</span>{text != null ? <span style={{ textAlign: 'right' }}>{text}</span> : <span style={{ fontFamily: MONO }}>{money(value ?? 0)}</span>}
     </div>
   )
 }
