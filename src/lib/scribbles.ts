@@ -409,6 +409,7 @@ const SCRIBBLE_WORDS: [string, string[]][] = [
   ['Groceries', ['grocery', 'groceries', 'vegetables', 'veggies', 'milk', 'fruits', 'supermarket']],
   ['Shopping', ['shopping', 'clothes', 'souvenir', 'souvenirs', 'shoes']],
   ['Gifts & Donations', ['gift', 'gifts', 'donation']],
+  ['Pets', ['pet', 'pets', 'dog', 'puppy', 'cat', 'kitten', 'vet', 'grooming', 'kibble', 'litter']],
   ['Healthcare', ['medicine', 'medicines', 'pharmacy', 'doctor', 'clinic']],
 ]
 

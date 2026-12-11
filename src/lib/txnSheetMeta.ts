@@ -27,6 +27,7 @@ export const CATEGORY_SHEET_META: Record<string, SheetMeta> = {
   'Construction':       { icon: 'construction', h: 45 },
   'Family':             { icon: 'family_restroom', h: 20 },
   'Family Events':      { icon: 'celebration', h: 320 },
+  'Pets':               { icon: 'pets', h: 65 },
   'Food with Her':      { icon: 'favorite', h: 5 },
   'Treat':              { icon: 'icecream', h: 340 },
   'Office Expense':     { icon: 'work', h: 230 },
@@ -47,7 +48,7 @@ export const DEFAULT_TOP_EXPENSE = ['Food & Dining', 'Groceries', 'Transport', '
 
 export const EXPENSE_GROUPS: [string, string[]][] = [
   ['Everyday',      ['Food & Dining', 'Groceries', 'Transport', 'Fuel', 'Shopping', 'Utilities', 'Subscriptions', 'Personal Care']],
-  ['Home & family', ['Living Expenses', 'Rent / Deposit', 'Home & Maintenance', 'Family', 'Family Events', 'Construction']],
+  ['Home & family', ['Living Expenses', 'Rent / Deposit', 'Home & Maintenance', 'Family', 'Family Events', 'Pets', 'Construction']],
   ['Lifestyle',     ['Entertainment', 'Travel', 'Trips & Holidays', 'Fitness', 'Treat', 'Food with Her', 'Relationship', 'Gifts & Donations']],
   ['Money & work',  ['Healthcare', 'Insurance', 'Education', 'Office Expense', 'Gold', 'Covered for Others', 'Other']],
 ]

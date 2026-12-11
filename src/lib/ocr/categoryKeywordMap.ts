@@ -16,6 +16,7 @@ export const EXPENSE_MERCHANT_KEYWORDS: Record<string, string[]> = {
   'Fitness': ['gym', 'cult.fit', 'cultfit', 'fitness club'],
   'Insurance': ['lic', 'policybazaar', 'insurance premium'],
   'Gifts & Donations': ['donation', 'charity', 'ngo'],
+  'Pets': ['supertails', 'heads up for tails', 'huft', 'petsy', 'pet shop', 'pet store', 'pet food', 'pet clinic', 'veterinary', 'vet clinic', 'pedigree', 'whiskas', 'drools', 'royal canin'],
 }
 
 export const INCOME_MERCHANT_KEYWORDS: Record<string, string[]> = {

@@ -24,7 +24,7 @@ import {
   IconDiamond, IconSchool, IconSun, IconFlame, IconSnowflake, IconDroplet,
   IconDeviceWatch, IconTag, IconRosette, IconPlant, IconWaveSine, IconPizza,
   IconMoodSmile, IconBottle, IconCup, IconBackpack, IconHeartbeat,
-  IconBeach,
+  IconBeach, IconPaw,
 } from '@tabler/icons-react'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -57,6 +57,7 @@ export const CATEGORY_ICON_MAP: Record<string, TablerIconComponent> = {
   'Construction':         IconCrane,
   'Family':               IconUsers,
   'Family Events':        IconConfetti,
+  'Pets':                 IconPaw,
   'Borrowed / Loan':      IconHeartHandshake,
   'Emergency Fund':       IconAlertOctagon,
   'Food with Her':        IconHeart,
