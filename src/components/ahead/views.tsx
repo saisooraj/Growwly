@@ -269,7 +269,8 @@ export function Home({ ctx, on, onOpen, onView, onCapture }: {
 // ── Done & dropped ───────────────────────────────────────────────────────────
 
 export function DoneList({ ctx, on, onOpen }: { ctx: AheadCtx; on: string; onOpen: (id: string) => void }) {
-  const items = ctx.all.filter(t => isClosed(t) && !(t.parentId && kindOf(ctx.byId.get(t.parentId) ?? t) === 'trip'))
+  // a trip's bookings and a group's orders are listed in their trip or group
+  const items = ctx.all.filter(t => isClosed(t) && !(t.parentId && (kindOf(ctx.byId.get(t.parentId) ?? t) === 'trip' || (t.arrivesOn && ctx.byId.has(t.parentId)))))
     .sort((a, b) => (b.completedAt ?? b.stageAt ?? b.createdAt).localeCompare(a.completedAt ?? a.stageAt ?? a.createdAt))
   const [all, setAll] = useState(false)
   if (items.length === 0) return <Empty>Nothing done or dropped yet. When money moves on a plan, it lands here.</Empty>

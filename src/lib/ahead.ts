@@ -585,6 +585,150 @@ export function glyphOf(t: Pick<Task, 'title' | 'kind'>): string {
     : t.kind === 'save' ? 'savings' : t.kind === 'do' ? 'task_alt' : t.kind === 'get' ? 'payments' : 'lightbulb'
 }
 
+// ── Deliveries ───────────────────────────────────────────────────────────────
+// Something bought online is done (money moved) but still on its way: it carries the date it's due
+// to arrive, and a tick when it has. A group shows its orders by delivery day.
+
+/** Bought and tracked to the door */
+export const isOrdered = (t: Task) => !!t.arrivesOn && stageOf(t) === 'done'
+
+export interface DeliveryDay { date: string; items: Task[]; total: number; left: number }
+export interface Deliveries {
+  items: Task[]
+  days: DeliveryDay[]        // every delivery day, earliest first
+  total: number              // what the orders cost (each item's price)
+  arrived: number
+  toCome: number
+  late: number               // past their date and not arrived
+  next?: DeliveryDay         // the first day with something still to come
+  busiest?: DeliveryDay      // the day with the most still to come, when it stands out
+}
+
+export function deliveriesOf(g: Task, ctx: AheadCtx, on: string): Deliveries | null {
+  const items = childrenOf(g.id, ctx.all).filter(isOrdered)
+  if (items.length === 0) return null
+  const byDay = new Map<string, Task[]>()
+  for (const t of items) byDay.set(t.arrivesOn!, [...(byDay.get(t.arrivesOn!) ?? []), t])
+  const days: DeliveryDay[] = Array.from(byDay.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([date, ts]) => ({
+    date,
+    items: ts,
+    total: ts.reduce((s, t) => s + expectedPrice(t), 0),
+    left: ts.filter(t => !t.arrivedOn).length,
+  }))
+  const toCome = items.filter(t => !t.arrivedOn).length
+  const open = days.filter(d => d.left > 0)
+  const top = [...open].sort((a, b) => b.left - a.left || a.date.localeCompare(b.date))[0]
+  return {
+    items,
+    days,
+    total: days.reduce((s, d) => s + d.total, 0),
+    arrived: items.length - toCome,
+    toCome,
+    late: items.filter(t => !t.arrivedOn && t.arrivesOn! < on).length,
+    next: open[0],
+    // only worth saying when one day stands out from the rest
+    busiest: top && open.length > 1 && top.left > 1 && open.filter(d => d.left === top.left).length === 1 ? top : undefined,
+  }
+}
+
+/** Done items in a group that weren't paid by their own linked payment: an order paid for in one go,
+ *  whose payment is linked to the group instead */
+export function unlinkedOrdered(g: Task, ctx: AheadCtx): number {
+  return childrenOf(g.id, ctx.all)
+    .filter(k => stageOf(k) === 'done' && !offSpending(k) && !k.linkedTxnIds?.length && !k.pocket)
+    .reduce((s, k) => s + expectedPrice(k), 0)
+}
+
+// ── A pasted list ────────────────────────────────────────────────────────────
+// One item per line. A line can be a table row ("Dec 15 | Knife set | ₹156", tabs from a
+// spreadsheet work too) or plain text ("Chimney 18000", "15 Dec Knife set - ₹156"). The price and a
+// date are picked out; what's left is the name.
+
+export interface ListLine { title: string; price?: number; date?: string; likely: boolean }
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+const MON = '(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?'
+const WEEKDAY = /^(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*\.?,?\s+/i
+const HEADER = /^(delivery\s*dates?|dates?|products?|items?|names?|prices?|amounts?|costs?|qty|quantity|delivery|arriving|status|s\.?\s*no\.?|#)$/i
+// emoji and symbols before the first letter or digit (the build targets ES5, so built at runtime)
+const LEADING_JUNK = new RegExp('^[^\\p{L}\\p{N}₹(]+', 'u')
+const PRICE_CELL = /^(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\/-)?$/i
+
+/** A month and day (or today/tomorrow), as the nearest date: a month long past means next year */
+function readDate(text: string, on: string): { date: string; rest: string } | null {
+  let s = text.replace(WEEKDAY, '')
+  const now = parseISO(on)
+  const rel = s.match(/^(today|tomorrow)\b/i)
+  if (rel) return { date: format(addDays(now, rel[1].toLowerCase() === 'today' ? 0 : 1), 'yyyy-MM-dd'), rest: s.slice(rel[0].length) }
+  let m: RegExpMatchArray | null
+  let month = -1
+  let day = 0
+  if ((m = s.match(new RegExp(`^${MON}\\s*(\\d{1,2})(?:st|nd|rd|th)?\\b`, 'i')))) { month = MONTHS.indexOf(m[1].toLowerCase().slice(0, 3)); day = +m[2] }
+  else if ((m = s.match(new RegExp(`^(\\d{1,2})(?:st|nd|rd|th)?\\s*${MON}(?![a-z])`, 'i')))) { month = MONTHS.indexOf(m[2].toLowerCase().slice(0, 3)); day = +m[1] }
+  else if ((m = s.match(/^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b/))) { day = +m[1]; month = +m[2] - 1 }
+  if (!m || month < 0 || month > 11 || day < 1 || day > 31) return null
+  let year = now.getFullYear()
+  if (m[3] && /^\d/.test(m[3])) year = +m[3] < 100 ? 2000 + +m[3] : +m[3]
+  else if (daysBetween(format(new Date(year, month, day), 'yyyy-MM-dd'), on) > 60) year += 1
+  const d = new Date(year, month, day)
+  if (d.getMonth() !== month) return null
+  s = s.slice(m[0].length)
+  return { date: format(d, 'yyyy-MM-dd'), rest: s }
+}
+
+const clean = (s: string) => s
+  .replace(/\((?:today|tomorrow)[^)]*\)/gi, ' ')
+  .replace(/^[\s\-–—•*·:|,]+|[\s\-–—•*·:|,]+$/g, '')
+  .replace(/^["'“”]+|["'“”]+$/g, '')
+  .replace(/\s+/g, ' ')
+  .trim()
+
+const toNum = (s: string) => Number(s.replace(/,/g, ''))
+
+export function parseList(text: string, on = today()): ListLine[] {
+  const out: ListLine[] = []
+  for (const raw of text.split(/\r?\n/)) {
+    // bullets, numbering and emoji at the start don't belong to the name
+    const line = raw.replace(/^\s*(?:[-*•·]|\d{1,3}[.)])\s+/, '').replace(LEADING_JUNK, '').trim()
+    if (!line || /^[\s|:\-–]+$/.test(line)) continue
+    let title = ''
+    let price: number | undefined
+    let date: string | undefined
+    const cells = line.includes('|') ? line.split('|') : line.includes('\t') ? line.split('\t') : null
+    if (cells) {
+      const parts = cells.map(c => c.trim()).filter(Boolean)
+      if (parts.length && parts.every(c => HEADER.test(c))) continue
+      const names: string[] = []
+      for (const c of parts) {
+        const p = c.match(PRICE_CELL)
+        if (p && price == null) { price = toNum(p[1]); continue }
+        const d = date ? null : readDate(c, on)
+        if (d && !clean(d.rest.replace(/\([^)]*\)/g, ''))) { date = d.date; continue }
+        names.push(c)
+      }
+      title = clean(names.join(' '))
+    } else {
+      let rest = line
+      const d = readDate(rest, on)
+      if (d) { date = d.date; rest = d.rest }
+      // a price at the end: marked with ₹/Rs, set off with a dash or colon, or a plain 3+ digit number
+      const p = rest.match(/(?:\s*[-–—:@]\s*|\s+)(₹|rs\.?\s*|inr\s*)?(\d[\d,]*(?:\.\d+)?)\s*(?:\/-)?\s*$/i)
+      if (p && (p[1] || /[-–—:@]/.test(p[0]) || toNum(p[2]) >= 100)) { price = toNum(p[2]); rest = rest.slice(0, p.index) }
+      else {
+        const q = rest.match(/^(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?)\s+/i)
+        if (q) { price = toNum(q[1]); rest = rest.slice(q[0].length) }
+      }
+      title = clean(rest)
+    }
+    if (!title || HEADER.test(title)) continue
+    out.push({ title: title.slice(0, 120), price: price && price > 0 ? price : undefined, date, likely: true })
+  }
+  // In a list that's mostly priced, a line with no price is likely a heading or a note
+  const priced = out.filter(l => l.price != null).length
+  if (priced >= 2 && priced >= out.length / 2) for (const l of out) l.likely = l.price != null
+  return out
+}
+
 export function event(text: string): AheadEvent {
   return { at: today(), text }
 }

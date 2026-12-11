@@ -436,6 +436,8 @@ export interface Task {
   bookedAmount?: number  // booked and still to pay (what's left after any part payments)
   bookedPayOn?: string   // YYYY-MM-DD the booked amount is due
   bookedRef?: string     // PNR, booking id…
+  arrivesOn?: string     // YYYY-MM-DD an order is due to be delivered (bought online, on its way)
+  arrivedOn?: string     // YYYY-MM-DD it was delivered
   linkedTxnIds?: string[] // the payments made for it (part payments too, while it's open); amounts are read live from Activity
   repeats?: BillingCycle // renews: when it's done, the next one is added to Upcoming
   flow?: 'in'            // a Do whose money comes in (selling something, a claim): kept off spending, linked to income

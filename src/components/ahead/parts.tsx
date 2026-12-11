@@ -5,7 +5,7 @@ import { Sym, MONO } from '@/components/transactions/TxnSheetParts'
 import { formatCurrencyFullOrMask, formatCurrencyOrMask } from '@/lib/maskedMoney'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import {
-  budgetOf, dayLabel, glyphOf, kindOf, neededOf, nextStep, progressOf, revisitOf, stageOf, stepCount, touchedOf, tripDates, daysBetween,
+  deliveriesOf, budgetOf, dayLabel, glyphOf, kindOf, neededOf, nextStep, progressOf, revisitOf, stageOf, stepCount, touchedOf, tripDates, daysBetween,
   isGet, isOpen, leafMoney, moneyOf, ownFit, planCategoryFit, targetHit, type AheadCtx, type Money, STAGE_LABEL,
 } from '@/lib/ahead'
 import type { AheadStage, Task } from '@/types'
@@ -117,6 +117,7 @@ export function subOf(t: Task, ctx: AheadCtx, on: string, opts: { showParent?: b
   const bits: string[] = []
   if (stage === 'dropped') return t.droppedReason ? `Dropped · “${t.droppedReason}”` : 'Dropped'
   if (stage === 'done') {
+    if (t.arrivesOn) return t.arrivedOn ? `Arrived ${dayLabel(t.arrivedOn)}` : t.arrivesOn < on ? `Late, was due ${dayLabel(t.arrivesOn)}` : t.arrivesOn === on ? 'Arriving today' : `Arriving ${dayLabel(t.arrivesOn)}`
     const linked = t.linkedTxnIds?.length
     bits.push(`${kind === 'buy' ? 'Bought' : kind === 'save' ? 'Started' : isGet(t) ? 'Received' : 'Done'}${t.completedAt ? ` ${dayLabel(t.completedAt.slice(0, 10))}` : ''}`)
     if (linked) bits.push('linked to Activity')
@@ -130,7 +131,9 @@ export function subOf(t: Task, ctx: AheadCtx, on: string, opts: { showParent?: b
   if (kind === 'group') {
     const p = progressOf(t, ctx)
     const budget = budgetOf(t, ctx)
-    bits.push(p.total ? `${p.done} of ${p.total} done` : 'Nothing added yet')
+    const d = deliveriesOf(t, ctx, on)
+    if (d?.toCome) bits.push(`${d.toCome} arriving${d.late ? ` · ${d.late} late` : d.next ? `, next ${d.next.date === on ? 'today' : dayLabel(d.next.date)}` : ''}`)
+    else bits.push(p.total ? `${p.done} of ${p.total} done` : 'Nothing added yet')
     if (budget) bits.push(`${short(budget)} budget`)
     if (neededBit) bits.unshift(neededBit)
     if (stepBit) bits.push(stepBit)

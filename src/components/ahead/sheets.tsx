@@ -13,12 +13,12 @@ import { useAuth } from '@/context/AuthContext'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { useAhead } from './useAhead'
 import {
-  budgetOf, dayLabel, expectedPrice, groupSpent, isClosed, isGet, kindOf, leaningOption, linkable, linkedSpent, nextPayday, noteOf, offSpending, stageOf, storeFromUrl, today,
+  budgetOf, dayLabel, expectedPrice, groupSpent, isClosed, isGet, kindOf, leaningOption, linkable, linkedSpent, nextPayday, noteOf, offSpending, parseList, stageOf, storeFromUrl, today, unlinkedOrdered,
   type AheadCtx,
 } from '@/lib/ahead'
 import type { AheadKind, AheadOption, AheadStage, BillingCycle, Task, Transaction } from '@/types'
 import { nextRenewal } from '@/lib/subscriptions'
-import { addRenewal, dropItem, linkPart, newId, patchItem, setStage } from './actions'
+import { addRenewal, createItem, dropItem, linkPart, newId, patchItem, setStage } from './actions'
 import { ChipBtn, Field, MONO, SheetHead, StagePill, Sym, btn, input, money } from './parts'
 
 const SHEET = { className: 'txn-sheet ahead', background: 'var(--sheet)' } as const
@@ -539,6 +539,172 @@ export function AddToSheet({ item, ctx, onClose }: { item: Task; ctx: AheadCtx; 
           ))}
         </div>
       )}
+    </Sheet>
+  )
+}
+
+// ── Paste a list into a group ────────────────────────────────────────────────
+
+/** Many items at once: paste a list (a table from an order page or a chat, or one per line) and
+ *  each line becomes an item in the group, with its price and date. Already ordered, they're bought
+ *  and tracked to the door; still to buy, they wait in Thinking with the date as needed-by. */
+export function PasteSheet({ group, onClose }: { group: Task; onClose: () => void }) {
+  const { user } = useAuth()
+  const [text, setText] = useState('')
+  const [off, setOff] = useState<Set<number>>(new Set())
+  const [mode, setMode] = useState<'ordered' | 'tobuy' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(0)
+  const on = today()
+  const lines = useMemo(() => parseList(text, on), [text, on])
+  // a fresh paste starts from the parser's guess at headings and notes
+  useEffect(() => { setOff(new Set(lines.map((l, i) => l.likely ? -1 : i).filter(i => i >= 0))) }, [lines])
+  const picked = lines.filter((_, i) => !off.has(i))
+  const dated = lines.filter(l => l.date).length
+  const ordered = mode ? mode === 'ordered' : dated > 0 && dated >= lines.length / 2
+  const total = picked.reduce((s, l) => s + (l.price ?? 0), 0)
+
+  async function add() {
+    if (!user || !picked.length || busy) return
+    setBusy(true)
+    const idx = lines.map((_, i) => i).filter(i => !off.has(i))
+    let n = 0
+    try {
+      const now = new Date().toISOString()
+      // one at a time, so they keep the list's order
+      for (const i of idx) {
+        const l = lines[i]
+        await createItem(user.uid, {
+          title: l.title, kind: 'buy', parentId: group.id, estimate: l.price,
+          ...(ordered ? { stage: 'done' as const, arrivesOn: l.date, completedAt: now } : { stage: 'thinking' as const, neededBy: l.date }),
+        }, ordered ? `Ordered${l.date ? `, arriving ${dayLabel(l.date)}` : ''}` : `Added to ${group.title}`)
+        n++
+        setDone(n)
+      }
+      await patchItem(group, {}, `${n} item${n === 1 ? '' : 's'} added from a list`)
+      toast.success(`${n} item${n === 1 ? '' : 's'} added to ${group.title}`)
+      onClose()
+    } catch {
+      // what went in stays in; untick it so trying again adds only the rest
+      setOff(s => new Set([...Array.from(s), ...idx.slice(0, n)]))
+      toast.error(n ? `Added ${n}. Couldn’t add the rest, try again` : 'Couldn’t add them. Try again')
+      setBusy(false)
+      setDone(0)
+    }
+  }
+
+  return (
+    <Sheet onClose={onClose} label="Paste a list" {...SHEET}>
+      <SheetHead title="Paste a list" sub="One item per line. A price and a date on the line are picked up, like “Dec 15 | Knife set | ₹156” or “Chimney 18000”" onClose={onClose} />
+      <textarea value={text} onChange={e => setText(e.target.value)} rows={5} autoFocus placeholder={'Dec 15 | Knife set | ₹156\nDish rack 299'}
+        style={{ ...input, height: 'auto', minHeight: 120, padding: '12px 14px', fontSize: 16, lineHeight: 1.4, resize: 'vertical', fontFamily: 'inherit' }} />
+      {lines.length > 0 && (
+        <>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--t2)' }}>These are</span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <ChipBtn on={ordered} icon="local_shipping" onClick={() => setMode('ordered')}>Ordered, on the way</ChipBtn>
+              <ChipBtn on={!ordered} icon="shopping_cart" onClick={() => setMode('tobuy')}>Still to buy</ChipBtn>
+            </div>
+            <span style={{ fontSize: 11.5, color: 'var(--t3)' }}>
+              {ordered ? 'Each one is marked bought, with its date as the delivery day. Link the order payments to the group afterwards.' : 'Each one starts in Thinking, with its date as needed-by.'}
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', borderRadius: 16, border: '1px solid var(--line)', background: 'var(--card)', overflow: 'hidden' }}>
+            {lines.map((l, i) => {
+              const on2 = !off.has(i)
+              return (
+                <button key={i} type="button" onClick={() => setOff(s => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: 0, borderTop: i ? '1px solid var(--line)' : 0, background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--t1)', opacity: on2 ? 1 : 0.5 }}>
+                  <Sym name={on2 ? 'check_circle' : 'radio_button_unchecked'} fill={on2} size={20} style={{ color: on2 ? 'var(--good-ink)' : 'var(--line2)', flex: 'none' }} />
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.title}</span>
+                    {l.date && <span style={{ fontSize: 11.5, color: 'var(--t3)' }}>{ordered ? 'Arrives' : 'Needed by'} {l.date === on ? 'today' : dayLabel(l.date)}</span>}
+                  </span>
+                  {l.price != null && <span style={{ fontFamily: MONO, fontSize: 13 }}>{money(l.price)}</span>}
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+      <button type="button" onClick={add} disabled={!picked.length || busy} style={btn('dark', { opacity: picked.length ? 1 : 0.5 })}>
+        {busy ? `Adding ${Math.min(done + 1, picked.length)} of ${picked.length}…` : picked.length ? `Add ${picked.length} item${picked.length === 1 ? '' : 's'}${total ? ` · ${money(total)}` : ''}` : 'Add items'}
+      </button>
+    </Sheet>
+  )
+}
+
+// ── A group's order payments ─────────────────────────────────────────────────
+
+/** Things bought in a few orders: each order's payment is linked to the group once, so the group's
+ *  spent is what really left your account (delivery fees and discounts included), counted once. */
+export function OrderPaySheet({ group, ctx, onClose }: { group: Task; ctx: AheadCtx; onClose: () => void }) {
+  const openAdd = useAddEntry(s => s.openAdd)
+  const addOpen = useAddEntry(s => s.addOpen)
+  const [logging, setLogging] = useState<Set<string> | null>(null)
+  const [days, setDays] = useState(7)
+  const [sel, setSel] = useState<string[]>(group.linkedTxnIds ?? [])
+  const [busy, setBusy] = useState(false)
+  const already = new Set(group.linkedTxnIds ?? [])
+  const ordered = unlinkedOrdered(group, ctx)
+  const since = format(addDays(new Date(), -days), 'yyyy-MM-dd')
+  const candidates = useMemo(() => ctx.transactions
+    .filter(x => linkable(group, x) && (already.has(x.id) || (!ctx.linked.has(x.id) && x.date >= since && x.date <= today())))
+    .sort((a, b) => Number(already.has(b.id)) - Number(already.has(a.id)) || b.date.localeCompare(a.date) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+    .slice(0, 20), [ctx, since, group]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!logging || addOpen) return
+    const fresh = ctx.transactions.filter(x => linkable(group, x) && !logging.has(x.id)).map(x => x.id)
+    if (fresh.length) setSel(s => [...s, ...fresh.filter(id => !s.includes(id))])
+    setLogging(null)
+  }, [addOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const paid = sel.reduce((s, id) => s + (ctx.txById.get(id)?.amount ?? 0), 0)
+  const diff = paid - ordered
+  const changed = sel.length !== already.size || sel.some(id => !already.has(id))
+
+  async function save() {
+    if (busy) return
+    setBusy(true)
+    try {
+      await patchItem(group, { linkedTxnIds: sel.length ? sel : undefined },
+        sel.length ? `Order payments linked: ${money(paid)} in ${sel.length}` : 'Order payments unlinked')
+      toast.success(sel.length ? `${money(paid)} linked to ${group.title}` : 'Unlinked')
+      onClose()
+    } catch { toast.error('Couldn’t save'); setBusy(false) }
+  }
+
+  if (logging && addOpen) return null
+  return (
+    <Sheet onClose={onClose} label="Order payments" {...SHEET}>
+      <SheetHead title="Which payments were for this?" sub={`Pick each order’s payment from Activity, last ${days} days. Each one counts once, for ${group.title}`} onClose={onClose} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {candidates.length === 0 && <p style={{ margin: 0, fontSize: 13, color: 'var(--t3)' }}>No unlinked spends in the last {days} days.</p>}
+        {candidates.map(x => (
+          <TxnPick key={x.id} tx={x} on={sel.includes(x.id)} note={already.has(x.id) ? 'linked' : undefined}
+            onClick={() => setSel(s => s.includes(x.id) ? s.filter(i => i !== x.id) : [...s, x.id])} />
+        ))}
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => { setLogging(new Set(ctx.transactions.map(x => x.id))); openAdd() }} style={{ background: 'none', border: 0, padding: '4px 2px', cursor: 'pointer', color: 'var(--t2)', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}>
+            <Sym name="add" size={18} />Not here yet, log it now
+          </button>
+          {days < 60 && <button type="button" onClick={() => setDays(d => d === 7 ? 30 : 60)} style={{ background: 'none', border: 0, padding: '4px 2px', cursor: 'pointer', color: 'var(--t3)', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}>Look further back</button>}
+        </div>
+      </div>
+      {(sel.length > 0 || ordered > 0) && (
+        <div style={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 16, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
+          {ordered > 0 && <SumRow label="Items add up to" value={money(ordered)} />}
+          <SumRow label={`Paid${sel.length > 1 ? ` in ${sel.length}` : ''}`} value={money(paid)} strong />
+          {ordered > 0 && sel.length > 0 && Math.abs(diff) >= 1 && (
+            <span style={{ fontSize: 12, color: 'var(--t3)' }}>{money(Math.abs(diff))} {diff > 0 ? 'more than the items: delivery fees, or an order still to link here?' : 'less than the items: a discount, or a payment still to pick?'}</span>
+          )}
+        </div>
+      )}
+      <button type="button" onClick={save} disabled={busy || !changed} style={btn('dark', { opacity: changed ? 1 : 0.5 })}>
+        {busy ? 'Saving…' : sel.length ? `Link ${sel.length} payment${sel.length === 1 ? '' : 's'} · ${money(paid)}` : 'Unlink all'}
+      </button>
     </Sheet>
   )
 }

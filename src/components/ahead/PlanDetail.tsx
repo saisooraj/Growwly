@@ -8,9 +8,9 @@ import TransactionDetailModal from '@/components/transactions/TransactionDetailM
 import Link from 'next/link'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import {
-  budgetOf, checkedLabel, isGet, childrenOf, dayLabel, daysBetween, expectedPrice, isClosed, isSingle, kindOf, leafMoney, leaningOption, linkedTxns, neededOf, nextStep, projectOf, stepCount, stepsOf, today,
+  budgetOf, checkedLabel, deliveriesOf, isGet, isOrdered, childrenOf, dayLabel, daysBetween, linkedSpent, unlinkedOrdered, expectedPrice, isClosed, isSingle, kindOf, leafMoney, leaningOption, linkedTxns, neededOf, nextStep, projectOf, stepCount, stepsOf, today,
   moneyOf, noteOf, ownFit, planCategoryFit, pocketTxns, revisitOf, stageOf, totalOf, underTarget,
-  type AheadCtx, STAGE_LABEL,
+  type AheadCtx, type Deliveries, type DeliveryDay, STAGE_LABEL,
 } from '@/lib/ahead'
 import type { AheadOption, Task, Transaction } from '@/types'
 import CaptureSheet from './CaptureSheet'
@@ -19,12 +19,12 @@ import {
   IconBtn, MONO, MoneyBar, StagePill, Sym, btn, card, eyebrow, linkBtn, money, short, subOf,
 } from './parts'
 import {
-  AddToSheet, BookedSheet, BoughtSheet, BringBackSheet, DropSheet, EditSheet, MakePlanSheet, MenuSheet, OptionSheet, StageSheet, TxnPick, type MenuAction,
+  AddToSheet, BookedSheet, BoughtSheet, BringBackSheet, DropSheet, EditSheet, MakePlanSheet, MenuSheet, OptionSheet, OrderPaySheet, PasteSheet, StageSheet, TxnPick, type MenuAction,
 } from './sheets'
 
 type Open =
   | { s: 'edit' } | { s: 'stage' } | { s: 'option'; option?: AheadOption } | { s: 'bought'; part?: boolean } | { s: 'booked' }
-  | { s: 'notnow' } | { s: 'drop' } | { s: 'menu' } | { s: 'add'; pocket?: boolean } | { s: 'delete' } | { s: 'make' } | { s: 'addto' } | { s: 'closeall' } | null
+  | { s: 'notnow' } | { s: 'drop' } | { s: 'menu' } | { s: 'add'; pocket?: boolean } | { s: 'delete' } | { s: 'make' } | { s: 'addto' } | { s: 'closeall' } | { s: 'paste' } | { s: 'pay' } | null
 
 export default function PlanDetail({ item, ctx, on, panel, onBack, onOpen }: {
   item: Task
@@ -65,7 +65,8 @@ export default function PlanDetail({ item, ctx, on, panel, onBack, onOpen }: {
   }
 
   async function reopen() {
-    await setStage(item, 'thinking', { linkedTxnIds: undefined }, 'Reopened')
+    // a group keeps its order payments; a single thing reopened wasn't bought after all
+    await setStage(item, 'thinking', kind === 'group' || kind === 'trip' ? {} : { linkedTxnIds: undefined }, 'Reopened')
     toast.success('Back on your list')
   }
 
@@ -147,7 +148,9 @@ export default function PlanDetail({ item, ctx, on, panel, onBack, onOpen }: {
         <BuyBody item={item} ctx={ctx} on={on} panel={panel} inTrip={inTrip} onEdit={() => setOpen({ s: 'edit' })}
           onOption={o => setOpen({ s: 'option', option: o })} onBooked={() => setOpen({ s: 'booked' })} onTx={setTx} onPart={() => setOpen({ s: 'bought', part: true })} />
       )}
-      {kind === 'group' && <GroupBody item={item} kids={kids} ctx={ctx} on={on} onOpen={onOpen} onAdd={() => setOpen({ s: 'add' })} onEdit={() => setOpen({ s: 'edit' })} />}
+      {kind === 'group' && <GroupBody item={item} kids={kids} ctx={ctx} on={on} onOpen={onOpen} onAdd={() => setOpen({ s: 'add' })} onEdit={() => setOpen({ s: 'edit' })}
+        onPaste={() => setOpen({ s: 'paste' })} onPay={() => setOpen({ s: 'pay' })} />}
+      {kind === 'buy' && (item.arrivesOn || (stage === 'done' && parent && kindOf(parent) === 'group' && item.completedAt && daysBetween(item.completedAt.slice(0, 10), on) <= 30)) && <ArrivalLine item={item} on={on} />}
       {kind === 'trip' && <TripBody item={item} kids={kids} ctx={ctx} onOpen={onOpen} onAdd={pocket => setOpen({ s: 'add', pocket })} onEdit={() => setOpen({ s: 'edit' })} />}
       {kind === 'thought' && !closed && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -239,6 +242,8 @@ export default function PlanDetail({ item, ctx, on, panel, onBack, onOpen }: {
       {open?.s === 'make' && <MakePlanSheet item={item} onClose={close} />}
       {open?.s === 'addto' && <AddToSheet item={item} ctx={ctx} onClose={close} />}
       {open?.s === 'add' && <CaptureSheet parentId={item.id} onClose={close} pocketDefault={open.pocket} />}
+      {open?.s === 'paste' && <PasteSheet group={item} onClose={close} />}
+      {open?.s === 'pay' && <OrderPaySheet group={item} ctx={ctx} onClose={close} />}
       <ConfirmSheet open={open?.s === 'closeall'} tone="positive" confirmLabel="Mark done" title={`Mark ${item.title} done?`}
         message={(() => {
           const unpaid = openKids.filter(k => k.bookedAmount)
@@ -506,14 +511,21 @@ function BudgetFit({ item, ctx, price, lean, onEdit }: { item: Task; ctx: AheadC
 
 // ── Group ────────────────────────────────────────────────────────────────────
 
-function GroupBody({ item, kids, ctx, on, onOpen, onAdd, onEdit }: { item: Task; kids: Task[]; ctx: AheadCtx; on: string; onOpen: (id: string) => void; onAdd: () => void; onEdit: () => void }) {
+function GroupBody({ item, kids, ctx, on, onOpen, onAdd, onEdit, onPaste, onPay }: {
+  item: Task; kids: Task[]; ctx: AheadCtx; on: string; onOpen: (id: string) => void; onAdd: () => void; onEdit: () => void; onPaste: () => void; onPay: () => void
+}) {
   const m = moneyOf(item, ctx)
+  const deliveries = deliveriesOf(item, ctx, on)
+  const ordered = unlinkedOrdered(item, ctx)
+  const orderPaid = linkedSpent(item, ctx)
+  const orderPays = item.linkedTxnIds?.length ?? 0
   const toBuy = m.booked + m.estimate
   const budget = budgetOf(item, ctx)
   const project = projectOf(item, ctx)
   const headroom = budget ? budget - totalOf(m) : null
   const order = (t: Task) => ({ deciding: 0, ready: 1, thinking: 2, done: 3, dropped: 4 })[stageOf(t)]
-  const sorted = [...kids].sort((a, b) => order(a) - order(b))
+  // what's on its way is listed by delivery day instead
+  const sorted = kids.filter(k => !isOrdered(k)).sort((a, b) => order(a) - order(b))
   return (
     <>
       <div style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -533,8 +545,20 @@ function GroupBody({ item, kids, ctx, on, onOpen, onAdd, onEdit }: { item: Task;
             Spent includes the {project.name} project’s payments{item.budget ? '' : ', and its budget'}. Each payment counts once.
           </span>
         )}
+        {(ordered > 0 || orderPays > 0) && (
+          <button type="button" onClick={onPay} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, borderTop: '1px solid var(--line)', paddingTop: 10, fontSize: 12.5, color: 'var(--t2)' }}>
+            <Sym name="receipt_long" size={17} style={{ color: orderPays ? 'var(--t3)' : 'var(--warn-ink)' }} />
+            <span style={{ flex: 1 }}>
+              {orderPays
+                ? <>Order payments <span style={{ fontFamily: MONO, color: 'var(--t1)' }}>{money(orderPaid)}</span> in {orderPays} linked</>
+                : <>Bought <span style={{ fontFamily: MONO, color: 'var(--t1)' }}>{money(ordered)}</span>, payments not linked yet</>}
+            </span>
+            <span style={linkBtn}>{orderPays ? 'Edit' : 'Link payments'}</span>
+          </button>
+        )}
       </div>
-      <div style={{ ...card, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {deliveries && <DeliveriesCard d={deliveries} on={on} onOpen={onOpen} />}
+      {(sorted.length > 0 || !deliveries) && <div style={{ ...card, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {sorted.length === 0 && <div style={{ padding: '14px 16px', fontSize: 13, color: 'var(--t3)' }}>Nothing in here yet.</div>}
         {sorted.map((k, i) => {
           const km = leafMoney(k, ctx)
@@ -553,9 +577,129 @@ function GroupBody({ item, kids, ctx, on, onOpen, onAdd, onEdit }: { item: Task;
             </button>
           )
         })}
-      </div>
-      {!isClosed(item) && <button type="button" onClick={onAdd} style={{ ...linkBtn, color: 'var(--t2)', fontSize: 13.5, padding: '2px' }}>+ Add item</button>}
+      </div>}
+      {!isClosed(item) && (
+        <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+          <button type="button" onClick={onAdd} style={{ ...linkBtn, color: 'var(--t2)', fontSize: 13.5 }}>+ Add item</button>
+          <button type="button" onClick={onPaste} style={{ ...linkBtn, color: 'var(--t2)', fontSize: 13.5 }}>Paste a list</button>
+        </div>
+      )}
     </>
+  )
+}
+
+// ── Deliveries ───────────────────────────────────────────────────────────────
+
+const dayName = (d: string, on: string) => {
+  const n = daysBetween(on, d)
+  const date = format(parseISO(d), 'd MMM')
+  return n === 0 ? `Today · ${date}` : n === 1 ? `Tomorrow · ${date}` : n === -1 ? `Yesterday · ${date}` : format(parseISO(d), 'EEE d MMM')
+}
+
+/** A group's orders by delivery day: what's come, what's still to come and when */
+function DeliveriesCard({ d, on, onOpen }: { d: Deliveries; on: string; onOpen: (id: string) => void }) {
+  const [showArrived, setShowArrived] = useState(false)
+  // days where everything has come fold away at the bottom
+  const open = d.days.filter(x => x.left > 0)
+  const arrivedDays = d.days.filter(x => x.left === 0)
+  const arrivedItems = arrivedDays.reduce((s, x) => s + x.items.length, 0)
+  const toggle = (t: Task) => t.arrivedOn
+    ? patchItem(t, { arrivedOn: undefined }, 'Not arrived yet')
+    : patchItem(t, { arrivedOn: on }, 'Arrived')
+  const dayBlock = (x: DeliveryDay) => (
+    <div key={x.date} style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '12px 14px 6px', borderTop: '1px solid var(--line)' }}>
+        <span style={{ fontSize: 13, fontWeight: 800, color: x.left && x.date < on ? 'var(--warn-ink)' : 'var(--t1)' }}>{dayName(x.date, on)}</span>
+        {d.busiest?.date === x.date && <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--brand-ink)', background: 'var(--brand-soft, var(--sunk))', padding: '2px 7px', borderRadius: 999 }}>Busiest</span>}
+        <span style={{ flex: 1 }} />
+        <span style={{ fontSize: 12, color: 'var(--t3)' }}>{x.items.length} item{x.items.length === 1 ? '' : 's'} · <span style={{ fontFamily: MONO }}>{short(x.total)}</span></span>
+      </div>
+      {x.items.map(t => (
+        <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px 0 6px' }}>
+          <button type="button" onClick={() => toggle(t)} aria-label={t.arrivedOn ? `${t.title} arrived. Undo` : `Mark ${t.title} arrived`} aria-pressed={!!t.arrivedOn}
+            style={{ width: 40, height: 40, border: 0, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none', color: t.arrivedOn ? 'var(--good-ink)' : 'var(--line2)' }}>
+            <Sym name={t.arrivedOn ? 'check_circle' : 'radio_button_unchecked'} fill={!!t.arrivedOn} size={22} />
+          </button>
+          <button type="button" onClick={() => onOpen(t.id)} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0' }}>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: t.arrivedOn ? 'var(--t3)' : 'var(--t1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
+              {t.arrivedOn ? <span style={{ fontSize: 11.5, color: 'var(--good-ink)' }}>Arrived{t.arrivedOn !== x.date ? ` ${dayLabel(t.arrivedOn)}` : ''}</span>
+                : x.date < on ? <span style={{ fontSize: 11.5, color: 'var(--warn-ink)' }}>Late, was due {dayLabel(x.date)}</span> : null}
+            </span>
+            <span style={{ fontFamily: MONO, fontSize: 13, color: t.arrivedOn ? 'var(--t3)' : 'var(--t1)' }}>{short(expectedPrice(t))}</span>
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+  return (
+    <div style={{ ...card, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ padding: '14px 14px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Sym name="local_shipping" size={19} style={{ color: 'var(--t3)' }} />
+          <span style={{ ...eyebrow, flex: 1 }}>Deliveries</span>
+          <span style={{ fontSize: 12, color: 'var(--t3)' }}>{d.items.length} items · <span style={{ fontFamily: MONO }}>{money(d.total)}</span></span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+          <Fig v={String(d.items.length)} l="ordered" />
+          <Fig v={String(d.arrived)} l="arrived" tone={d.arrived ? 'good' : undefined} muted={!d.arrived} />
+          <Fig v={String(d.toCome)} l={d.late ? `to come · ${d.late} late` : 'to come'} tone={d.late ? 'bad' : undefined} />
+        </div>
+        {(d.next || d.busiest) && (
+          <span style={{ fontSize: 12.5, color: 'var(--t2)' }}>
+            {d.next && <>Next: {d.next.left} {d.next.date < on ? 'late' : d.next.date === on ? 'today' : `on ${dayLabel(d.next.date)}`}</>}
+            {d.next && d.busiest && d.busiest.date !== d.next.date && ' · '}
+            {d.busiest && d.busiest.date !== d.next?.date && <>Busiest: {format(parseISO(d.busiest.date), 'EEE d MMM')}, {d.busiest.left} items</>}
+            {d.busiest && d.busiest.date === d.next?.date && ' · the busiest day'}
+          </span>
+        )}
+        {d.toCome === 0 && <span style={{ fontSize: 12.5, color: 'var(--good-ink)', fontWeight: 700 }}>Everything has arrived.</span>}
+      </div>
+      {open.map(dayBlock)}
+      {arrivedDays.length > 0 && (
+        <>
+          <button type="button" onClick={() => setShowArrived(v => !v)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', border: 0, borderTop: '1px solid var(--line)', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 700, color: 'var(--t3)', textAlign: 'left' }}>
+            <Sym name="task_alt" size={17} />
+            <span style={{ flex: 1 }}>{open.length ? `Arrived · ${arrivedItems} item${arrivedItems === 1 ? '' : 's'}` : `All ${arrivedItems} items`}</span>
+            <Sym name={showArrived ? 'expand_less' : 'expand_more'} size={18} />
+          </button>
+          {showArrived && arrivedDays.map(dayBlock)}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** On a bought item: when it's due to arrive, and the tick when it has */
+function ArrivalLine({ item, on }: { item: Task; on: string }) {
+  const set = (d: string) => { if (d) patchItem(item, { arrivesOn: d }, `Arriving ${dayLabel(d)}`) }
+  if (!item.arrivesOn) return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--t2)', cursor: 'pointer', position: 'relative' }}>
+      <Sym name="local_shipping" size={17} style={{ color: 'var(--t3)' }} />
+      <span style={linkBtn}>+ Track delivery</span>
+      <input type="date" min={on} onChange={e => set(e.target.value)} aria-label="Delivery date"
+        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', fontSize: 16 }} />
+    </label>
+  )
+  const late = !item.arrivedOn && item.arrivesOn < on
+  return (
+    <div style={{ ...card, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, background: item.arrivedOn ? 'var(--good-soft)' : late ? 'var(--warn-soft)' : 'var(--card)', border: item.arrivedOn || late ? 0 : card.border }}>
+      <Sym name={item.arrivedOn ? 'check_circle' : 'local_shipping'} fill={!!item.arrivedOn} size={20} style={{ color: item.arrivedOn ? 'var(--good-ink)' : late ? 'var(--warn-ink)' : 'var(--t3)' }} />
+      <span style={{ flex: 1, display: 'flex', flexDirection: 'column', fontSize: 13.5, fontWeight: 700, color: item.arrivedOn ? 'var(--good-ink)' : late ? 'var(--warn-ink)' : 'var(--t1)' }}>
+        {item.arrivedOn ? `Arrived ${item.arrivedOn === on ? 'today' : dayLabel(item.arrivedOn)}` : late ? `Late, was due ${dayLabel(item.arrivesOn)}` : `Arriving ${item.arrivesOn === on ? 'today' : format(parseISO(item.arrivesOn), 'EEE d MMM')}`}
+        {!item.arrivedOn && (
+          <label style={{ position: 'relative', fontSize: 12, fontWeight: 600, color: 'var(--t3)', cursor: 'pointer', width: 'fit-content' }}>
+            Change date
+            <input type="date" value={item.arrivesOn} onChange={e => set(e.target.value)} aria-label="Delivery date"
+              style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', fontSize: 16 }} />
+          </label>
+        )}
+      </span>
+      <button type="button" onClick={() => patchItem(item, { arrivedOn: item.arrivedOn ? undefined : on }, item.arrivedOn ? 'Not arrived yet' : 'Arrived')}
+        style={btn(item.arrivedOn ? 'ghost' : 'dark', { height: 38, padding: '0 14px', fontSize: 13 })}>
+        {item.arrivedOn ? 'Undo' : 'Arrived'}
+      </button>
+    </div>
   )
 }
 
