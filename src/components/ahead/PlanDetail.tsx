@@ -8,11 +8,11 @@ import TransactionDetailModal from '@/components/transactions/TransactionDetailM
 import Link from 'next/link'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import {
-  budgetOf, checkedLabel, deliveriesOf, isGet, isOrdered, childrenOf, dayLabel, daysBetween, linkedSpent, unlinkedOrdered, expectedPrice, isClosed, isSingle, kindOf, leafMoney, leaningOption, linkedTxns, neededOf, nextStep, projectOf, stepCount, stepsOf, today,
+  budgetOf, checkedLabel, deliveriesOf, findDate, orderedSteps, stepView, toggleStepIn, isGet, isOrdered, childrenOf, dayLabel, daysBetween, linkedSpent, unlinkedOrdered, expectedPrice, isClosed, isSingle, kindOf, leafMoney, leaningOption, linkedTxns, neededOf, nextStep, projectOf, stepCount, stepsOf, today,
   moneyOf, noteOf, ownFit, planCategoryFit, pocketTxns, revisitOf, stageOf, totalOf, underTarget,
   type AheadCtx, type Deliveries, type DeliveryDay, STAGE_LABEL,
 } from '@/lib/ahead'
-import type { AheadOption, Task, Transaction } from '@/types'
+import type { AheadOption, Subtask, Task, Transaction } from '@/types'
 import CaptureSheet from './CaptureSheet'
 import { deleteItem, dropItem, newId, patchItem, setStage, toGoal } from './actions'
 import {
@@ -807,24 +807,39 @@ function TripBody({ item, kids, ctx, onOpen, onAdd, onEdit }: { item: Task; kids
 /** A plan's steps: tick them off, the first open one is the next step */
 function Steps({ item, closed }: { item: Task; closed: boolean }) {
   const [text, setText] = useState('')
+  const [newOn, setNewOn] = useState('')
   const [adding, setAdding] = useState(false)
+  const on = today()
   const steps = stepsOf(item)
-  const next = nextStep(item)
+  const shown = orderedSteps(item, on)
+  const next = nextStep(item, on)
   if (closed && steps.length === 0) return null
   const done = steps.filter(x => x.done).length
 
   async function toggle(id: string) {
     const st = steps.find(x => x.id === id)!
-    await patchItem(item, { subtasks: steps.map(x => x.id === id ? { ...x, done: !x.done } : x) }, st.done ? undefined : `Done: ${st.title}`)
+    await patchItem(item, { subtasks: toggleStepIn(item, id) }, st.done ? undefined : `Done: ${st.title}`)
   }
   async function remove(id: string) {
     await patchItem(item, { subtasks: steps.filter(x => x.id !== id) })
   }
-  async function add() {
+  /** Set a step's date; a date written in its title moves into the date, so it isn't said twice */
+  async function setDate(x: Subtask, d: string) {
+    const v = stepView(x, on)
+    const title = !x.on && v.date ? v.label : x.title
+    await patchItem(item, { subtasks: steps.map(y => y.id === x.id ? (d ? { ...y, title, on: d } : { id: y.id, title, done: y.done }) : y) },
+      d ? `${title}: ${dayLabel(d)}` : undefined)
+  }
+  async function add(picked?: string) {
     const t = text.trim()
     if (!t) return
     setText('')
-    await patchItem(item, { subtasks: [...steps, { id: newId(), title: t, done: false }] })
+    const chosen = picked || newOn
+    const f = findDate(t, on)
+    const v = f ? stepView({ id: '', title: t, done: false }, on) : null
+    const date = chosen || f?.date
+    setNewOn('')
+    await patchItem(item, { subtasks: [...steps, { id: newId(), title: !chosen && v ? v.label : t, done: false, ...(date ? { on: date } : {}) }] })
   }
 
   if (steps.length === 0 && !adding) {
@@ -833,26 +848,51 @@ function Steps({ item, closed }: { item: Task; closed: boolean }) {
   return (
     <div style={{ ...card, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span style={{ ...eyebrow, marginBottom: 4 }}>Steps{steps.length ? ` · ${done}/${steps.length}` : ''}</span>
-      {steps.map(x => (
-        <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>
-          <button type="button" onClick={() => toggle(x.id)} aria-pressed={x.done} aria-label={x.done ? `Undo ${x.title}` : `Done: ${x.title}`}
-            style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', display: 'flex', color: x.done ? 'var(--good-ink)' : 'var(--line2)' }}>
-            <Sym name={x.done ? 'check_circle' : 'radio_button_unchecked'} fill={x.done} size={22} />
-          </button>
-          <span style={{ flex: 1, fontSize: 14, color: x.done ? 'var(--t3)' : 'var(--t1)', textDecoration: x.done ? 'line-through' : 'none', fontWeight: next?.id === x.id ? 700 : 500, overflowWrap: 'anywhere' }}>{x.title}</span>
-          {next?.id === x.id && <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--info-soft)', color: 'var(--info-ink)' }}>Next</span>}
-          {!closed && <button type="button" onClick={() => remove(x.id)} aria-label={`Remove ${x.title}`} style={{ border: 0, background: 'none', padding: 4, cursor: 'pointer', color: 'var(--t4)', display: 'flex' }}><Sym name="close" size={16} /></button>}
-        </div>
-      ))}
+      {shown.map(x => {
+        const v = stepView(x, on)
+        return (
+          <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40 }}>
+            <button type="button" onClick={() => toggle(x.id)} aria-pressed={x.done} aria-label={x.done ? `Undo ${v.label}` : `Done: ${v.label}`}
+              style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', display: 'flex', color: x.done ? 'var(--good-ink)' : 'var(--line2)' }}>
+              <Sym name={x.done ? 'check_circle' : 'radio_button_unchecked'} fill={x.done} size={22} />
+            </button>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: x.done ? 'var(--t3)' : 'var(--t1)', textDecoration: x.done ? 'line-through' : 'none', fontWeight: next?.id === x.id ? 700 : 500, overflowWrap: 'anywhere' }}>{v.label}</span>
+            {next?.id === x.id && !v.date && <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'var(--info-soft)', color: 'var(--info-ink)' }}>Next</span>}
+            <StepDate date={v.date} done={x.done} on={on} disabled={closed} onPick={d => setDate(x, d)} />
+            {!closed && <button type="button" onClick={() => remove(x.id)} aria-label={`Remove ${v.label}`} style={{ border: 0, background: 'none', padding: 4, cursor: 'pointer', color: 'var(--t4)', display: 'flex' }}><Sym name="close" size={16} /></button>}
+          </div>
+        )
+      })}
       {!closed && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40 }}>
           <Sym name="add" size={22} style={{ color: 'var(--t4)' }} />
-          <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }} onBlur={add}
+          <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
+            onBlur={e => { if (!e.relatedTarget?.closest('[data-step-date]')) add() }}
             autoFocus={adding && steps.length === 0} placeholder={steps.length ? 'Add a step' : 'First step, like “get 3 quotes”'} enterKeyHint="done" aria-label="Add a step"
             style={{ flex: 1, border: 0, background: 'transparent', outline: 'none', fontSize: 16, color: 'var(--t1)', minWidth: 0, fontFamily: 'inherit', padding: 0 }} />
+          {/* typed first: the date goes on it now; nothing typed yet: it waits for the next step */}
+          <StepDate date={newOn || undefined} on={on} onPick={d => { if (text.trim() && d) add(d); else setNewOn(d) }} />
         </div>
       )}
     </div>
+  )
+}
+
+/** A step's date chip: tap to pick or change it (the native date picker sits over it) */
+function StepDate({ date, done, on, disabled, onPick }: { date?: string; done?: boolean; on: string; disabled?: boolean; onPick: (d: string) => void }) {
+  const d = date ? daysBetween(on, date) : null
+  const tone = !date || done ? { bg: 'transparent', ink: 'var(--t3)' }
+    : d! < 0 ? { bg: 'var(--warn-soft)', ink: 'var(--warn-ink)' }
+    : d! <= 1 ? { bg: 'var(--info-soft)', ink: 'var(--info-ink)' }
+    : { bg: 'var(--sunk)', ink: 'var(--t2)' }
+  const text = !date ? null : done ? dayLabel(date) : d! < 0 ? `Missed · ${dayLabel(date)}` : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : format(parseISO(date), d! < 7 ? 'EEE d MMM' : 'd MMM')
+  if (disabled) return text ? <span style={{ fontSize: 12, fontWeight: 600, color: tone.ink, flex: 'none' }}>{text}</span> : null
+  return (
+    <label data-step-date="" tabIndex={-1} style={{ position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 4, height: 28, padding: date ? '0 9px' : '0 4px', borderRadius: 999, background: tone.bg, color: tone.ink, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontVariantNumeric: 'tabular-nums' }}>
+      {text ?? <Sym name="calendar_month" size={18} />}
+      <input type="date" value={date ?? ''} onChange={e => onPick(e.target.value)} aria-label={date ? `Change date, ${text}` : 'Add a date'}
+        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', fontSize: 16, width: '100%' }} />
+    </label>
   )
 }
 

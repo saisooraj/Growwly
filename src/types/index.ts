@@ -374,6 +374,7 @@ export interface Subtask {
   id: string
   title: string
   done: boolean
+  on?: string   // YYYY-MM-DD the step is for (a Plans step: a vaccine shot, an appointment)
 }
 
 export type TaskPriority = 'immediate' | 'this-week' | 'later' | 'someday'

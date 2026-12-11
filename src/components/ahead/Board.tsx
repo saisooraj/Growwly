@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import toast from 'react-hot-toast'
 import {
-  boardItems, budgetOf, isGet, dayLabel, daysBetween, neededOf, nextStep, saveMoney, getMoney, homeMoney, inboxOf, isOpen, kindOf, moneyOf, progressOf, reasonsNow, revisitOf, stageOf, targetHit,
+  boardItems, stepLine, budgetOf, isGet, dayLabel, daysBetween, neededOf, nextStep, saveMoney, getMoney, homeMoney, inboxOf, isOpen, kindOf, moneyOf, progressOf, reasonsNow, revisitOf, stageOf, targetHit,
   touchedOf, tripDates, type AheadCtx, STAGES, STAGE_LABEL,
 } from '@/lib/ahead'
 import type { AheadStage, Task } from '@/types'
@@ -91,7 +91,7 @@ function BoardCard({ t, ctx, on, selected, onOpen, onDragStart, onDragEnd }: {
     const r = revisitOf(t)
     const n = neededOf(t)
     const step = nextStep(t)
-    const lead = n ? `Needed ${dayLabel(n)}` : step ? `Next: ${step.title}` : t.options?.length ? `${t.options.length} option${t.options.length === 1 ? '' : 's'}`
+    const lead = n ? `Needed ${dayLabel(n)}` : step ? `Next: ${stepLine(step, on)}` : t.options?.length ? `${t.options.length} option${t.options.length === 1 ? '' : 's'}`
       : r && r > on ? (t.revisitPayday ? 'After payday' : `Back ${dayLabel(r)}`)
       : idle >= 30 ? `Idle ${idle} days`
       : parent?.title ?? ''

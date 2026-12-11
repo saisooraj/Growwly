@@ -5,7 +5,7 @@ import { Sym, MONO } from '@/components/transactions/TxnSheetParts'
 import { formatCurrencyFullOrMask, formatCurrencyOrMask } from '@/lib/maskedMoney'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import {
-  deliveriesOf, budgetOf, dayLabel, glyphOf, kindOf, neededOf, nextStep, progressOf, revisitOf, stageOf, stepCount, touchedOf, tripDates, daysBetween,
+  deliveriesOf, stepLine, budgetOf, dayLabel, glyphOf, kindOf, neededOf, nextStep, progressOf, revisitOf, stageOf, stepCount, touchedOf, tripDates, daysBetween,
   isGet, isOpen, leafMoney, moneyOf, ownFit, planCategoryFit, targetHit, type AheadCtx, type Money, STAGE_LABEL,
 } from '@/lib/ahead'
 import type { AheadStage, Task } from '@/types'
@@ -127,7 +127,7 @@ export function subOf(t: Task, ctx: AheadCtx, on: string, opts: { showParent?: b
   const neededBit = needed ? (() => { const d = daysBetween(on, needed); return d < 0 ? `Needed ${dayLabel(needed)}, passed` : d === 0 ? 'Needed today' : `Needed by ${dayLabel(needed)}` })() : null
   const step = nextStep(t)
   const steps = stepCount(t)
-  const stepBit = step ? `Next: ${step.title}` : steps.total ? `All ${steps.total} steps done` : null
+  const stepBit = step ? `Next: ${stepLine(step, on)}` : steps.total ? `All ${steps.total} steps done` : null
   if (kind === 'group') {
     const p = progressOf(t, ctx)
     const budget = budgetOf(t, ctx)

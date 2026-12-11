@@ -2,9 +2,9 @@
 
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import toast from 'react-hot-toast'
-import { addDays, format } from 'date-fns'
+import { addDays, format, parseISO } from 'date-fns'
 import {
-  ageLabel, boardItems, isGet, dayLabel, homeMoney, inboxOf, isClosed, isOpen, isThought, kindOf, moneyOf, neededOf, nextStep, noteOf, reasonsLater, reasonsNow, saveMoney, getMoney, stepCount,
+  ageLabel, stepLine, toggleStepIn, boardItems, isGet, dayLabel, homeMoney, inboxOf, isClosed, isOpen, isThought, kindOf, moneyOf, neededOf, nextStep, noteOf, reasonsLater, reasonsNow, saveMoney, getMoney, stepCount,
   stageOf, totalOf, ownBudgets, readyByCategory, type AheadCtx, type CategoryFit, type Money, type Reason,
 } from '@/lib/ahead'
 import type { AheadStage, Task } from '@/types'
@@ -127,6 +127,7 @@ export function catLabel(c: Pick<CategoryFit, 'name' | 'kind'>): string {
 // ── Worth a look ─────────────────────────────────────────────────────────────
 
 export const REASON_LOOK: Record<Reason['kind'], { icon: string; color: string }> = {
+  step:   { icon: 'event', color: 'var(--info-ink)' },
   target: { icon: 'trending_down', color: 'var(--good-ink)' },
   needed: { icon: 'flag', color: 'var(--bad-ink)' },
   soon:   { icon: 'schedule', color: 'var(--warn-ink)' },
@@ -330,7 +331,7 @@ function ThoughtRow({ t, on, onOpen, children, expanded }: { t: Task; on: string
           <span style={{ fontSize: 12, color: 'var(--t3)', fontFamily: MONO, flex: 'none' }}>{ageLabel(t.createdAt, on)}</span>
         </div>
         {note && <span style={{ fontSize: 12.5, color: 'var(--t2)', overflowWrap: 'anywhere' }}>{note}</span>}
-        {stepCount(t).total > 0 && <span style={{ fontSize: 12, color: 'var(--t3)' }}>{stepCount(t).done}/{stepCount(t).total} steps{nextStep(t) ? ` · Next: ${nextStep(t)!.title}` : ''}</span>}
+        {stepCount(t).total > 0 && <span style={{ fontSize: 12, color: 'var(--t3)' }}>{stepCount(t).done}/{stepCount(t).total} steps{nextStep(t, on) ? ` · Next: ${stepLine(nextStep(t, on)!, on)}` : ''}</span>}
         {neededOf(t) && <span style={{ fontSize: 12, color: 'var(--bad-ink)', fontWeight: 600 }}>Needed by {dayLabel(neededOf(t)!)}</span>}
         {t.url && <span style={{ fontSize: 12, color: 'var(--t3)', display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden' }}><Sym name="link" size={15} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.url.replace(/^https?:\/\/(www\.)?/, '')}</span></span>}
       </div>
@@ -486,7 +487,7 @@ export function Revisit({ ctx, payday, on, onBack, onOpen, panel }: { ctx: Ahead
   const later = useMemo(() => reasonsLater(ctx, payday, on), [ctx, payday, on])
   const drop = useUndoDrop()
   const { del, confirm } = useDelete(ctx.all)
-  const empty = now.length === 0 && later.payday.length === 0 && later.later.length === 0 && later.needed.length === 0
+  const empty = now.length === 0 && later.payday.length === 0 && later.later.length === 0 && later.needed.length === 0 && later.steps.length === 0
 
   const keep = async (t: Task) => { await patchItem(t, {}, 'Still want it'); toast.success('Kept') }
   const snooze = async (t: Task) => {
@@ -512,7 +513,7 @@ export function Revisit({ ctx, payday, on, onBack, onOpen, panel }: { ctx: Ahead
         <h1 className="page-title" style={{ fontWeight: 800, letterSpacing: '-0.03em' }}>Revisit</h1>
         <div style={{ fontSize: 13, color: 'var(--t3)' }}>Reasons to look again, and what’s needed by when.</div>
       </div>
-      {empty && <Empty>Nothing to look at. A plan comes back here when a price hits your target, a trip gets close, it’s payday, a needed-by date is two weeks out, or it sits untouched for a month.</Empty>}
+      {empty && <Empty>Nothing to look at. A plan comes back here when a price hits your target, a trip gets close, it’s payday, a dated step is a day away, a needed-by date is two weeks out, or it sits untouched for a month.</Empty>}
 
       {now.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -526,6 +527,11 @@ export function Revisit({ ctx, payday, on, onBack, onOpen, panel }: { ctx: Ahead
                   <span style={{ fontSize: 12, color: 'var(--t2)' }}>{r.line}</span>
                 </span>
               </button>
+              {r.kind === 'step' && r.step && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => patchItem(r.item, { subtasks: toggleStepIn(r.item, r.step!.id) }, `Done: ${r.step!.title}`)} style={actBtn()}>Done</button>
+                </div>
+              )}
               {(r.kind === 'stale' || r.kind === 'back') && (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button type="button" onClick={() => r.kind === 'back' ? patchItem(r.item, { revisitOn: undefined, revisitPayday: undefined, dueDate: undefined }, 'Looked again') : keep(r.item)} style={actBtn()}>{r.kind === 'back' ? 'Seen it' : 'Keep'}</button>
@@ -539,10 +545,27 @@ export function Revisit({ ctx, payday, on, onBack, onOpen, panel }: { ctx: Ahead
         </div>
       )}
 
+      {later.steps.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={eyebrow}>Steps coming up</span>
+          {later.steps.map(({ item, step, label, date }) => (
+            <button key={`${item.id}-${step.id}`} type="button" onClick={() => onOpen(item.id)}
+              style={{ ...card, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--t1)' }}>
+              <span style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--sunk)', color: 'var(--t2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Sym name="event" size={19} /></span>
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+                <span style={{ fontSize: 12, color: 'var(--t3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</span>
+              </span>
+              <span style={{ fontFamily: MONO, fontSize: 13, color: 'var(--t2)', flex: 'none' }}>{format(parseISO(date), 'EEE d MMM')}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {later.needed.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={eyebrow}>Needed by</span>
-          {later.needed.map(({ item, date }) => row(item, <span style={{ fontFamily: MONO, fontSize: 13, color: 'var(--t2)' }}>{dayLabel(date)}</span>, nextStep(item) ? `Next: ${nextStep(item)!.title}` : isThought(item) ? 'Thought' : undefined))}
+          {later.needed.map(({ item, date }) => row(item, <span style={{ fontFamily: MONO, fontSize: 13, color: 'var(--t2)' }}>{dayLabel(date)}</span>, nextStep(item, on) ? `Next: ${stepLine(nextStep(item, on)!, on)}` : isThought(item) ? 'Thought' : undefined))}
         </div>
       )}
       {later.payday.length > 0 && (

@@ -66,7 +66,52 @@ export const neededOf = (t: Task): string | undefined =>
 // ── Steps ────────────────────────────────────────────────────────────────────
 
 export const stepsOf = (t: Task): Subtask[] => t.subtasks ?? []
-export const nextStep = (t: Task): Subtask | undefined => stepsOf(t).find(s => !s.done)
+
+/** A step's date: the one set on it, else one written in its title ("Day 3 : 14/12/2026"), which is
+ *  then left out of the label. Steps written before steps had dates keep working. */
+export function stepView(x: Subtask, on = today()): { label: string; date?: string } {
+  if (x.on) return { label: x.title, date: x.on }
+  const f = findDate(x.title, on)
+  if (!f) return { label: x.title }
+  const label = (x.title.slice(0, f.start) + ' ' + x.title.slice(f.end)).replace(/\s+(?:on|by|at)\s*$/i, '').replace(/\s*[:\-–—,|@]\s*$/, '').replace(/^\s*[:\-–—,|@]\s*/, '').replace(/\s+/g, ' ').trim()
+  return { label: label || x.title, date: f.date }
+}
+
+/** Steps in the order they happen: by date once any has one (undated ones after), else as added */
+export function orderedSteps(t: Task, on = today()): Subtask[] {
+  const s = stepsOf(t)
+  if (!s.some(x => stepView(x, on).date)) return s
+  return [...s].sort((a, b) => (stepView(a, on).date ?? '9999').localeCompare(stepView(b, on).date ?? '9999'))
+}
+
+export const nextStep = (t: Task, on = today()): Subtask | undefined => orderedSteps(t, on).find(s => !s.done)
+
+/** The item's steps with one ticked or unticked */
+export const toggleStepIn = (t: Task, id: string): Subtask[] => stepsOf(t).map(x => x.id === id ? { ...x, done: !x.done } : x)
+
+/** "Day 3 · today", "Day 3 · 14 Dec", "Day 3 · was due 14 Dec" */
+export function stepLine(x: Subtask, on = today()): string {
+  const v = stepView(x, on)
+  if (!v.date) return v.label
+  const d = daysBetween(on, v.date)
+  return `${v.label} · ${x.done ? dayLabel(v.date) : d < 0 ? `was due ${dayLabel(v.date)}` : d === 0 ? 'today' : d === 1 ? 'tomorrow' : dayLabel(v.date)}`
+}
+
+/** Undone dated steps of open plans, earliest first */
+export function datedSteps(ctx: AheadCtx, on = today()): { item: Task; step: Subtask; label: string; date: string }[] {
+  const out: { item: Task; step: Subtask; label: string; date: string }[] = []
+  for (const t of ctx.all) {
+    if (!isOpen(t)) continue
+    const parent = t.parentId ? ctx.byId.get(t.parentId) : undefined
+    if (parent && isClosed(parent)) continue
+    for (const x of stepsOf(t)) {
+      if (x.done) continue
+      const v = stepView(x, on)
+      if (v.date) out.push({ item: t, step: x, label: v.label, date: v.date })
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date))
+}
 export function stepCount(t: Task): { done: number; total: number } {
   const s = stepsOf(t)
   return { done: s.filter(x => x.done).length, total: s.length }
@@ -367,7 +412,7 @@ export function nextPayday(settings: UserSettings | null | undefined, on = today
 
 // ── Revisit ──────────────────────────────────────────────────────────────────
 
-export type ReasonKind = 'target' | 'needed' | 'soon' | 'due' | 'back' | 'stale'
+export type ReasonKind = 'step' | 'target' | 'needed' | 'soon' | 'due' | 'back' | 'stale'
 
 /** How close "needed by" has to be before it shows in Worth a look */
 export const NEEDED_DAYS = 14
@@ -376,6 +421,7 @@ export interface Reason {
   key: string
   kind: ReasonKind
   item: Task
+  step?: Subtask     // a dated step whose day has come
   head: string       // "Hit your target price", "8 days away"
   line: string
 }
@@ -391,6 +437,24 @@ export function reasonsNow(ctx: AheadCtx, fmt: (n: number) => string, on = today
   // "Not now" (a future bring-back date) quiets nudges too; a needed-by date still shows
   const waiting = (t: Task) => snoozed(t) || (!!revisitOf(t) && revisitOf(t)! > on)
 
+  // A dated step (a shot, an appointment) comes first: tomorrow, today, or missed. Shown whatever the
+  // plan's snooze, like a needed-by date: it's a day you set.
+  const byItem = new Map<string, { step: Subtask; label: string; date: string }[]>()
+  for (const s of datedSteps(ctx, on)) {
+    if (daysBetween(on, s.date) > 1) continue
+    byItem.set(s.item.id, [...(byItem.get(s.item.id) ?? []), s])
+  }
+  for (const [id, steps] of Array.from(byItem.entries())) {
+    const first = steps[0]
+    const d = daysBetween(on, first.date)
+    const more = steps.length > 1 ? ` · ${steps.length - 1} more` : ''
+    push({
+      key: `step-${id}-${first.step.id}`, kind: 'step', item: ctx.byId.get(id)!, step: first.step,
+      head: d < 0 ? 'Step missed' : d === 0 ? 'Step today' : 'Step tomorrow',
+      line: `${first.label}${d < 0 ? `, was due ${dayLabel(first.date)}` : d === 0 ? ' is today' : ' is tomorrow'}${more}`,
+    })
+  }
+
   for (const t of ctx.all) {
     const n = neededOf(t)
     if (!n || !isOpen(t)) continue
@@ -399,7 +463,7 @@ export function reasonsNow(ctx: AheadCtx, fmt: (n: number) => string, on = today
     const step = nextStep(t)
     const head = d < 0 ? `Needed by ${dayLabel(n)}, passed` : d === 0 ? 'Needed today' : d === 1 ? 'Needed tomorrow' : `Needed in ${d} days`
     const left = isThought(t) || isGet(t) ? 0 : leafMoney(t, ctx).booked + leafMoney(t, ctx).estimate
-    const line = step ? `Next: ${step.title}`
+    const line = step ? `Next: ${stepLine(step, on)}`
       : isThought(t) ? 'Still a loose thought'
       : stageOf(t) === 'ready' ? (left ? `Ready · ~${fmt(left)} to pay` : 'Ready, just needs doing')
       : `Still ${STAGE_LABEL[stageOf(t)].toLowerCase()}`
@@ -444,7 +508,10 @@ export function reasonsNow(ctx: AheadCtx, fmt: (n: number) => string, on = today
 }
 
 /** Plans waiting for a later date: after payday, then later (a date you set, or snoozed) */
-export function reasonsLater(ctx: AheadCtx, payday: string, on = today()): { payday: Task[]; later: { item: Task; date: string }[]; needed: { item: Task; date: string }[] } {
+export function reasonsLater(ctx: AheadCtx, payday: string, on = today()): {
+  payday: Task[]; later: { item: Task; date: string }[]; needed: { item: Task; date: string }[]
+  steps: { item: Task; step: Subtask; label: string; date: string }[]   // dated steps after tomorrow
+} {
   const paydayList: Task[] = []
   const later: { item: Task; date: string }[] = []
   const needed: { item: Task; date: string }[] = []
@@ -462,7 +529,8 @@ export function reasonsLater(ctx: AheadCtx, payday: string, on = today()): { pay
   }
   later.sort((a, b) => a.date.localeCompare(b.date))
   needed.sort((a, b) => a.date.localeCompare(b.date))
-  return { payday: paydayList, later, needed }
+  const steps = datedSteps(ctx, on).filter(s => daysBetween(on, s.date) > 1)
+  return { payday: paydayList, later, needed, steps }
 }
 
 // ── Inbox ────────────────────────────────────────────────────────────────────
@@ -674,6 +742,23 @@ function readDate(text: string, on: string): { date: string; rest: string } | nu
   if (d.getMonth() !== month) return null
   s = s.slice(m[0].length)
   return { date: format(d, 'yyyy-MM-dd'), rest: s }
+}
+
+// Inside a step's text: "14/12/2026", "14-12-26", "14/12", "14 Dec", "Dec 14". Strict on purpose, so
+// "2-3 kg rice" or "Market 5" aren't read as dates: numbers need a slash or a year, months full words.
+const MONTH_WORD = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+const DATE_IN_TEXT = new RegExp(
+  `\\b(?:\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2}/\\d{1,2}|\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH_WORD}(?:\\s+\\d{4})?|${MONTH_WORD}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?)\\b`, 'i')
+
+export function findDate(text: string, on = today()): { date: string; start: number; end: number } | null {
+  const m = text.match(DATE_IN_TEXT)
+  if (!m || m.index == null) return null
+  const d = readDate(m[0], on)
+  if (!d) return null
+  // a written year wins over the nearest-date guess ("Dec 14 2027")
+  const y = m[0].match(/\b(\d{4})$/)
+  const date = y && !/^\d{1,2}[/.-]/.test(m[0]) ? `${y[1]}${d.date.slice(4)}` : d.date
+  return { date, start: m.index, end: m.index + m[0].length }
 }
 
 const clean = (s: string) => s
