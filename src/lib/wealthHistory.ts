@@ -1,4 +1,4 @@
-import { accrueEpfBalance, computePpfBalance, EPF_DEFAULT_RATE } from '@/lib/retirement'
+import { computePpfBalance, epfBalanceLog, epfBalanceOn } from '@/lib/retirement'
 import { goldPricesFrom22k, legacyGoldPurchases, priceForKarat } from '@/lib/gold'
 import { calcOutstanding } from '@/lib/loans'
 import { efMoveOf } from '@/lib/efBalance'
@@ -11,7 +11,7 @@ import type { AssetKind, Liability, Transaction } from '@/types'
 //   • Market holdings: units / shares / grams held on that day × that day's price. Units bought
 //     or sold later (linked transactions, gold lots and sales) are taken back out; units entered
 //     without a date are treated as held all along.
-//   • EPF accrues by month from its dated balance, backwards too; PPF replays deposits to that day.
+//   • EPF steps through the balances entered, each from its date; PPF replays deposits to that day.
 //   • Balances with no price (FD, cash, property…) sit at today's value, less linked money that
 //     arrived after that day. The Emergency Fund and unlinked savings replay their transactions.
 //   • Loans follow their EMI schedule; cards stay at their balance.
@@ -54,10 +54,6 @@ const day = (s: string | undefined | null) => (s ? s.slice(0, 10) : '')
 const after = (date: string | undefined | null, d: string) => !!date && day(date) > d
 const noonOf = (d: string) => new Date(`${d}T12:00:00`)
 
-function wholeMonths(from: string, to: string): number {
-  return Math.max(0, (+to.slice(0, 4) - +from.slice(0, 4)) * 12 + (+to.slice(5, 7) - +from.slice(5, 7)))
-}
-
 /** Last price on or before `d`; the earliest one when `d` is before the series starts. */
 function priceOn(s: PriceSeries | undefined | null, d: string): number | null {
   if (!s?.dates.length) return null
@@ -82,6 +78,7 @@ export function historyStart(inputs: WealthInputs, today: string): string {
   for (const a of inputs.assets) {
     see(a.createdAt)
     see(a.balanceAsOf)
+    a.balanceHistory?.forEach(e => see(e.date))
     see(a.ppfStartDate)
     a.contributions?.forEach(c => see(c.date))
     a.ppfDeposits?.forEach(p => see(p.date))
@@ -155,21 +152,9 @@ export function holdingValueOn(a: AssetWithValue, d: string, ph: PriceHistory, c
       return v
     }
 
-    case 'epf': {
-      if (!(a.value > 0)) return 0
-      const asOf = day(a.balanceAsOf)
-      const input = { balance: a.value, asOf: a.balanceAsOf, monthlyContribution: a.monthlyContribution, annualRate: a.annualRate }
-      if (!asOf || d >= asOf) return accrueEpfBalance({ ...input, now: noonOf(d) })
-      // Before the balance date: undo each month's credit and interest, the same steps run backwards
-      const key = `${a.id}:${d.slice(0, 7)}`
-      if (cache.has(key)) return cache.get(key)!
-      const r = (a.annualRate ?? EPF_DEFAULT_RATE) / 100 / 12
-      let bal = a.value
-      for (let i = Math.min(wholeMonths(d, asOf), 600); i > 0 && bal > 0; i--) bal = (bal - (a.monthlyContribution ?? 0)) / (1 + r)
-      const v = Math.max(0, Math.round(bal))
-      cache.set(key, v)
-      return v
-    }
+    case 'epf':
+      // The balance entered last on or before `d`; before the first update, that first balance
+      return epfBalanceOn(epfBalanceLog(a), d)
 
     case 'ppf': {
       const all = a.ppfDeposits ?? []

@@ -16,6 +16,7 @@ import { growthSince, lifetimeReturns } from '@/lib/wealthGrowth'
 import { linkedTransactionIds, vehicleKinds } from '@/lib/holdingLinks'
 import { calcEMI, calcOutstanding, monthsRemaining } from '@/lib/loans'
 import { computeValue, type AssetWithValue } from '@/lib/assetValuation'
+import { localDay, withEpfBalance } from '@/lib/retirement'
 import { useLivePricesState } from '@/hooks/useLivePrices'
 import { usePullToRefresh } from '@/components/layout/PullToRefresh'
 import { useFirePlan } from '@/hooks/useFirePlan'
@@ -297,6 +298,15 @@ export default function NetWorthPage() {
       await setUserSettings(user.uid, { savingsOpeningBalances: { ...openingBalances, [vehicle]: amount } })
       await refresh()
       toast.success('Prior balance saved')
+    } catch { toast.error('Failed to save') }
+  }
+
+  // EPF: today's passbook balance, added to the ones entered before (today's replaces an earlier one from today)
+  async function updateEpfBalance(a: Asset, balance: number) {
+    try {
+      await updateAsset(a.id, withEpfBalance(a, localDay(), balance))
+      await refresh()
+      toast.success('EPF balance updated')
     } catch { toast.error('Failed to save') }
   }
 
@@ -612,6 +622,7 @@ export default function NetWorthPage() {
           onView={() => viewHoldingTransactions(sheetAsset)}
           onDelete={() => setSheet({ type: 'deleteAsset', id: sheetAsset.id })}
           onAddUnits={() => addUnits(sheetAsset)}
+          onUpdateBalance={async balance => { await updateEpfBalance(sheetAsset, balance); setSheet(null) }}
         />
       )}
       {sheet?.type === 'deleteAsset' && sheetAsset && (

@@ -6,12 +6,13 @@ import { format, parseISO } from 'date-fns'
 import type { AssetWithValue, LivePrices } from '@/lib/assetValuation'
 import type { Liability } from '@/types'
 import { legacyGoldPurchases } from '@/lib/gold'
-import { holdingDetail, holdingLogoOf, holdingMono, holdingName, investedOf } from './MyAssetsSection'
+import { epfBalanceLog, epfUpdateStatus } from '@/lib/retirement'
+import { holdingDetail, holdingLogoOf, holdingMono, holdingName, investedOf, shortDay } from './MyAssetsSection'
 import { ActionRow, EYEBROW, Fact, KIND_LABEL, Sheet, SheetHead, kindColor, kindTint, maskWith, pc, rs } from './nwUi'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { liabilityLogo } from '@/lib/logos'
 
-const maskFact = (masked: boolean) => ([k, v]: [string, string]) => ({ k, v: masked && v.startsWith('₹') ? '₹ ••••' : v })
+const maskFact = (masked: boolean) => ([k, v]: [string, string]) => ({ k, v: masked && v.includes('₹') ? '₹ ••••' : v })
 const day = (iso?: string) => { try { return iso ? format(parseISO(iso), 'd MMM yyyy') : '—' } catch { return '—' } }
 const monthYear = (iso?: string) => { try { return iso ? format(parseISO(iso), 'MMM yyyy') : '—' } catch { return '—' } }
 
@@ -33,8 +34,11 @@ function holdingFacts(a: AssetWithValue, prices: LivePrices): [string, string][]
       const lots = legacyGoldPurchases(a)
       return [['Weight', `${a.value.toFixed(2)}g`], ['Purchases', String(lots.length)], ['Invested', invS], ['22K today', prices.gold ? `₹${Math.round(prices.gold.price22k).toLocaleString('en-IN')}/g` : '—']]
     }
-    case 'epf':
-      return [['Balance as of', day(a.balanceAsOf)], ['Monthly credit', a.monthlyContribution ? `₹${a.monthlyContribution.toLocaleString('en-IN')}` : '—'], ['Rate', `${a.annualRate ?? '—'}% p.a.`], ['Contributed', invS]]
+    case 'epf': {
+      const { last, previous } = epfUpdateStatus(a)
+      return [['Last updated', day(last)], ['Change since last', previous ? rs(a.currentValue - previous.balance, true) : '—'],
+        ['Updates', String(epfBalanceLog(a).length)], ['Monthly credit', a.monthlyContribution ? `₹${a.monthlyContribution.toLocaleString('en-IN')}` : '—']]
+    }
     case 'ppf':
       return [['Deposits', String(a.ppfDeposits?.filter(d => !d.interest).length ?? 0)], ['Rate', `${a.annualRate ?? 7.1}% p.a.`], ['Invested', invS], ['Opened', monthYear(a.ppfStartDate)]]
     case 'nps':
@@ -44,14 +48,18 @@ function holdingFacts(a: AssetWithValue, prices: LivePrices): [string, string][]
   }
 }
 
-export function HoldingSheet({ asset, prices, masked, onClose, onEdit, onLog, onView, onDelete, onAddUnits }: {
+export function HoldingSheet({ asset, prices, masked, onClose, onEdit, onLog, onView, onDelete, onAddUnits, onUpdateBalance }: {
   asset: AssetWithValue; prices: LivePrices; masked: boolean
   onClose: () => void; onEdit: () => void; onLog: () => void; onView: () => void; onDelete: () => void; onAddUnits: () => void
+  onUpdateBalance: (balance: number) => Promise<void>
 }) {
   const M = maskWith(masked)
   const inv = investedOf(asset)
   const g = inv != null ? asset.currentValue - inv : null
   const gp = inv ? (g! / inv) * 100 : null
+  const epf = asset.kind === 'epf' ? epfUpdateStatus(asset) : null
+  const [balance, setBalance] = useState('')
+  const [saving, setSaving] = useState(false)
   return (
     <Sheet onClose={onClose} label={holdingName(asset)}>
       <SheetHead mono={holdingMono(asset)} tint={kindTint(asset.kind)} logo={holdingLogoOf(asset, prices)} name={holdingName(asset)} onClose={onClose}
@@ -59,9 +67,28 @@ export function HoldingSheet({ asset, prices, masked, onClose, onEdit, onLog, on
       <div>
         <div className="nw-num" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-.035em' }}>{M(rs(asset.currentValue), false)}</div>
         <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2, color: g == null || g === 0 ? 'var(--text-3)' : g > 0 ? 'var(--good-ink)' : 'var(--bad-ink)' }}>
-          {g == null || gp == null ? 'No cost price — not counted in returns' : `${masked ? pc(gp) : `${rs(g, true)} · ${pc(gp)}`} all time`}
+          {epf ? `Passbook balance · updated ${shortDay(epf.last)}`
+            : g == null || gp == null ? 'No cost price — not counted in returns' : `${masked ? pc(gp) : `${rs(g, true)} · ${pc(gp)}`} all time`}
         </div>
       </div>
+      {epf && (
+        <form
+          onSubmit={async e => {
+            e.preventDefault()
+            const n = Number(balance)
+            if (!(n > 0)) return
+            setSaving(true)
+            try { await onUpdateBalance(n) } finally { setSaving(false) }
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: epf.due ? '12px 14px' : 0, borderRadius: 14, background: epf.due ? 'var(--warn-soft)' : 'transparent' }}
+        >
+          <span className="nw-label">{epf.due ? 'A month since the last update. Enter today’s balance' : 'Update balance'}</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input className="nw-input" type="number" inputMode="decimal" min="0" placeholder="Total balance in your passbook" value={balance} onChange={e => setBalance(e.target.value)} aria-label="EPF balance today" autoFocus={epf.due} style={{ flex: 1 }} />
+            <button type="submit" disabled={saving || !(Number(balance) > 0)} style={{ height: 48, padding: '0 16px', borderRadius: 12, border: 'none', background: 'var(--brand)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none', opacity: saving || !(Number(balance) > 0) ? 0.5 : 1 }}>{saving ? 'Saving…' : 'Save'}</button>
+          </div>
+        </form>
+      )}
       {asset.pendingTransactionIds.length > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--warn-soft)' }}>
           <div style={{ flex: 1 }}>

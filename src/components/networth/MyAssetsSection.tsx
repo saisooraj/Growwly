@@ -1,7 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { format, parseISO } from 'date-fns'
 import { legacyGoldPurchases } from '@/lib/gold'
+import { epfUpdateStatus } from '@/lib/retirement'
 import type { AssetWithValue, LivePrices } from '@/lib/assetValuation'
 import type { AssetKind } from '@/types'
 import { holdingLogo } from '@/lib/logos'
@@ -26,6 +28,17 @@ export const holdingMono = (a: AssetWithValue) => a.kind === 'gold_grams' ? gold
 export const holdingLogoOf = (a: AssetWithValue, prices?: LivePrices) => holdingLogo(a, code => prices?.mf?.[code]?.schemeName)
 export const holdingName = (a: AssetWithValue) => a.name || (a.kind === 'gold_grams' ? `${goldKarat(a)} Gold` : a.ticker ?? a.schemeCode ?? KIND_LABEL[a.kind])
 
+/** "21 Nov" this year, "21 Nov 2025" before it */
+export function shortDay(iso: string): string {
+  try {
+    const d = parseISO(iso)
+    return format(d, d.getFullYear() === new Date().getFullYear() ? 'd MMM' : 'd MMM yyyy')
+  } catch { return iso }
+}
+
+/** An EPF holding whose balance was last entered a month or more ago */
+export const epfUpdateDue = (a: AssetWithValue) => a.kind === 'epf' && epfUpdateStatus(a).due
+
 /** "8,412.306 units · invested ₹5,20,000" */
 export function holdingDetail(a: AssetWithValue): string {
   const deposits = a.ppfDeposits?.filter(d => !d.interest).length ?? 0
@@ -34,7 +47,7 @@ export function holdingDetail(a: AssetWithValue): string {
     a.kind === 'mutual_fund' && a.units ? `${a.units.toLocaleString('en-IN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} units` :
     a.kind === 'stocks' && a.quantity ? `${a.quantity} shares · avg ₹${(a.avgBuyPrice ?? 0).toLocaleString('en-IN')}` :
     a.kind === 'gold_grams' ? `${a.value.toFixed(2)}g · ${lots} purchase${lots === 1 ? '' : 's'}` :
-    a.kind === 'epf' ? `est. from ${a.balanceAsOf ?? 'snapshot'}${a.monthlyContribution ? ` · +₹${a.monthlyContribution.toLocaleString('en-IN')}/mo` : ''}` :
+    a.kind === 'epf' ? `Updated ${shortDay(epfUpdateStatus(a).last)}` :
     a.kind === 'ppf' ? `${deposits} deposit${deposits === 1 ? '' : 's'} · ${a.annualRate ?? 7.1}%` :
     a.kind === 'nps' ? (a.npsHoldings?.length ? `${a.npsHoldings.length} scheme${a.npsHoldings.length === 1 ? '' : 's'} · live NAV` : 'manual corpus') :
     a.kind === 'post_office' ? a.postOfficeScheme ?? '' : ''
@@ -154,9 +167,13 @@ export default function MyAssetsSection({ assets, prices, masked, lifetime, upda
                       <span style={{ fontSize: 14.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{KIND_LABEL[c.k]}</span>
                       <span className="nw-mono" style={{ fontSize: 10.5, color: 'var(--text-3)', padding: '2px 6px', borderRadius: 6, background: 'var(--surface-2)' }}>{pct.toFixed(1)}%</span>
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-                      {c.inv != null ? `Invested ${M(rs(c.inv))}` : `${c.items.length} holding${c.items.length > 1 ? 's' : ''} · no cost price`}
-                    </div>
+                    {c.k === 'epf' && c.items.some(epfUpdateDue) ? (
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--warn-ink)', marginTop: 2 }}>Balance update due</div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
+                        {c.inv != null ? `Invested ${M(rs(c.inv))}` : `${c.items.length} holding${c.items.length > 1 ? 's' : ''} · no cost price`}
+                      </div>
+                    )}
                   </div>
                   <div style={{ textAlign: 'right', flex: 'none' }}>
                     <div className="nw-num" style={{ fontSize: 14.5, fontWeight: 600 }}>{M(rs(c.value))}</div>
@@ -191,6 +208,16 @@ export default function MyAssetsSection({ assets, prices, masked, lifetime, upda
                               >
                                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--warn)' }} />
                                 {M(rs(Math.abs(a.pendingAmount)))} awaiting units · Add units
+                              </button>
+                            )}
+                            {epfUpdateDue(a) && (
+                              <button
+                                type="button" onClick={e => { e.stopPropagation(); onOpen(a) }}
+                                title="A month has passed since the balance was last entered"
+                                style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 8px', borderRadius: 999, border: 'none', background: 'var(--warn-soft)', color: 'var(--warn-ink)', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                              >
+                                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--warn)' }} />
+                                A month old · Tap to update
                               </button>
                             )}
                           </div>

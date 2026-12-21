@@ -1,4 +1,4 @@
-import { accrueEpfBalance, computePpfBalance } from '@/lib/retirement'
+import { computePpfBalance, epfBalanceLog, epfBalanceOn } from '@/lib/retirement'
 import { legacyGoldPurchases, priceForKarat } from '@/lib/gold'
 import type { AssetWithValue, LivePrices } from '@/lib/assetValuation'
 
@@ -29,11 +29,6 @@ function dayBefore(isoDay: string): Date {
   const d = new Date(`${isoDay}T00:00:00`)
   d.setDate(d.getDate() - 1)
   return d
-}
-
-/** Whole calendar months between two dates — the step accrueEpfBalance moves in. */
-function monthsBetween(from: Date, to: Date): number {
-  return Math.max(0, (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth()))
 }
 
 // Unit-based holding: units held now at today's price, less the units held at the start at the
@@ -107,17 +102,12 @@ export function holdingGrowthSince(
     }
 
     case 'epf': {
-      // Balance accrues in monthly steps of interest + contribution from a dated snapshot
-      if (!(a.value > 0)) return none
-      const startDate = dayBefore(since)
-      const input = { balance: a.value, asOf: a.balanceAsOf, monthlyContribution: a.monthlyContribution, annualRate: a.annualRate }
-      const valueStart = accrueEpfBalance({ ...input, now: startDate })
-      const valueNow = accrueEpfBalance({ ...input, now })
-      const asOf = a.balanceAsOf ? new Date(a.balanceAsOf) : now
-      if (isNaN(asOf.getTime())) return none
-      const steps = Math.min(monthsBetween(asOf, now), 600) - Math.min(monthsBetween(asOf, startDate), 600)
-      const added = Math.max(0, steps) * (a.monthlyContribution ?? 0)
-      return { returns: valueNow - valueStart - added, added }
+      // What the balance rose by since the last entry before the cycle. The passbook doesn't
+      // split out interest, so the whole rise counts as money added (mostly salary credits).
+      const log = epfBalanceLog(a)
+      const before = log.filter(e => e.date < since)
+      const startValue = before.length ? before[before.length - 1].balance : epfBalanceOn(log, since)
+      return { returns: 0, added: a.currentValue - startValue }
     }
 
     case 'ppf': {

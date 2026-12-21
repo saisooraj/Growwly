@@ -1,4 +1,4 @@
-import { accrueEpfBalance, computePpfBalance, npsCorpus } from '@/lib/retirement'
+import { computePpfBalance, npsCorpus } from '@/lib/retirement'
 import { legacyGoldPurchases, goldPurchaseTotals, goldCurrentValue } from '@/lib/gold'
 import type { Asset } from '@/types'
 
@@ -86,16 +86,10 @@ export function computeValue(asset: Asset, prices: LivePrices): AssetWithValue {
       gainPct = (gain / invested) * 100
     }
   } else if (asset.kind === 'epf') {
-    currentValue = accrueEpfBalance({
-      balance: asset.value,
-      asOf: asset.balanceAsOf,
-      monthlyContribution: asset.monthlyContribution,
-      annualRate: asset.annualRate,
-    })
-    if (asset.investedAmount && asset.investedAmount > 0) {
-      gain = currentValue - asset.investedAmount
-      gainPct = (gain / asset.investedAmount) * 100
-    }
+    // The passbook balance as entered. Its interest isn't split out, so there's no cost price
+    // to measure a gain against (an old invested figure would go stale with every update).
+    currentValue = asset.value
+    investedAmount = undefined
   } else if (asset.kind === 'ppf') {
     const p = computePpfBalance({
       startDate: asset.ppfStartDate,

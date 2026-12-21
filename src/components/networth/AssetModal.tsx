@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { format, parse } from 'date-fns'
 import type { Asset, AssetKind, GoldPurchase, NpsHolding, PpfDeposit } from '@/types'
-import { EPF_DEFAULT_RATE, PPF_DEFAULT_RATE, computePpfBalance, npsCorpus } from '@/lib/retirement'
+import { PPF_DEFAULT_RATE, computePpfBalance, localDay, npsCorpus, withEpfBalance } from '@/lib/retirement'
 import { legacyGoldPurchases, goldPurchaseTotals, goldCurrentValue } from '@/lib/gold'
 import { linkSummary } from '@/lib/holdingLinks'
 import { inferCategory, CATEGORY_LABELS } from '@/services/mfCAGR'
@@ -81,10 +81,8 @@ export default function AssetModal({ item, preset, onSave, onClose }: Props) {
 
   // EPF
   const [epfBalance, setEpfBalance]         = useState(item?.kind === 'epf' && item?.value ? String(item.value) : '')
-  const [epfAsOf, setEpfAsOf]               = useState(item?.balanceAsOf ?? todayISO())
+  const [epfAsOf, setEpfAsOf]               = useState(item?.kind === 'epf' && item.balanceAsOf ? item.balanceAsOf.slice(0, 10) : localDay())
   const [epfContribution, setEpfContribution] = useState(item?.monthlyContribution ? String(item.monthlyContribution) : '')
-  const [epfInterest, setEpfInterest]       = useState(item?.kind === 'epf' && item.investedAmount !== undefined && item.value > item.investedAmount ? String(item.value - item.investedAmount) : '')
-  const [epfRate, setEpfRate]               = useState(String(item?.kind === 'epf' && item?.annualRate ? item.annualRate : EPF_DEFAULT_RATE))
 
   // PPF
   const [ppfStart, setPpfStart]             = useState(item?.ppfStartDate ?? '')
@@ -267,10 +265,10 @@ export default function AssetModal({ item, preset, onSave, onClose }: Props) {
         }
       } else if (kind === 'epf') {
         const bal = parseFloat(epfBalance) || 0
-        payload = { ...base, value: bal, balanceAsOf: epfAsOf, annualRate: parseFloat(epfRate) || EPF_DEFAULT_RATE,
+        // Kept alongside the balances entered before, so the chart steps through each one
+        const prior = item?.kind === 'epf' ? item : { value: bal, balanceAsOf: epfAsOf, createdAt: epfAsOf }
+        payload = { ...base, ...withEpfBalance(prior, epfAsOf, bal),
           ...(parseFloat(epfContribution) > 0 ? { monthlyContribution: parseFloat(epfContribution) } : {}),
-          // What was paid in is the balance less the interest it has earned
-          ...(parseFloat(epfInterest) > 0 ? { investedAmount: Math.max(0, bal - parseFloat(epfInterest)) } : {}),
         }
       } else if (kind === 'ppf') {
         const deposits = [...ppfDeposits.filter(d => d.amount > 0 && d.date), ...ppfInterestEntry]
@@ -481,24 +479,13 @@ export default function AssetModal({ item, preset, onSave, onClose }: Props) {
                 <input className="nw-input" type="number" inputMode="decimal" min="0" placeholder="From passbook" value={epfBalance} onChange={e => setEpfBalance(e.target.value)} autoFocus={!item} />
               </Field>
               <Field label="Balance as of">
-                <input className="nw-input" type="date" max={todayISO()} value={epfAsOf} onChange={e => setEpfAsOf(e.target.value)} />
+                <input className="nw-input" type="date" max={localDay()} value={epfAsOf} onChange={e => setEpfAsOf(e.target.value)} />
               </Field>
             </div>
-            <div style={two}>
-              <Field label="Monthly credit (optional)">
-                <input className="nw-input" type="number" inputMode="decimal" min="0" placeholder="Employee + employer" value={epfContribution} onChange={e => setEpfContribution(e.target.value)} />
-              </Field>
-              <Field label="Rate % p.a.">
-                <input className="nw-input" type="number" inputMode="decimal" min="0" step="0.05" value={epfRate} onChange={e => setEpfRate(e.target.value)} />
-              </Field>
-            </div>
-            <Field label="Interest so far (optional)">
-              <input className="nw-input" type="number" inputMode="decimal" min="0" placeholder="Total interest in your passbook" value={epfInterest} onChange={e => setEpfInterest(e.target.value)} />
+            <Field label="Monthly credit (optional)">
+              <input className="nw-input" type="number" inputMode="decimal" min="0" placeholder="Employee + employer" value={epfContribution} onChange={e => setEpfContribution(e.target.value)} />
             </Field>
-            {parseFloat(epfBalance) > 0 && parseFloat(epfInterest) > 0 && preview('Balance',
-              `Contributed ₹${Math.max(0, parseFloat(epfBalance) - parseFloat(epfInterest)).toLocaleString('en-IN')} + interest ₹${parseFloat(epfInterest).toLocaleString('en-IN')}`,
-              rs(parseFloat(epfBalance) || 0))}
-            {note('EPFO has no public API. The balance is estimated forward from this snapshot using the rate and monthly credit — refresh it from your passbook now and then.')}
+            {note('Enter the total balance from your passbook. It stays exactly as entered: nothing is added for interest. Update it each month and the app reminds you once a month has passed. The monthly credit is only used in your FIRE plan.')}
           </>
         )}
 

@@ -636,6 +636,12 @@ export interface GoldPurchase {
   included?: boolean     // linked as gold the holding already contained (see AssetContribution.included)
 }
 
+/** One EPF passbook balance, as entered on a day */
+export interface EpfBalanceEntry {
+  date: string    // ISO day
+  balance: number
+}
+
 export interface Asset {
   id: string
   userId: string
@@ -655,10 +661,11 @@ export interface Asset {
   avgBuyPrice?: number   // average buy price per share
   // Common for MF + stocks (what was put in)
   investedAmount?: number
-  // EPF — balance auto-accrues from the snapshot between manual updates
+  // EPF — the passbook balance as last entered; it doesn't grow on its own between updates
   balanceAsOf?: string       // ISO date the `value` balance was accurate
-  monthlyContribution?: number // total credited each month (employee + employer)
-  annualRate?: number        // % p.a. (EPF ~8.25, PPF ~7.1); also used as PPF rate override
+  balanceHistory?: EpfBalanceEntry[] // every balance entered, oldest first (drives the chart)
+  monthlyContribution?: number // total credited each month (employee + employer); FIRE planning only
+  annualRate?: number        // PPF rate override (% p.a.); older EPF holdings may still carry one, unused
   // PPF — value computed from deposit history + statutory quarterly rates
   ppfStartDate?: string
   ppfDeposits?: PpfDeposit[]
