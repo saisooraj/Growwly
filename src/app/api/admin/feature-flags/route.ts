@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb, verifyAdminToken, FieldValue } from '@/lib/firebaseAdmin'
+import { adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
 import { rateLimit, getIp } from '@/lib/rateLimit'
 
 export async function GET(req: NextRequest) {

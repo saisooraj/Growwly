@@ -73,7 +73,3 @@ export function formatCycleRange(start: string, end: string): string {
   return `${format(parseISO(start), 'MMM d')} – ${format(parseISO(end), 'MMM d')}`
 }
 
-// Whether a budget month is using a custom override
-export function isCycleOverridden(budgetMonth: string, settings?: UserSettings | null): boolean {
-  return !!(settings?.cycleOverrides?.[budgetMonth])
-}

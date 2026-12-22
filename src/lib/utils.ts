@@ -1,11 +1,6 @@
-import { type ClassValue, clsx } from 'clsx'
-import { format, subDays, startOfWeek, endOfWeek, parseISO, isWithinInterval } from 'date-fns'
+import { format, parseISO, isWithinInterval } from 'date-fns'
 import type { Transaction, MonthlySummary, Category, UserSettings, Borrowing } from '@/types'
 import { getCycleRange, getCycleMonthForDate } from './cycle'
-
-export function cn(...inputs: ClassValue[]) {
-  return clsx(inputs)
-}
 
 // Compact amounts for tight spots: ₹950, ₹12.5K, ₹4.8L, ₹2.35Cr. Negatives get a leading minus
 // ("−₹1.8L"). A value that would round up to the next tier's threshold moves up a tier, so
@@ -71,18 +66,6 @@ export function getTransactionsForMonth(
   return transactions.filter((t) =>
     isWithinInterval(parseISO(t.date), { start: parseISO(start), end: parseISO(end) })
   )
-}
-
-export function getTransactionsForWeek(
-  transactions: Transaction[],
-  date: Date = new Date()
-): Transaction[] {
-  const start = startOfWeek(date, { weekStartsOn: 1 })
-  const end = endOfWeek(date, { weekStartsOn: 1 })
-  return transactions.filter((t) => {
-    const d = parseISO(t.date)
-    return isWithinInterval(d, { start, end })
-  })
 }
 
 export function buildMonthlySummary(
@@ -271,21 +254,6 @@ export const TRANSFER_KINDS = [
 // totals) but reduce/raise true cash flow. A contribution moves cash into a
 // vehicle; a withdrawal pulls it back out.
 
-export const SAVINGS_KINDS = [
-  {
-    id: 'savings_contribution' as const,
-    label: 'Contribution',
-    sub: 'Money moved into savings',
-    dir: 'out' as const,
-  },
-  {
-    id: 'savings_withdrawal' as const,
-    label: 'Withdrawal',
-    sub: 'Money pulled back out',
-    dir: 'in' as const,
-  },
-] as const
-
 // Default vehicle names. Names intentionally match the legacy expense categories
 // they replace (Emergency Fund, SIP / Investments, Gold) so migration is lossless.
 export const SAVINGS_VEHICLES: string[] = [
@@ -433,18 +401,6 @@ export const CATEGORY_COLORS: Record<string, string> = {
   'Dividends / Interest': '#84cc16',
   'Bonus / Gift': '#f97316',
   'Other Income': '#84cc16',
-}
-
-export function computeMoneyStreak(transactions: Transaction[], noSpendDays: string[]): number {
-  const txDates    = new Set(transactions.map(t => t.date))
-  const noSpendSet = new Set(noSpendDays)
-  let streak = 0
-  for (let i = 1; i <= 365; i++) {
-    const d = format(subDays(new Date(), i), 'yyyy-MM-dd')
-    if (txDates.has(d) || noSpendSet.has(d)) streak++
-    else break
-  }
-  return streak
 }
 
 export function computeLongestMoneyStreak(transactions: Transaction[], noSpendDays: string[]): number {

@@ -435,7 +435,6 @@ export default function BorrowingsScreen() {
   const nOweYou = openPeople.filter(p => p.lent > 0).length
   const nPending = openPeople.reduce((a, p) => a + p.open.filter(x => x.type === 'borrowed').length, 0)
   const overdueBorrowed = openPeople.flatMap(p => p.open.filter(x => x.overdue && x.type === 'borrowed').map(x => ({ p, x })))
-  const sumTone: Tone = net > 0 ? 'good' : net < 0 ? 'bad' : 'neutral'
 
   // ── Needs attention: overdue money you owe first, then overdue owed to you, then due this week ─
 

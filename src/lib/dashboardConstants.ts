@@ -3,9 +3,6 @@ export const DEFAULT_CARD_ORDER = [
   'upcoming', 'news', 'emergency', 'savings', 'loans', 'goals', 'trends',
 ]
 
-// The setup tray isn't reorderable (it always sits last) but can be turned off
-export const HIDEABLE_EXTRAS = ['tray']
-
 export const CARD_LABELS: Record<string, string> = {
   month:     'Month: health score, verdict and pace',
   attention: 'Needs attention',

@@ -81,13 +81,3 @@ export async function verifySession(cookie: string): Promise<SessionPayload | nu
   }
 }
 
-export function sessionCookieOptions(maxAge: number = SESSION_MAX_AGE) {
-  return [
-    `${SESSION_COOKIE}`,
-    `Max-Age=${maxAge}`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Strict',
-    process.env.NODE_ENV === 'production' ? 'Secure' : '',
-  ].filter(Boolean).join('; ')
-}

@@ -323,39 +323,3 @@ export function coastNumber(target: number, annualReturn: number, months: number
   return target / growth(annualReturn, Math.max(0, months))
 }
 
-// ── Chart series ──────────────────────────────────────────────────────────────
-
-export interface ChartPoint {
-  year: number
-  age: number | null
-  /** Portfolio per scenario, nominal. */
-  conservative: number
-  moderate: number
-  optimistic: number
-  /** FI target per scenario, nominal (each scenario has its own withdrawal rate). */
-  target: Record<ScenarioKey, number>
-  /** SIP paid in the last month of this year, per the shared step-up. */
-  sip: number
-}
-
-export function buildChartSeries(input: PlanInput, a: FireAssumptions, years: number): ChartPoint[] {
-  const months = Math.max(1, Math.round(years)) * 12
-  const paths = Object.fromEntries(SCENARIO_KEYS.map(k => [k, projectPath({
-    start: input.portfolio, startSip: input.monthlySip, stepUp: a.stepUp,
-    annualReturn: a.returns[k], months,
-  })])) as Record<ScenarioKey, Path>
-  const out: ChartPoint[] = []
-  for (let y = 0; y <= months / 12; y++) {
-    const m = y * 12
-    out.push({
-      year: y,
-      age: input.age != null ? input.age + y : null,
-      conservative: paths.conservative.balance[m],
-      moderate: paths.moderate.balance[m],
-      optimistic: paths.optimistic.balance[m],
-      target: Object.fromEntries(SCENARIO_KEYS.map(k => [k, fiTargetAt(input.spend, a, a.withdrawalRates[k], m)])) as Record<ScenarioKey, number>,
-      sip: m === 0 ? input.monthlySip : paths.moderate.sip[m],
-    })
-  }
-  return out
-}

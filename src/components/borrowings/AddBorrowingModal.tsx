@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
 import { X, Calculator } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'

@@ -86,7 +86,6 @@ const BADGE: CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 4, height: 20, padding: '0 7px', borderRadius: 999,
   fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', lineHeight: 1,
 }
-export const badgeStyle = (tone: Tone): CSSProperties => ({ ...BADGE, background: TONE[tone][0], color: TONE[tone][1] })
 export const pillStyle = (tone: Tone, big = false): CSSProperties => ({
   ...BADGE, height: big ? 26 : 22, padding: big ? '0 10px' : '0 8px', fontSize: big ? 12 : 11,
   background: TONE[tone][0], color: TONE[tone][1],
