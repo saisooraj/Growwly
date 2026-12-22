@@ -50,6 +50,8 @@ export function useChat(engine: ChatEngine = 'groq', cardContext?: string) {
   const upcomingPayments = useAppStore(s => s.upcomingPayments)
   const assets          = useAppStore(s => s.assets)
   const liabilities     = useAppStore(s => s.liabilities)
+  const tasks           = useAppStore(s => s.tasks)
+  const scribbles       = useAppStore(s => s.scribbles)
 
   const [messages, setMessages]             = useState<ChatMessage[]>([])
   const [pendingAction, setPendingAction]   = useState<PendingAction | null>(null)
@@ -152,7 +154,7 @@ export function useChat(engine: ChatEngine = 'groq', cardContext?: string) {
         model: providerConfig.claudeModel,
         note,
         context,
-        data: { transactions, budgets, projects, borrowings, emergencyFund, settings, savingsGoals, upcomingExpenses, upcomingPayments, assets, liabilities },
+        data: { transactions, budgets, projects, borrowings, emergencyFund, settings, savingsGoals, upcomingExpenses, upcomingPayments, assets, liabilities, tasks, scribbles },
         image: photo,
         profile: loadAiProfile(user.uid),
         onEvent: ev => {
@@ -232,7 +234,7 @@ export function useChat(engine: ChatEngine = 'groq', cardContext?: string) {
       setTurnStartedAt(null)
     }
   }, [user, loading, providerConfig.claudeModel, addMessage,
-      transactions, budgets, projects, borrowings, emergencyFund, settings, savingsGoals, upcomingExpenses, upcomingPayments, assets, liabilities])
+      transactions, budgets, projects, borrowings, emergencyFund, settings, savingsGoals, upcomingExpenses, upcomingPayments, assets, liabilities, tasks, scribbles])
 
   const sendMessage = useCallback(async (content: string, photo?: ChatPhoto) => {
     if (!user?.uid || loading) return

@@ -6,6 +6,7 @@ import { LOCAL_TOOLS } from '@/lib/ai/tools/registry'
 import { WEALTH_TOOLS } from '@/lib/ai/tools/wealth'
 import { ANALYSIS_TOOLS } from '@/lib/ai/tools/analysis'
 import { MEMORY_TOOLS } from '@/lib/ai/tools/memoryTools'
+import { NOTES_TOOLS } from '@/lib/ai/tools/notes'
 import { loadProvidedUserData } from '@/lib/ai/tools/data'
 import { localAppOrigin, TOOL_SERVER_MARK } from '@/lib/ai/local/request'
 
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
   // Answers from the copy of the user's data the browser sent with the chat message: no Firestore reads
   // Prices and news come from this same app's /api/market routes, at the address it really answers on
   const marketBase = await localAppOrigin(req).catch(() => `http://127.0.0.1:${req.nextUrl.port || '3000'}`)
-  const reply = await handleMcpRequest(body, { tools: [...LOCAL_TOOLS, ...WEALTH_TOOLS, ...ANALYSIS_TOOLS, ...MEMORY_TOOLS] }, { userId, load: loadProvidedUserData, marketBase })
+  const reply = await handleMcpRequest(body, { tools: [...LOCAL_TOOLS, ...NOTES_TOOLS, ...WEALTH_TOOLS, ...ANALYSIS_TOOLS, ...MEMORY_TOOLS] }, { userId, load: loadProvidedUserData, marketBase })
   return reply ? NextResponse.json(reply) : new NextResponse(null, { status: 202 })
 }
 

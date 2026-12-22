@@ -61,6 +61,10 @@ export function describeStep(tool: string, input: Record<string, unknown> = {}):
     }
     case 'project_growth':
       return typeof input.endMonth === 'string' ? `Projecting it forward to ${monthName(input.endMonth)}` : 'Projecting it forward'
+    case 'get_scribbles':
+      return typeof input.pad === 'string' && input.pad ? `Reading your ${input.pad.replace(/^#+/, '')} scribbles` : 'Checking scribbles waiting to be logged'
+    case 'get_plans':
+      return typeof input.plan === 'string' && input.plan ? `Reading your plan for ${input.plan}` : input.closed ? 'Looking at finished plans' : 'Looking through your Plans'
     case 'get_fuel_log': return 'Reading your fuel log and mileage'
     case 'get_memory': return 'Checking what I remember'
     case 'remember': {

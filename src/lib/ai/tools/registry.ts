@@ -12,6 +12,7 @@ import { computePulse, HEALTH_MAX } from '@/lib/pulse'
 import { buildEfPayback } from '@/lib/efPayback'
 import { buildBudgetPlan } from '@/lib/budgetPlan'
 import { FUEL_CATEGORY, mileageFor } from '@/lib/fuel'
+import { buildCtx, datedPlans, isSave, today as plansToday, type AheadCtx } from '@/lib/ahead'
 import type { Transaction, TransactionType } from '@/types'
 import type { PendingAction } from '@/lib/ai/types'
 import type { LoadUserData, UserData } from './data'
@@ -47,6 +48,32 @@ function paidByUpcoming(d: UserData): Map<string, number> {
   const paid = new Map<string, number>()
   for (const p of d.upcomingPayments) paid.set(p.upcomingId, (paid.get(p.upcomingId) ?? 0) + p.amount)
   return paid
+}
+
+/** Plans with their money context, built as the Plans page builds it (components/ahead/useAhead). */
+export function plansCtxOf(d: UserData): AheadCtx {
+  return buildCtx(d.tasks ?? [], d.transactions, d.projects,
+    buildBudgetPlan(d.transactions, d.budgets, d.settings, getCycleMonth(d.settings), d.borrowings))
+}
+
+/** Bookings to pay and money expected in that have a date: the Upcoming page's "From Plans" card. */
+export function plansInUpcoming(d: UserData, until?: string) {
+  const on = plansToday()
+  return datedPlans(plansCtxOf(d)).filter(x => !until || x.date <= until).map(x => ({
+    plan: x.item.title, direction: x.dir === 'out' ? 'to pay' : 'expected in', amount: round(x.amount), date: x.date,
+    ...(x.date < on ? { overdue: true } : {}), ...(isSave(x.item) ? { isSaving: true } : {}),
+  }))
+}
+
+/** What's jotted in Scribbles but missing from every figure until it's logged. */
+function scribblesWaiting(d: UserData) {
+  const waiting = (d.scribbles ?? []).filter(s => s.status === 'pending')
+  if (!waiting.length) return undefined
+  return {
+    notes: waiting.length,
+    total: round(waiting.reduce((s, x) => s + x.amount, 0)),
+    oldest: waiting.reduce((m, s) => (s.date < m ? s.date : m), waiting[0].date),
+  }
 }
 
 export function str(args: Record<string, unknown>, key: string): string | undefined {
@@ -247,7 +274,9 @@ const getOverview: ToolDef = {
     '(payday to payday, or calendar months); the current budget month in full (thisCycle: income, spending, savings, ' +
     'lending, carry forward, net cashflow, free cash, daily budget, spend by category and every budget with its status); ' +
     'last budget month in brief (lastCycle, without budgets); the emergency fund; savings goals; totals owed to and by the ' +
-    'user; bills and expected income due in the next 30 days with what is still unpaid; the category and savings-vehicle ' +
+    'user; bills and expected income due in the next 30 days with what is still unpaid; dated bookings and money expected ' +
+    'from Plans in the same 30 days (fromPlansIn30Days, not part of any bill total or free cash); spends jotted in Scribbles and not logged yet ' +
+    '(scribblesNotLogged: missing from every figure here; the total is whole bills, not the user\'s share); the category and savings-vehicle ' +
     'names in use; and how far back the records go. Call it first for any question about the current state of their money. ' +
     CYCLE_FIELDS,
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -285,6 +314,8 @@ const getOverview: ToolDef = {
           flow: u.flowType ?? 'expense', overdue: u.dueDate < today,
           ...(u.flowType === 'savings' ? { savingsVehicle: u.savingsVehicle } : {}),
         })),
+      fromPlansIn30Days: plansInUpcoming(d, in30),
+      scribblesNotLogged: scribblesWaiting(d),
       categories: categoriesOf(d),
       savingsVehicles: savingsVehiclesOf(d),
       transactionCount: d.transactions.length,
@@ -633,7 +664,8 @@ const getUpcoming: ToolDef = {
     'Bills, planned savings (flow "savings": a SIP or deposit into savingsVehicle, logged as a savings contribution, not ' +
     'spending) and expected income on the Upcoming page, soonest first: label, flow, amount, due date, what has ' +
     'been paid against it, what remains, and whether it is settled, overdue or repeats monthly. Overdue items with money ' +
-    'still left are always included, whatever the window.',
+    'still left are always included, whatever the window. Returned as items; fromPlans is the page\'s separate "From Plans" ' +
+    'card: dated bookings still to pay and money expected in, which the page keeps out of its own totals. See get_plans for the plans themselves.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -649,7 +681,7 @@ const getUpcoming: ToolDef = {
     const today = format(new Date(), 'yyyy-MM-dd')
     const until = format(addDays(new Date(), days), 'yyyy-MM-dd')
     const paid = paidByUpcoming(d)
-    return d.upcomingExpenses
+    const items = d.upcomingExpenses
       .filter(u => u.dueDate <= until)
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
       .map(u => {
@@ -663,6 +695,7 @@ const getUpcoming: ToolDef = {
         }
       })
       .filter(u => args.includeSettled === true || !u.settled)
+    return { items, fromPlans: plansInUpcoming(d, until) }
   },
 }
 

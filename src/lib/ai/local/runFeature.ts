@@ -40,7 +40,7 @@ export async function runAiFeature<T>(
         transactions: s.transactions, budgets: s.budgets, projects: s.projects, borrowings: s.borrowings,
         emergencyFund: s.emergencyFund, settings: s.settings, savingsGoals: s.savingsGoals,
         upcomingExpenses: s.upcomingExpenses, upcomingPayments: s.upcomingPayments,
-        assets: s.assets, liabilities: s.liabilities,
+        assets: s.assets, liabilities: s.liabilities, tasks: s.tasks, scribbles: s.scribbles,
       },
     }),
   })

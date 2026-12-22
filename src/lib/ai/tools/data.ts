@@ -5,7 +5,7 @@
 import { adminDb } from '@/lib/firebaseAdmin'
 import type {
   Transaction, Budget, Project, Borrowing, EmergencyFund, UserSettings,
-  SavingsGoal, UpcomingExpense, UpcomingPayment, Asset, Liability,
+  SavingsGoal, UpcomingExpense, UpcomingPayment, Asset, Liability, Task, Scribble,
 } from '@/types'
 
 async function byUser<T>(collection: string, userId: string): Promise<T[]> {
@@ -30,6 +30,8 @@ export interface UserData {
   upcomingPayments: UpcomingPayment[]
   assets?: Asset[]                 // holdings and loans: sent by the local app only (wealth tools)
   liabilities?: Liability[]
+  tasks?: Task[]                   // Plans and Scribbles: also local only (see ./notes)
+  scribbles?: Scribble[]
 }
 
 export type LoadUserData = (userId: string) => Promise<UserData>
@@ -69,6 +71,8 @@ export function parseProvidedData(raw: unknown): UserData | null {
     upcomingPayments: list('upcomingPayments'),
     assets: list('assets'),
     liabilities: list('liabilities'),
+    tasks: list('tasks'),
+    scribbles: list('scribbles'),
   }
 }
 
