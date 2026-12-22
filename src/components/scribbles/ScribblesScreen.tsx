@@ -21,6 +21,7 @@ import ConvertSheet from './ConvertSheet'
 import SettleSheet from './SettleSheet'
 import PadCard from './PadCard'
 import { Avatar, PadTile, eyebrow, useIsPhone } from './parts'
+import Cat from '@/components/ui/Cat'
 
 const NUDGE_DAYS = 5 // a pad's oldest scribble turns amber after this many days
 
@@ -122,7 +123,7 @@ function Inbox() {
         <FirstRun onStart={() => openScribble()} />
       ) : (
         <>
-          <div style={{ marginTop: 16, borderRadius: 22, padding: 18, color: '#fff', background: 'linear-gradient(135deg, var(--brand-deep), var(--brand))', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ position: 'relative', marginTop: 16, borderRadius: 22, padding: 18, color: '#fff', background: 'linear-gradient(135deg, var(--brand-deep), var(--brand))', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={{ fontSize: 14, opacity: 0.9 }}>{pendingCount ? 'Off your books right now' : 'All caught up'}</span>
             <span style={{ fontFamily: MONO, fontSize: 34, fontWeight: 600, letterSpacing: '-.02em' }}>{money(pendingTotal)}</span>
             <span style={{ fontSize: 13, opacity: 0.9 }}>
@@ -130,6 +131,7 @@ function Inbox() {
                 ? `${pendingCount} scribble${pendingCount === 1 ? '' : 's'} across ${open.length} pad${open.length === 1 ? '' : 's'}${oldest > 0 ? ` · oldest ${oldest} day${oldest === 1 ? '' : 's'}` : ''}`
                 : 'Every scribble is logged, settled or archived'}
             </span>
+            <Cat mood={pendingCount ? 'writing' : 'relaxed'} size={76} sticker style={{ position: 'absolute', right: 14, top: 10 }} />
           </div>
 
           {open.length > 0 && (
@@ -192,6 +194,7 @@ function FirstRun({ onStart, tag }: { onStart: () => void; tag?: string }) {
   ]
   return (
     <div style={{ ...card, borderRadius: 22, marginTop: 22, padding: '22px 18px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <Cat mood="writing" size={120} style={{ alignSelf: 'center' }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.01em', lineHeight: 1.2 }}>Jot it now.<br />Sort it later.</span>
         <span style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--t2)' }}>When the bill arrives and nobody knows who&apos;s paying for what, just write it down here.</span>
@@ -327,6 +330,7 @@ function PadView({ tag, onLog }: { tag: string; onLog: (s: Scribble) => void }) 
 
       {shown.length === 0 && (
         <div style={{ padding: '28px 8px', textAlign: 'center', fontSize: 13.5, color: 'var(--t3)' }}>
+          <Cat mood={active === 'pending' ? 'relaxed' : 'sleeping'} size={96} style={{ margin: '0 auto 10px' }} />
           {active === 'pending' ? 'Nothing left to log on this pad.' : active === 'done' ? 'Nothing logged or settled yet.' : 'Nothing archived.'}
         </div>
       )}

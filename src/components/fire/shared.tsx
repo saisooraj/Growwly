@@ -7,7 +7,7 @@ import type { ScenarioKey } from '@/lib/fire'
 import type { ValueSource } from '@/lib/fireInputs'
 
 export const MASK = '₹ •••'
-export const MONO = "'Geist Mono', ui-monospace, monospace"
+export const MONO = "var(--font-mono)"
 
 /** ₹ in lakhs / crores: ₹5.49 Cr, ₹18.2 L, ₹4.35 L, ₹48,808. */
 export function fmtShort(v: number | null | undefined, masked = false): string {

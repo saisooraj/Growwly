@@ -4,6 +4,8 @@ const withPWA = require('@ducanh2912/next-pwa').default({
   cacheOnFrontEndNav: true,
   aggressiveFrontEndNavCaching: true,
   customWorkerSrc: 'src/worker',
+  // The Cat theme's pictures: cached when first shown, not downloaded by everyone on install
+  publicExcludes: ['!noprecache/**/*', '!cats/**/*'],
 })
 
 const securityHeaders = [

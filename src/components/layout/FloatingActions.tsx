@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
+import { CatOr } from '@/components/ui/Cat'
 
 const HIDDEN_PAGES = new Set(['/chat', '/login'])
 
@@ -44,7 +45,7 @@ export default function FloatingActions() {
         onPointerUp={e => (e.currentTarget.style.transform = 'scale(1)')}
         onPointerLeave={e => (e.currentTarget.style.transform = 'scale(1)')}
       >
-        <Sparkles size={22} strokeWidth={1.8} />
+        <CatOr mood="head" size={38} sticker><Sparkles size={22} strokeWidth={1.8} /></CatOr>
       </button>
     </>
   )

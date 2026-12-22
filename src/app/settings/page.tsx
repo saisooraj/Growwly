@@ -21,6 +21,7 @@ import ShortcutsSection from '@/components/settings/ShortcutsSection'
 import AchievementsSection from '@/components/settings/AchievementsSection'
 import DataSection from '@/components/settings/DataSection'
 import HelpSection, { APP_VERSION } from '@/components/settings/HelpSection'
+import Cat from '@/components/ui/Cat'
 
 type SectionKey = 'profile' | 'money' | 'notif' | 'appear' | 'short' | 'ach' | 'data' | 'help'
 
@@ -170,6 +171,7 @@ function Desktop({ body }: { body: (k: SectionKey, compact: boolean) => ReactNod
   return (
     <>
       <header style={{ position: 'sticky', top: 0, zIndex: 5, display: 'flex', alignItems: 'center', gap: 12, padding: '18px 48px', background: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
+        <Cat mood="idle" size={52} />
         <div style={{ minWidth: 0 }}>
           <h1 className="page-title">Settings</h1>
           <div style={{ fontSize: 13, color: 'var(--mut)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Synced to your account · {user?.email}</div>
@@ -224,7 +226,7 @@ function Desktop({ body }: { body: (k: SectionKey, compact: boolean) => ReactNod
                   <span style={{ fontSize: 12, color: 'var(--mut)' }}>{SECTION[r.key].label}</span>
                 </button>
               ))}
-              {results.length === 0 && <div style={{ padding: 10, fontSize: 13, color: 'var(--mut)' }}>{NO_MATCH}</div>}
+              {results.length === 0 && <div style={{ padding: 10, fontSize: 13, color: 'var(--mut)' }}><Cat mood="search" size={88} style={{ marginBottom: 8 }} />{NO_MATCH}</div>}
             </div>
           )}
         </nav>
@@ -325,7 +327,11 @@ function PhoneRoot({ open, pushOn }: { open: (k: SectionKey) => void; pushOn: bo
 
   return (
     <div style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 10px) 16px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <h1 className="page-title" style={{ padding: '0 4px' }}>Settings</h1>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <h1 className="page-title" style={{ padding: '0 4px' }}>Settings</h1>
+        {/* Sitting on the search box */}
+        <Cat mood="idle" size={64} style={{ margin: '-16px 14px -18px 0' }} />
+      </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 12px', borderRadius: 12, background: 'color-mix(in oklch, var(--ink) 6%, transparent)', color: 'var(--mut)' }}>
         <Sym name="search" size={19} />
         <input
@@ -346,7 +352,7 @@ function PhoneRoot({ open, pushOn }: { open: (k: SectionKey) => void; pushOn: bo
               {row(SECTION[r.key].icon, r.label, SECTION[r.key].label, true, i === 0)}
             </button>
           ))}
-          {results.length === 0 && <div style={{ padding: 16, fontSize: 14, color: 'var(--mut)' }}>{NO_MATCH}</div>}
+          {results.length === 0 && <div style={{ padding: 16, fontSize: 14, color: 'var(--mut)' }}><Cat mood="search" size={88} style={{ marginBottom: 8 }} />{NO_MATCH}</div>}
         </div>
       ) : (
         <>

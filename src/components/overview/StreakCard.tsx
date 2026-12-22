@@ -8,6 +8,7 @@ import { useRefreshData } from '@/hooks/useData'
 import { setUserSettings } from '@/lib/firestore'
 import { useCountUp } from '@/hooks/useCountUp'
 import { computeStreak, lastSevenDays, restorableDays } from './streak'
+import Cat from '@/components/ui/Cat'
 
 export const RESTORE_EVENT = 'ov:restore-streak'
 
@@ -60,6 +61,7 @@ export default function StreakCard({ isNew }: { isNew: boolean }) {
             <div style={{ fontSize: 26, lineHeight: 1 }}>🔥</div>
             <div className="ov-mono" style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1 }}>{isNew ? 0 : count}</div>
             <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2 }}>{isNew ? 'Log today to start a streak' : 'day streak'}</div>
+            <Cat mood={isNew || streak === 0 ? 'sleeping' : 'relaxed'} size={56} style={{ marginLeft: 'auto' }} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4 }}>
             {week.map(d => (

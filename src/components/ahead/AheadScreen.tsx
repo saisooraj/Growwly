@@ -181,7 +181,7 @@ function QuickCapture({ inputRef, onMore }: { inputRef: React.RefObject<HTMLInpu
         style={{ flex: 1, border: 0, background: 'transparent', outline: 'none', fontSize: 13.5, color: 'var(--t1)', minWidth: 0, fontFamily: 'inherit' }} />
       {v.trim()
         ? <button type="button" onClick={() => { onMore(v.trim()); setV('') }} title="More: buy, trip, group, cost" style={{ border: 0, background: 'var(--sunk)', color: 'var(--t2)', borderRadius: 8, height: 30, padding: '0 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>More…</button>
-        : <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 11.5, border: '1px solid var(--line)', borderRadius: 6, padding: '0 6px', color: 'var(--t3)' }}>N</span>}
+        : <span style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, border: '1px solid var(--line)', borderRadius: 6, padding: '0 6px', color: 'var(--t3)' }}>N</span>}
     </div>
   )
 }

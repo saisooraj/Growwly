@@ -26,6 +26,7 @@ import {
 import { auth, googleProvider, db } from '@/lib/firebase'
 import { doc, setDoc, getDoc } from 'firebase/firestore'
 import { logAuthError } from '@/lib/authErrorLogger'
+import { forgetAccent } from '@/lib/catTheme'
 
 export interface AuthContextType {
   user: User | null
@@ -107,6 +108,8 @@ function ssRemove(key: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser]       = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => { if (!loading && !user) forgetAccent() }, [loading, user])
 
   useEffect(() => {
     let cancelled = false

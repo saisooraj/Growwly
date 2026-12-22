@@ -171,7 +171,7 @@ export default function SpendingDonut({ data, rest, total, monthLabel, masked, o
                   </span>
                   <span style={{
                     fontSize: 12.5, fontWeight: 600, color: 'var(--text)',
-                    flexShrink: 0, fontFamily: "'Geist Mono', monospace",
+                    flexShrink: 0, fontFamily: "var(--font-mono)",
                   }}>
                     {masked ? MASK : formatCurrencyFull(item.value)}
                   </span>
@@ -205,7 +205,7 @@ export default function SpendingDonut({ data, rest, total, monthLabel, masked, o
                         <span style={{ flex: 1, fontSize: 11.5, color: 'var(--text-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {getCategoryDisplayName(cat)}
                         </span>
-                        <span style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--text)', flexShrink: 0, fontFamily: "'Geist Mono', monospace" }}>
+                        <span style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--text)', flexShrink: 0, fontFamily: "var(--font-mono)" }}>
                           {masked ? MASK : formatCurrencyFull(val)}
                         </span>
                       </button>

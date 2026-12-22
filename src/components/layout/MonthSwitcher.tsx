@@ -34,7 +34,7 @@ export default function MonthSwitcher() {
         <ChevronLeft size={15} strokeWidth={2.5} />
       </button>
       <div style={{ padding: '0 8px', minWidth: 84, textAlign: 'center' }}>
-        <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.3, fontFamily: "'Geist Mono', monospace" }}>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.3, fontFamily: "var(--font-mono)" }}>
           {getMonthLabel(selectedMonth)}
         </div>
         {range && (

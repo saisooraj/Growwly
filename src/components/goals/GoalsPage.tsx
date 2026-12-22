@@ -27,6 +27,7 @@ import {
   ActionSheet, AddMoney, Celebrate, DeleteConfirm, GoalDetail, GoalForm, NewMenu, ProjectForm,
   type GoalDraft, type ProjectDraft,
 } from './GoalsSheets'
+import Cat, { CatOr } from '@/components/ui/Cat'
 
 type Filter = 'all' | 'goals' | 'projects'
 type OverlayKind = 'detail' | 'addMoney' | 'celebrate' | 'goalForm' | 'projectForm' | 'delete' | 'menu' | 'newMenu'
@@ -34,7 +35,7 @@ const WIDTH: Record<OverlayKind, number> = { detail: 620, goalForm: 580, project
 const LIMIT = 8
 // The local AI flag (lib/ai/local/flag), written out so production builds drop the coach card
 const LOCAL_AI = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_AI_LOCAL === '1'
-const FONT = (w: number, s: number) => `${w} ${s}px 'Plus Jakarta Sans',sans-serif`
+const FONT = (w: number, s: number) => `${w} ${s}px var(--font-sans)`
 
 export default function GoalsPage() {
   const desktop = useIsDesktop()
@@ -343,6 +344,7 @@ export default function GoalsPage() {
 
           {emptyAll && (
             <section style={{ ...card, padding: desktop ? 36 : '24px 18px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+              <Cat mood="saving" size={120} />
               <div style={{ fontFamily: SERIF, fontSize: desktop ? 44 : 34, lineHeight: 1.05, letterSpacing: '-0.01em' }}>Plan for what matters.</div>
               <div style={{ color: 'var(--ink2)', fontSize: 15, maxWidth: 460, textWrap: 'pretty' } as React.CSSProperties}>Save towards a goal, or keep a big one-off spend on budget. Both live here.</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(260px,100%),1fr))', gap: 12 }}>
@@ -382,6 +384,7 @@ export default function GoalsPage() {
                       <IconHeartbeat size={15} stroke={2} />Pulse · {pulse}
                     </div>
                   )}
+                  <Cat mood={behindN ? 'alert' : 'goal'} size={76} sticker style={{ marginLeft: 'auto' }} />
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '22px 28px' }}>
                   {goals.length > 0 && (
@@ -479,7 +482,7 @@ export default function GoalsPage() {
                 </>
               ) : (
                 <div style={{ ...card, padding: '28px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 10 }}>
-                  <Tile size={52} radius={16} bg="var(--brand-soft)" fg="var(--brand-ink)"><IconTargetArrow size={26} stroke={2} /></Tile>
+                  <CatOr mood="saving" size={112}><Tile size={52} radius={16} bg="var(--brand-soft)" fg="var(--brand-ink)"><IconTargetArrow size={26} stroke={2} /></Tile></CatOr>
                   <div style={{ fontWeight: 600, fontSize: 15 }}>No savings goals yet</div>
                   <div style={{ color: 'var(--ink2)', fontSize: 13 }}>Add a goal — trip, phone, home, anything</div>
                   <button onClick={() => open('goalForm', null)} style={{ marginTop: 6, height: 44, padding: '0 20px', border: 0, borderRadius: 999, background: 'var(--brand)', color: '#fff', font: FONT(600, 14), cursor: 'pointer' }}>Add your first goal</button>
@@ -511,7 +514,7 @@ export default function GoalsPage() {
                 </div>
               )) : (
                 <div style={{ ...card, padding: '28px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 10 }}>
-                  <Tile size={52} radius={16} bg="var(--brand-soft)" fg="var(--brand-ink)"><IconCrane size={26} stroke={2} /></Tile>
+                  <CatOr mood="writing" size={112}><Tile size={52} radius={16} bg="var(--brand-soft)" fg="var(--brand-ink)"><IconCrane size={26} stroke={2} /></Tile></CatOr>
                   <div style={{ fontWeight: 600, fontSize: 15 }}>No projects yet</div>
                   <div style={{ color: 'var(--ink2)', fontSize: 13 }}>Add a budget — construction, wedding, any big one-off</div>
                   <button onClick={() => open('projectForm', null)} style={{ marginTop: 6, height: 44, padding: '0 20px', border: 0, borderRadius: 999, background: 'var(--brand)', color: '#fff', font: FONT(600, 14), cursor: 'pointer' }}>Add a project</button>

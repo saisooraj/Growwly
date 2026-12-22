@@ -30,7 +30,7 @@ const linkBtn: CSSProperties = {
   background: 'none', border: 'none', padding: '2px 0', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 700,
   color: 'var(--brand-ink, var(--brand))', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
 }
-const mono: CSSProperties = { fontFamily: "'Geist Mono', ui-monospace, monospace", fontWeight: 600 }
+const mono: CSSProperties = { fontFamily: "var(--font-mono)", fontWeight: 600 }
 
 export default function EmergencyFundForm({ fund, avgSpend = 0, onDone }: {
   fund: EmergencyFund | null

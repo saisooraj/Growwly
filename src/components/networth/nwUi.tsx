@@ -58,7 +58,7 @@ export const CARD: CSSProperties = {
   background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 22, boxShadow: 'var(--elev)',
 }
 export const EYEBROW: CSSProperties = {
-  fontFamily: "'Geist Mono', ui-monospace, monospace", fontSize: 10.5, letterSpacing: '.12em', color: 'var(--text-3)',
+  fontFamily: "var(--font-mono)", fontSize: 10.5, letterSpacing: '.12em', color: 'var(--text-3)',
 }
 export const PILL_BTN: CSSProperties = {
   height: 34, padding: '0 13px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface-2)',

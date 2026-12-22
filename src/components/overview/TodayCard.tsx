@@ -6,6 +6,7 @@ import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek } from
 import { useAppStore } from '@/store/appStore'
 import { CategoryIcon, getCategoryDisplayName } from '@/lib/categoryIcons'
 import { Amt, Pill, Seg, inr, useIsDesk, useMask, useOverviewActions } from './ui'
+import Cat from '@/components/ui/Cat'
 
 type Range = 'today' | '3d' | '7d' | 'custom'
 const RANGES: { id: Range; label: string }[] = [
@@ -82,7 +83,8 @@ export default function TodayCard() {
 
       {txs.length === 0 ? (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 14, borderRadius: 16, border: '1.5px dashed var(--line)' }}>
-          <span style={{ fontSize: 13, color: 'var(--ink2)' }}>{range === 'today' ? 'Nothing spent yet today' : 'Nothing spent in this range'}</span>
+          <Cat mood="sleeping" size={48} />
+          <span style={{ flex: 1, fontSize: 13, color: 'var(--ink2)' }}>{range === 'today' ? 'Nothing spent yet today' : 'Nothing spent in this range'}</span>
           <button onClick={openAdd} className="ov-btn" style={{ fontSize: 13, fontWeight: 800, padding: '8px 14px', borderRadius: 999, background: 'var(--brand)', color: '#fff', whiteSpace: 'nowrap' }}>+ Add expense</button>
         </div>
       ) : (

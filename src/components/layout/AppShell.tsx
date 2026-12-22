@@ -26,6 +26,8 @@ import toast from 'react-hot-toast'
 import { useAuth } from '@/context/AuthContext'
 import { getUnreadAuthAlerts, markAllAlertsRead, type AuthAlertRecord } from '@/lib/authErrorLogger'
 import { setUserSettings } from '@/lib/firestore'
+import { ACCENT_KEY, loadCatFonts } from '@/lib/catTheme'
+import { CatOr } from '@/components/ui/Cat'
 import {
   FALLBACK_TOUR, FALLBACK_SALARY_CYCLE_TIP, fetchActiveAnnouncements, getPlatform,
   isAnnouncementDue, trackAnnouncementEvent,
@@ -106,7 +108,7 @@ function AdminAuthAlertBanner() {
 }
 
 const ACCENT_ATTRS: Record<string, string> = {
-  green: 'green', purple: 'purple', orange: 'orange', pink: 'pink', blue: 'blue', black: 'black',
+  green: 'green', purple: 'purple', orange: 'orange', pink: 'pink', blue: 'blue', black: 'black', cat: 'cat',
 }
 
 // Approximate hex values for each accent (used for favicon SVG + theme-color meta)
@@ -117,6 +119,7 @@ const BRAND_HEX: Record<string, { brand: string; deep: string }> = {
   pink:   { brand: '#ec4899', deep: '#db2777' },
   blue:   { brand: '#0073e5', deep: '#005ab8' },
   black:  { brand: '#111111', deep: '#000000' },
+  cat:    { brand: '#E0712F', deep: '#B4501F' },
 }
 
 function makeFaviconSvg(brand: string, deep: string): string {
@@ -160,13 +163,15 @@ function PullIndicator({ pull, busy }: { pull: number; busy: boolean }) {
           <LoadingDrop size={34} label="Refreshing" style={{ color: 'var(--brand)' }} />
         ) : (
           // Leaf that rotates with pull distance (from design)
-          <Leaf
-            size={18}
-            style={{
-              color: 'var(--brand)',
-              transform: `rotate(${pull * 4}deg)`,
-            }}
-          />
+          <CatOr mood="head" size={28}>
+            <Leaf
+              size={18}
+              style={{
+                color: 'var(--brand)',
+                transform: `rotate(${pull * 4}deg)`,
+              }}
+            />
+          </CatOr>
         )}
       </div>
     </div>
@@ -408,13 +413,18 @@ export default function AppShell({ title, children, fillPage }: Props) {
   }, [])
 
   // ── Accent color + dynamic favicon + theme-color ────────────────────────────
+  const settingsLoaded = !!settings
   useEffect(() => {
-    const accent = settings?.accentColor ?? 'green'
+    // Wait for settings: until then the accent painted early from this device (layout.tsx) stays
+    if (!settings) return
+    const accent = settings.accentColor ?? 'green'
     const attr   = ACCENT_ATTRS[accent] ?? 'green'
 
-    // 1. CSS design token
+    // 1. CSS design token, remembered on the device for the next open
     if (attr === 'green') document.documentElement.removeAttribute('data-accent')
     else document.documentElement.setAttribute('data-accent', attr)
+    if (attr === 'cat') loadCatFonts()
+    try { localStorage.setItem(ACCENT_KEY, attr) } catch {}
 
     // 2. Favicon — swap to an SVG data URL matching the brand gradient
     const { brand, deep } = BRAND_HEX[accent] ?? BRAND_HEX.green
@@ -425,8 +435,8 @@ export default function AppShell({ title, children, fillPage }: Props) {
       iconLink.rel = 'icon'
       document.head.appendChild(iconLink)
     }
-    iconLink.type = 'image/svg+xml'
-    iconLink.href = svgUrl
+    iconLink.type = attr === 'cat' ? 'image/png' : 'image/svg+xml'
+    iconLink.href = attr === 'cat' ? '/cats/icon.png' : svgUrl
 
     // 3. theme-color meta — controls browser chrome / PWA title bar colour
     let themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
@@ -436,7 +446,8 @@ export default function AppShell({ title, children, fillPage }: Props) {
       document.head.appendChild(themeMeta)
     }
     themeMeta.content = brand
-  }, [settings?.accentColor])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsLoaded, settings?.accentColor])
 
   // ── Scroll tracking ─────────────────────────────────────────────────────────
   const onScroll = useCallback((e: React.UIEvent<HTMLElement>) => {

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
 import { NEWS_TOPICS } from '@/lib/newsTopics'
 import { useNews } from '@/components/market/useMarketData'
+import Cat from '@/components/ui/Cat'
 
 // The top three headlines from the topic last picked on Market (For you by default).
 // A tap opens the story on its site in a new tab.
@@ -32,6 +33,7 @@ export default function NewsCard() {
 
       {!news.loading && top.length === 0 && (
         <div style={{ fontSize: 13, color: 'var(--ink2)', lineHeight: 1.5 }}>
+          <Cat mood="sleeping" size={80} style={{ marginBottom: 8 }} />
           {news.nothingToFollow
             ? <>Add holdings in <Link href="/networth" className="ov-link">Net Worth</Link> to see news about them.</>
             : 'No headlines right now. Check back in a bit.'}

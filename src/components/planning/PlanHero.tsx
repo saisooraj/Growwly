@@ -9,6 +9,8 @@ import type { BudgetPlan } from '@/lib/budgetPlan'
 import { formatCycleRange } from '@/lib/cycle'
 import { money } from './bucketMeta'
 import { MONO, SERIF, planAlerts } from './planUi'
+import Cat from '@/components/ui/Cat'
+import type { CatMood } from '@/lib/catMood'
 
 const white = (a: number) => `rgba(255,255,255,${a})`
 // Red that reads on the green gradient
@@ -40,6 +42,9 @@ export default function PlanHero({ plan, masked, monthLabel }: { plan: BudgetPla
     : fast.length ? 'On track, a little quick in places'
     : past ? 'You stayed within your plan'
     : 'You’re right on track'
+
+  // Cat theme: same checks as the headline
+  const mood: CatMood = !hasSpendPlan ? 'writing' : future ? 'sleeping' : left < 0 ? 'nervous' : checks ? 'alert' : 'relaxed'
 
   // ── Big number ──
   let big = '—'
@@ -113,7 +118,10 @@ export default function PlanHero({ plan, masked, monthLabel }: { plan: BudgetPla
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ fontFamily: SERIF, fontSize: 30, lineHeight: 1.05, letterSpacing: '-0.01em' }}>{headline}</div>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
+          <div style={{ flex: 1, minWidth: 0, fontFamily: SERIF, fontSize: 30, lineHeight: 1.05, letterSpacing: '-0.01em' }}>{headline}</div>
+          <Cat mood={mood} size={84} sticker />
+        </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginTop: 6 }}>
           <span style={{ fontFamily: MONO, fontSize: 44, fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1, color: bigColor }}>{big}</span>
           {bigLabel && <span style={{ fontSize: 14, color: white(0.82) }}>{bigLabel}</span>}

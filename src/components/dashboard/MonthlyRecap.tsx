@@ -15,6 +15,7 @@ import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { format, subMonths, parseISO } from 'date-fns'
 import toast from 'react-hot-toast'
 import type { Borrowing, Transaction, UserSettings } from '@/types'
+import { CatOr } from '@/components/ui/Cat'
 
 const STORAGE_KEY = 'recap_seen_month'
 
@@ -116,9 +117,9 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
     // Slide 0: Total spent, vs last month, vs average
     <div key="spend" style={{ textAlign: 'center', padding: '20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--brand-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CatOr mood={lastMonthDiff > 0 ? 'alert' : 'relaxed'} size={112}><div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--brand-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <IconChartBar size={28} style={{ color: 'var(--brand-ink)' }} stroke={1.5} />
-        </div>
+        </div></CatOr>
       </div>
       <p style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', margin: 0 }}>{prevLabel} recap</p>
       <div style={{ padding: '14px', borderRadius: 14, background: 'var(--bad-soft)' }}>
@@ -140,9 +141,9 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
     // Slide 1: Saved + money in
     <div key="saved" style={{ textAlign: 'center', padding: '20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--good-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CatOr mood={netSaved > 0 ? 'saving' : netSaved < 0 ? 'nervous' : 'sleeping'} size={112}><div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--good-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <IconPigMoney size={28} style={{ color: 'var(--good-ink)' }} stroke={1.5} />
-        </div>
+        </div></CatOr>
       </div>
       <p style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', margin: 0 }}>Saved</p>
       <div style={{
@@ -172,9 +173,9 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
     // Slide 2: Top category
     <div key="category" style={{ textAlign: 'center', padding: '20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--warn-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CatOr mood="search" size={112}><div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--warn-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <IconTrophy size={28} style={{ color: 'var(--warn-ink)' }} stroke={1.5} />
-        </div>
+        </div></CatOr>
       </div>
       <p style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', margin: 0 }}>Biggest spend</p>
       {topCategory ? (
@@ -195,9 +196,9 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
     // Slide 3: Borrowed, repayment received, debt settled + emergency fund
     <div key="money" style={{ textAlign: 'center', padding: '20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--info-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CatOr mood="lend" size={112}><div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--info-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <IconCoin size={28} style={{ color: 'var(--info-ink)' }} stroke={1.5} />
-        </div>
+        </div></CatOr>
       </div>
       <p style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', margin: 0 }}>Borrowing & repayments</p>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

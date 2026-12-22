@@ -4,6 +4,7 @@ import { memo, useEffect, useState } from 'react'
 import { ChevronDown, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { formatCurrencyFull, getBudgetStatus, STATUS_COLORS } from '@/lib/utils'
 import { CategoryIcon, getCategoryDisplayName } from '@/lib/categoryIcons'
+import Cat from '@/components/ui/Cat'
 
 const MASK = '₹ ••••'
 const VISIBLE_STEP = 4
@@ -31,6 +32,7 @@ function CategoryGrid({ rows, masked, onRowClick }: Props) {
   if (rows.length === 0) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '32px 0' }}>
+        <Cat mood="search" size={104} style={{ margin: '0 auto 10px' }} />
         <p style={{ fontSize: 13, color: 'var(--text-3)' }}>No categories match the current filters.</p>
       </div>
     )

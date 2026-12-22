@@ -66,7 +66,7 @@ export default function UpcomingCard() {
       <div>
         <div className="ov-mono" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: net < 0 ? 'var(--bad-ink)' : 'var(--ink)' }}>
           <Amt value={net} sign />{' '}
-          <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--ink2)', letterSpacing: 0 }}>net</span>
+          <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 600, color: 'var(--ink2)', letterSpacing: 0 }}>net</span>
         </div>
         {summary && <div className="ov-mono" style={{ fontSize: 12, color: 'var(--ink2)', marginTop: 2 }}>{summary}</div>}
       </div>

@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/appStore'
 import { buildMonthlySummary, getLast6Months, getMonthLabel } from '@/lib/utils'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { Amt, Pill, Seg, inr, sixMonthsTo, useIsDesk } from './ui'
+import Cat from '@/components/ui/Cat'
 
 const COLORS = ['var(--brand)', 'var(--info)', 'var(--warn)', 'var(--wants)', 'var(--ink3)']
 const R = 54
@@ -131,7 +132,7 @@ export default function TrendsCard() {
         </div>
       </div>
       <div style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-        {cats.length === 0 && <div style={{ fontSize: 13, color: 'var(--ink2)' }}>No spending in {chartMonth === 'all' ? 'any month' : getMonthLabel(chartMonth)}</div>}
+        {cats.length === 0 && <div style={{ fontSize: 13, color: 'var(--ink2)' }}><Cat mood="sleeping" size={88} style={{ marginBottom: 8 }} />No spending in {chartMonth === 'all' ? 'any month' : getMonthLabel(chartMonth)}</div>}
         {cats.map((c, i) => (
           <div key={c.name}>
             <button

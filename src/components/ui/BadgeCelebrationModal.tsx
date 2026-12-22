@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import type { BadgeDef } from '@/lib/badges'
+import Cat from './Cat'
 
 interface Props {
   badge: BadgeDef | null
@@ -103,6 +104,8 @@ export default function BadgeCelebrationModal({ badge, earnedDate, queueLength, 
         }}>
           🎉 Badge Unlocked
         </div>
+
+        <Cat mood="celebrate" size={132} style={{ alignSelf: 'center', margin: '-8px 0 20px' }} />
 
         {/* Icon */}
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18, position: 'relative' }}>

@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Eye, EyeOff, FilterX, Globe, SearchX, Sprout, X } from 'lucide-react'
 import { MASK, MONO, R, avatarStyle, mask, useReveal } from './txnView'
 import { EYEBROW } from './TxnFilters'
+import Cat, { CatOr } from '@/components/ui/Cat'
 
 export type Note = [text: string, color: string]
 
@@ -45,7 +46,8 @@ export function SummaryPhone({ s, reveal, onToggle, loading, year }: { s: MonthS
   return (
     <div style={{ margin: '0 16px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, boxShadow: 'var(--shadow)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 4px 0 16px' }}>
-        <span style={EYEBROW}>This month · {s.rangeText}</span>
+        <span style={{ ...EYEBROW, flex: 1 }}>This month · {s.rangeText}</span>
+        {!loading && <Cat mood={s.net < 0 ? 'nervous' : 'relaxed'} size={40} style={{ margin: '4px 4px 0' }} />}
         <MaskToggle reveal={reveal} onToggle={onToggle} />
       </div>
       {loading ? (
@@ -177,8 +179,8 @@ const bigBtn = (primary: boolean): CSSProperties => ({
 function Empty({ icon, tint, title, size, body, children, top }: { icon: ReactNode; tint: boolean; title: string; size: number; body: string; children: ReactNode; top: number }) {
   return (
     <div style={{ padding: `${top}px 28px 0`, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 10, maxWidth: 440, margin: '0 auto' }}>
-      <div style={{ width: 64, height: 64, borderRadius: 999, background: tint ? 'var(--good-soft)' : 'var(--s2)', display: 'grid', placeItems: 'center' }}>{icon}</div>
-      <div style={{ fontFamily: "'Instrument Serif', serif", fontStyle: 'italic', fontSize: size, lineHeight: 1.1, marginTop: 4, overflowWrap: 'anywhere' }}>{title}</div>
+      <CatOr mood={tint ? 'sleeping' : 'search'} size={128}><div style={{ width: 64, height: 64, borderRadius: 999, background: tint ? 'var(--good-soft)' : 'var(--s2)', display: 'grid', placeItems: 'center' }}>{icon}</div></CatOr>
+      <div style={{ fontFamily: "var(--font-serif)", fontStyle: 'italic', fontSize: size, lineHeight: 1.1, marginTop: 4, overflowWrap: 'anywhere' }}>{title}</div>
       <div style={{ fontSize: 15, color: 'var(--t2)', lineHeight: 1.5 }}>{body}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', marginTop: 10 }}>{children}</div>
     </div>

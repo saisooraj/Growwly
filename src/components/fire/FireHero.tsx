@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { SCENARIO_KEYS, type FireAssumptions, type FireResult, type PlanInput, type ScenarioKey } from '@/lib/fire'
 import { CARD, fmtFull, fmtShort, KindMark, KindTag, MoneyTag, pct, SCENARIO_META, Tip, TIPS, type TipText } from './shared'
+import Cat from '@/components/ui/Cat'
 
 interface HeroProps {
   res: FireResult
@@ -37,7 +38,10 @@ export function FireHero({ res, input, assumptions: a, scenario, onScenario, mas
         <span className="serif" style={{ fontStyle: 'italic', fontSize: 22, lineHeight: 1.1 }}>
           {status === 'already' ? 'You can stop working.' : 'When can I stop working?'}
         </span>
-        <KindTag kind="projection" color="#fff" />
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
+          <KindTag kind="projection" color="#fff" />
+          <Cat mood={status === 'already' ? 'celebrate' : status === 'unreachable' ? 'alert' : status === 'no-expenses' ? 'writing' : 'retire'} size={72} sticker />
+        </span>
       </div>
 
       {status === 'reached' && (
@@ -137,7 +141,7 @@ export function FireHero({ res, input, assumptions: a, scenario, onScenario, mas
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, font: "500 12px/1.4 'Geist Mono', monospace" }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, font: "500 12px/1.4 var(--font-mono)" }}>
             <KindMark kind="assumption" />
             {pct(a.returns[scenario])} return · {pct(a.withdrawalRates[scenario])} withdrawal · {pct(a.inflation)} inflation
           </div>

@@ -10,6 +10,7 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { useAppStore } from '@/store/appStore'
 import Image from 'next/image'
+import { CatOr } from '@/components/ui/Cat'
 
 const ALL_NAV = [
   { href: '/',             icon: LayoutDashboard, label: 'Overview',     optional: false },
@@ -66,7 +67,7 @@ export default function Sidebar() {
           color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
           boxShadow: '0 6px 16px -5px var(--brand), inset 0 1px 0 rgba(255,255,255,.25)',
         }}>
-          <Leaf size={20} strokeWidth={2} />
+          <CatOr mood="head" size={30} sticker><Leaf size={20} strokeWidth={2} /></CatOr>
         </div>
         <div>
           <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--text)', lineHeight: 1.15 }}>

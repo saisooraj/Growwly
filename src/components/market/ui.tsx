@@ -3,6 +3,7 @@
 import { Fragment, useId, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { TONE, dirOf, inr, pctOf, signedInr, signedPct } from './format'
 import LogoTile from '@/components/ui/LogoTile'
+import { CatOr } from '@/components/ui/Cat'
 
 // Shared pieces of the market cards: header, tag, summary, stat grid, rows, charts and the add panel
 
@@ -54,7 +55,7 @@ export function CardHeader({ title, tag, cadence, refreshing, onRefresh, add, pa
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: `16px var(--cx) ${padBottom}px` }}>
       <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: noWrap ? 'nowrap' : undefined }}>{title}</div>
       {tag && (
-        <span style={{ font: "500 10.5px/1 'Geist Mono', monospace", letterSpacing: '.05em', textTransform: 'uppercase', padding: '4px 7px', borderRadius: 6, background: tag.bg, color: tag.ink, flex: 'none' }}>
+        <span style={{ font: "500 10.5px/1 var(--font-mono)", letterSpacing: '.05em', textTransform: 'uppercase', padding: '4px 7px', borderRadius: 6, background: tag.bg, color: tag.ink, flex: 'none' }}>
           {tag.label}
         </span>
       )}
@@ -203,9 +204,9 @@ export function CardState({ icon, bg, ink, title, text, onRetry, pad = '22px var
 }) {
   return (
     <div style={{ padding: pad, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, borderTop: border ? '1px solid var(--border)' : undefined }}>
-      <div style={{ width: 44, height: 44, borderRadius: 14, background: bg, color: ink, display: 'grid', placeItems: 'center', marginBottom: 4 }}>
+      <CatOr mood={onRetry ? 'oops' : 'sleeping'} size={104}><div style={{ width: 44, height: 44, borderRadius: 14, background: bg, color: ink, display: 'grid', placeItems: 'center', marginBottom: 4 }}>
         <Svg d={icon} size={20} />
-      </div>
+      </div></CatOr>
       <div style={{ fontWeight: 600, fontSize: 15 }}>{title}</div>
       <div style={{ fontSize: 13.5, color: 'var(--text-3)', maxWidth: 320, textWrap: 'pretty' }}>{text}</div>
       {onRetry && (
@@ -544,9 +545,9 @@ export function ResultRow({ title, meta, badge, onList, isTop, onAdd }: {
       className="mkt-res" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 10, cursor: onList ? 'default' : 'pointer', opacity: onList ? 0.5 : 1 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 14, ...clip }}>{title}</div>
-        <div style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: "'Geist Mono', monospace", marginTop: 1 }}>{meta}</div>
+        <div style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: "var(--font-mono)", marginTop: 1 }}>{meta}</div>
       </div>
-      {badge && <span style={{ font: "500 10.5px/1 'Geist Mono', monospace", padding: '4px 6px', borderRadius: 5, background: 'var(--surface-3)', color: 'var(--text-2)' }}>{badge}</span>}
+      {badge && <span style={{ font: "500 10.5px/1 var(--font-mono)", padding: '4px 6px', borderRadius: 5, background: 'var(--surface-3)', color: 'var(--text-2)' }}>{badge}</span>}
       <span style={{ fontSize: 12, fontWeight: 600, color: onList ? 'var(--text-3)' : 'var(--brand-ink)', width: 52, textAlign: 'right' }}>
         {onList ? 'On list' : isTop ? '↵ Add' : ''}
       </span>

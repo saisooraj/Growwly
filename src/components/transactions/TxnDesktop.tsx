@@ -8,6 +8,7 @@ import {
 import { MASK, MONO, R, avatarStyle, mask, useReveal } from './txnView'
 import { EYEBROW, Popover } from './TxnFilters'
 import type { MonthSummary, Note } from './TxnParts'
+import Cat, { CatOr } from '@/components/ui/Cat'
 
 // ── Page header ───────────────────────────────────────────────────────────────
 
@@ -168,7 +169,8 @@ export function MonthCard({ s, homeMonth, reveal, onToggle, loading }: { s: Mont
   return (
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, padding: 20, boxShadow: 'var(--shadow)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <div>
+        {!loading && <Cat mood={s.net < 0 ? 'nervous' : 'relaxed'} size={56} style={{ marginRight: 12 }} />}
+        <div style={{ flex: 1, minWidth: 0 }}>
           <div style={EYEBROW}>This month</div>
           <div style={{ fontSize: 12, color: 'var(--t2)', marginTop: 2 }}>{homeMonth} · {s.rangeText}</div>
         </div>
@@ -245,8 +247,8 @@ const btn = (primary: boolean): CSSProperties => ({
 function Empty({ icon, tint, title, size, body, children }: { icon: ReactNode; tint: boolean; title: string; size: number; body: string; children: ReactNode }) {
   return (
     <div style={{ marginTop: 16, padding: '64px 24px', border: '1px dashed var(--border)', borderRadius: 18, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 10 }}>
-      <div style={{ width: 56, height: 56, borderRadius: 999, background: tint ? 'var(--good-soft)' : 'var(--s2)', display: 'grid', placeItems: 'center' }}>{icon}</div>
-      <div style={{ fontFamily: "'Instrument Serif', serif", fontStyle: 'italic', fontSize: size, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{title}</div>
+      <CatOr mood={tint ? 'sleeping' : 'search'} size={128}><div style={{ width: 56, height: 56, borderRadius: 999, background: tint ? 'var(--good-soft)' : 'var(--s2)', display: 'grid', placeItems: 'center' }}>{icon}</div></CatOr>
+      <div style={{ fontFamily: "var(--font-serif)", fontStyle: 'italic', fontSize: size, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{title}</div>
       <div style={{ fontSize: 14, color: 'var(--t2)', maxWidth: 380, lineHeight: 1.5 }}>{body}</div>
       <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>{children}</div>
     </div>

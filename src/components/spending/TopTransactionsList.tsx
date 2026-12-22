@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns'
 import { formatCurrencyFull } from '@/lib/utils'
 import { CategoryIcon, getCategoryDisplayName } from '@/lib/categoryIcons'
 import type { TopTransaction } from '@/lib/spendingAnalytics'
+import Cat from '@/components/ui/Cat'
 
 const MASK = '₹ ••••'
 
@@ -18,6 +19,7 @@ function TopTransactionsList({ transactions, masked, onCategoryClick }: Props) {
   if (transactions.length === 0) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '32px 0' }}>
+        <Cat mood="sleeping" size={104} style={{ margin: '0 auto 10px' }} />
         <p style={{ fontSize: 13, color: 'var(--text-3)' }}>No expenses in this range yet.</p>
       </div>
     )
@@ -63,7 +65,7 @@ function TopTransactionsList({ transactions, masked, onCategoryClick }: Props) {
                 <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {t.notes || getCategoryDisplayName(t.category)}
                 </span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', flexShrink: 0, fontFamily: "'Geist Mono', monospace" }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', flexShrink: 0, fontFamily: "var(--font-mono)" }}>
                   {masked ? MASK : formatCurrencyFull(t.amount)}
                 </span>
               </div>

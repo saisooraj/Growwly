@@ -37,6 +37,7 @@ import EmergencyFundTransactions, { useEfTransactions } from './EmergencyFundTra
 import EfPaybackBanner from '@/components/emergency/EfPayback'
 import { DeleteSheet, HoldingSheet, LiabilitySheet, UnlinkedSheet, type LiabilityView } from './NetWorthSheets'
 import { CARD, EYEBROW, PILL_BTN, Tap, ZoneHead, maskWith, monogram, pc, rs } from './nwUi'
+import Cat, { CatOr } from '@/components/ui/Cat'
 
 // ── Liability metadata ────────────────────────────────────────────────────────
 
@@ -69,10 +70,10 @@ function HeroLoading() {
   return (
     <div aria-busy style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <div aria-hidden style={{ width: 34, height: 34, position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CatOr mood="writing" size={64} sticker><div aria-hidden style={{ width: 34, height: 34, position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '1.5px solid rgba(255,255,255,.6)', animation: 'nw-ripple 1.2s ease-out infinite' }} />
           <div style={{ width: 16, height: 16, background: '#fff', borderRadius: '50% 0 50% 50%', transform: 'rotate(-45deg)', animation: 'nw-drop 1.2s cubic-bezier(.5,0,.5,1) infinite' }} />
-        </div>
+        </div></CatOr>
         <div>
           <div style={{ fontSize: 15.5, fontWeight: 700 }}>Calculating your net worth</div>
           <div style={{ fontSize: 12.5, opacity: 0.82, marginTop: 2 }}>Valuing your holdings at today&apos;s prices</div>
@@ -355,11 +356,14 @@ export default function NetWorthPage() {
             <div style={{ flex: '1 1 360px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <span className="nw-mono" style={{ fontSize: 10.5, letterSpacing: '.14em', opacity: 0.82 }}>NET WORTH</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, minWidth: 0 }}>
                 {hasLive && pricesAt && (
                   <span className="nw-mono" style={{ fontSize: 10, letterSpacing: '.08em', padding: '4px 8px', borderRadius: 999, background: 'rgba(255,255,255,.14)', display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ width: 6, height: 6, borderRadius: '50%', background: HERO_GAIN }} />LIVE PRICES · {format(pricesAt, 'HH:mm')}
                   </span>
                 )}
+                <Cat mood={isNew ? 'wave' : netWorth < 0 ? 'nervous' : grew < 0 ? 'alert' : 'invest'} size={68} sticker />
+                </div>
               </div>
               <button
                 type="button" onClick={toggleMask} aria-label={masked ? 'Show amounts' : 'Hide amounts'} className="nw-hero-num nw-num"

@@ -8,6 +8,7 @@ import { submitFeedback } from '@/lib/feedback'
 import type { FeedbackType } from '@/types'
 import pkg from '../../../package.json'
 import { Sym, MONO, card, sub, btnPrimary } from './ui'
+import { CatOr, useIsCat } from '@/components/ui/Cat'
 
 export const APP_VERSION = pkg.version
 
@@ -86,11 +87,12 @@ const FEATURES = [
 ]
 
 function About() {
+  const cat = useIsCat()
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '22px 4px 0', borderTop: '1px dashed var(--line2)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-        <div style={{ width: 44, height: 44, borderRadius: 14, background: 'linear-gradient(135deg, oklch(0.68 0.15 155), oklch(0.46 0.12 165))', color: '#fff', display: 'grid', placeItems: 'center', boxShadow: '0 8px 18px -8px oklch(0.5 0.14 160)', flex: 'none' }}>
-          <Sym name="eco" size={24} fill />
+        <div style={{ width: 44, height: 44, borderRadius: 14, background: cat ? 'linear-gradient(135deg, var(--brand-2), var(--brand))' : 'linear-gradient(135deg, oklch(0.68 0.15 155), oklch(0.46 0.12 165))', color: '#fff', display: 'grid', placeItems: 'center', boxShadow: cat ? '0 8px 18px -8px var(--brand)' : '0 8px 18px -8px oklch(0.5 0.14 160)', flex: 'none' }}>
+          <CatOr mood="head" size={35} sticker><Sym name="eco" size={24} fill /></CatOr>
         </div>
         <div>
           <div style={{ fontSize: 16, fontWeight: 600 }}>Growwly</div>

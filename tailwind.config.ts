@@ -28,9 +28,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans:  ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
-        mono:  ['"Geist Mono"', 'ui-monospace', 'Menlo', 'monospace'],
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        sans:  ['var(--font-sans)'],
+        mono:  ['var(--font-mono)'],
+        serif: ['var(--font-serif)'],
       },
       backgroundColor: {
         'app':      'var(--bg)',

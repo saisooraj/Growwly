@@ -112,8 +112,8 @@ export default function TransactionList({ groups, collapsed, expanded, onToggle,
         return (
           <Fragment key={g.key}>
             {g.monthBreak && (desktop
-              ? <div style={{ padding: '20px 12px 4px', fontFamily: "'Instrument Serif', serif", fontStyle: 'italic', fontSize: 24, lineHeight: 1.1 }}>{g.monthBreak}</div>
-              : <div style={{ padding: '18px 12px 0', fontFamily: "'Instrument Serif', serif", fontStyle: 'italic', fontSize: 22 }}>{g.monthBreak}</div>)}
+              ? <div style={{ padding: '20px 12px 4px', fontFamily: "var(--font-serif)", fontStyle: 'italic', fontSize: 24, lineHeight: 1.1 }}>{g.monthBreak}</div>
+              : <div style={{ padding: '18px 12px 0', fontFamily: "var(--font-serif)", fontStyle: 'italic', fontSize: 22 }}>{g.monthBreak}</div>)}
             {desktop ? (
               <div style={{ position: 'sticky', top: 'var(--txn-head, 0px)', zIndex: 2, background: 'var(--surface)', borderTop: i === 0 || g.monthBreak ? '0' : '1px solid var(--border)' }}>
                 <button onClick={() => onToggle(g.key)} aria-expanded={open} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '14px 12px 8px', background: 'transparent', border: 0, textAlign: 'left' }}>

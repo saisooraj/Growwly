@@ -13,7 +13,7 @@ import { PILL, barColorOf, goalMeta, hasMarkerOf } from './GoalsCards'
 import { CloseButton, FIELD, FIELD_LABEL, GoalGlyph, MONO, SERIF, Seg, Tile, btn, useEntered, useGoals, type MenuItem } from './goalsUi'
 
 const pad = (desktop: boolean) => (desktop ? '24px 28px 24px' : '14px 18px 22px')
-const FONT = (w: number, s: number) => `${w} ${s}px 'Plus Jakarta Sans',sans-serif`
+const FONT = (w: number, s: number) => `${w} ${s}px var(--font-sans)`
 const C = 339.3 // ring circumference, r = 54
 
 // ── Goal detail ─────────────────────────────────────────────────────────────────
@@ -399,7 +399,7 @@ export function ProjectForm({ editing, initial, paidTxt, onClose, onSave }: {
       </label>
       <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={FIELD_LABEL}>Description</span>
-        <textarea className="gl-input" value={f.desc} onChange={e => setF({ ...f, desc: e.target.value })} rows={3} placeholder="What's this budget for?" style={{ border: 0, borderRadius: 14, background: 'var(--surface2)', color: 'var(--ink)', padding: '12px 14px', font: "400 14px/1.5 'Plus Jakarta Sans',sans-serif", outline: 'none', resize: 'vertical' }} />
+        <textarea className="gl-input" value={f.desc} onChange={e => setF({ ...f, desc: e.target.value })} rows={3} placeholder="What's this budget for?" style={{ border: 0, borderRadius: 14, background: 'var(--surface2)', color: 'var(--ink)', padding: '12px 14px', font: "400 14px/1.5 var(--font-sans)", outline: 'none', resize: 'vertical' }} />
       </label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
         <MoneyField label="Total budget" value={pB ? inr(pB) : ''} onChange={v => setF({ ...f, budget: digits(v) })} />

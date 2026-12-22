@@ -1,5 +1,7 @@
 'use client'
 
+import { CatOr } from '@/components/ui/Cat'
+
 export default function TypingIndicator() {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, padding: '4px 0' }}>
@@ -10,7 +12,7 @@ export default function TypingIndicator() {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 14,
       }}>
-        ✦
+        <CatOr mood="head" size={24} sticker>✦</CatOr>
       </div>
 
       {/* Bubble */}

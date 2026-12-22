@@ -6,8 +6,8 @@ import { IconX } from '@tabler/icons-react'
 import { GoalIcon } from '@/lib/categoryIcons'
 import { GOAL_GLYPHS, labelOf, type TablerIcon } from './goalsModel'
 
-export const MONO = "'Geist Mono', ui-monospace, monospace"
-export const SERIF = "'Instrument Serif', Georgia, serif"
+export const MONO = "var(--font-mono)"
+export const SERIF = "var(--font-serif)"
 export const POP_SHADOW = '0 16px 40px rgba(0,0,0,.2)'
 export const SEL_SHADOW = '0 1px 3px rgba(0,0,0,.12)'
 
@@ -98,7 +98,7 @@ export function MenuPopover({ items, top, width = 210 }: { items: MenuItem[]; to
       {items.map(mi => (
         <button
           key={mi.label} role="menuitem" className="gl-hov" onClick={mi.onClick}
-          style={{ width: '100%', height: 44, border: 0, borderRadius: 10, background: 'transparent', color: mi.danger ? 'var(--bad-ink)' : 'var(--ink)', font: "500 14px 'Plus Jakarta Sans',sans-serif", display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', cursor: 'pointer' }}
+          style={{ width: '100%', height: 44, border: 0, borderRadius: 10, background: 'transparent', color: mi.danger ? 'var(--bad-ink)' : 'var(--ink)', font: "500 14px var(--font-sans)", display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', cursor: 'pointer' }}
         >
           <mi.icon size={18} stroke={2} />{mi.label}
         </button>

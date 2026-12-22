@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react'
 import type { BudgetPlan, PlanCycle, PlanRow } from '@/lib/budgetPlan'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 
-export const MONO = "'Geist Mono', ui-monospace, monospace"
-export const SERIF = "'Instrument Serif', Georgia, serif"
+export const MONO = "var(--font-mono)"
+export const SERIF = "var(--font-serif)"
 
 /** Planning's white card: 24px corners and the soft page shadow (set on `.pl`) */
 export const CARD: CSSProperties = {

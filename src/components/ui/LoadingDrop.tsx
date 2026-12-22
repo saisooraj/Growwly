@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import type { AnimationItem } from 'lottie-web'
 import drop from './lottie/loading-drop.json'
+import Cat, { useIsCat } from '@/components/ui/Cat'
 
 // "Loading drop" by LottieFiles (lottiefiles.com/6607-loading-drop): a drop falling into
 // ripples. The animation ships in black; it is tinted to the container's CSS `color` so it can
@@ -37,7 +38,15 @@ function tinted(rgb: [number, number, number]): unknown {
   return walk(drop)
 }
 
-export default function LoadingDrop({ size = 56, label = 'Loading', style }: {
+/** The drop; in the Cat theme, a cat's head bobbing in its place */
+export default function LoadingDrop(props: { size?: number; label?: string; style?: React.CSSProperties }) {
+  const { size = 56, label = 'Loading' } = props
+  return useIsCat()
+    ? <span role="status" aria-label={label} style={{ display: 'grid', placeItems: 'center', width: size, height: size, flex: 'none' }}><span className="cat-bob"><Cat mood="head" size={Math.round(size * 0.82)} /></span></span>
+    : <Drop {...props} />
+}
+
+function Drop({ size = 56, label = 'Loading', style }: {
   size?: number
   label?: string
   style?: React.CSSProperties

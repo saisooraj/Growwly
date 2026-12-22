@@ -8,6 +8,7 @@ import type { AssetWithValue, LivePrices } from '@/lib/assetValuation'
 import type { AssetKind } from '@/types'
 import { holdingLogo } from '@/lib/logos'
 import LogoTile from '@/components/ui/LogoTile'
+import Cat from '@/components/ui/Cat'
 import { BRAND_BTN, CARD, Chevron, EYEBROW, KIND_LABEL, KIND_ORDER, PILL_BTN, Tap, kindColor, kindTint, maskWith, monogram, pc, rs } from './nwUi'
 
 // ── Per-holding helpers (also used by the holding sheet) ──────────────────────
@@ -239,6 +240,7 @@ export default function MyAssetsSection({ assets, prices, masked, lifetime, upda
           <div style={{ display: 'flex', gap: 4 }}>
             {(['mutual_fund', 'gold_grams', 'epf'] as const).map(k => <span key={k} style={{ width: 22, height: 22, borderRadius: 6, background: kindColor(k) }} />)}
           </div>
+          <Cat mood="saving" size={104} />
           <div style={{ fontSize: 15, fontWeight: 700 }}>No holdings yet. Add your first one.</div>
           <div style={{ fontSize: 12.5, color: 'var(--text-3)', lineHeight: 1.45 }}>Mutual funds, stocks, gold, EPF, PPF, FDs, your savings account — anything you own.</div>
           <button onClick={onAdd} style={{ ...BRAND_BTN, height: 38, padding: '0 16px', fontSize: 13 }}>Add a holding</button>

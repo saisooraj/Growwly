@@ -13,6 +13,7 @@ import { parseReceiptText } from '@/lib/ocr/receiptParser'
 import { suggestCategoryFromText } from '@/lib/ocr/categoryKeywordMap'
 import { findPossibleDuplicate } from '@/lib/ocr/duplicateCheck'
 import type { Transaction } from '@/types'
+import Cat, { CatOr } from '@/components/ui/Cat'
 
 interface Props {
   open: boolean
@@ -208,6 +209,7 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
                   <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
                     {step === 'choose' && (
                       <>
+                        <Cat mood="receipt" size={112} style={{ alignSelf: 'center' }} />
                         <button
                           type="button"
                           onClick={() => cameraInputRef.current?.click()}
@@ -247,15 +249,16 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
 
                     {step === 'ocr' && (
                       <div style={{ padding: '12px 0 4px' }}>
+                        <Cat mood="receipt" size={112} style={{ margin: '0 auto 14px' }} />
                         <ProgressBar indeterminate label="Reading image…" />
                       </div>
                     )}
 
                     {step === 'failed' && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', textAlign: 'center', padding: '8px 0' }}>
-                        <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--bad-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <CatOr mood="oops" size={112}><div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--bad-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <AlertTriangle size={20} style={{ color: 'var(--bad-ink)' }} />
-                        </div>
+                        </div></CatOr>
                         <p style={{ fontSize: 13.5, color: 'var(--text-2)', margin: 0 }}>
                           We couldn&rsquo;t read this image. You can try another photo or enter the transaction manually.
                         </p>

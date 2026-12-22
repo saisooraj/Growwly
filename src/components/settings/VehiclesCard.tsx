@@ -9,6 +9,7 @@ import { defaultVehicle, isFuelExpense, vehicleOf } from '@/lib/fuel'
 import { addVehicle } from '@/components/transactions/FuelFields'
 import type { Vehicle } from '@/types'
 import { Sym, MONO, card, CardHead, hint, btnIcon, btnPrimary, useSavedFlash } from './ui'
+import { CatOr } from '@/components/ui/Cat'
 
 export default function VehiclesCard() {
   const { user } = useAuth()
@@ -102,9 +103,9 @@ export default function VehiclesCard() {
 
       {vehicles.length === 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, padding: '28px 24px', borderTop: '1px solid var(--line)' }}>
-          <div style={{ width: 48, height: 48, borderRadius: 16, background: 'var(--sf2)', border: '1px dashed var(--line2)', display: 'grid', placeItems: 'center', color: 'var(--mut)' }}>
+          <CatOr mood="idle" size={104}><div style={{ width: 48, height: 48, borderRadius: 16, background: 'var(--sf2)', border: '1px dashed var(--line2)', display: 'grid', placeItems: 'center', color: 'var(--mut)' }}>
             <Sym name="local_gas_station" size={24} />
-          </div>
+          </div></CatOr>
           <div style={{ fontSize: 15, fontWeight: 500 }}>No vehicles yet</div>
           <div style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--mut)', maxWidth: 300 }}>Add a bike or car to log fuel fill-ups and see your mileage.</div>
         </div>

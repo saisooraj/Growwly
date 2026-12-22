@@ -7,7 +7,7 @@ import { CategoryIcon, getCategoryDisplayName } from '@/lib/categoryIcons'
 // Building blocks for the add-transaction sheet. Colours come from the scoped tokens on
 // `.txn-sheet` in globals.css (--sheet, --card, --sunk, --line, --t1…, plus brand/semantic).
 
-export const MONO = "'Geist Mono', ui-monospace, monospace"
+export const MONO = "var(--font-mono)"
 
 /** Material Symbols Rounded glyph by ligature name */
 export function Sym({ name, size = 20, fill = false, style }: { name: string; size?: number; fill?: boolean; style?: CSSProperties }) {

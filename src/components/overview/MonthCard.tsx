@@ -7,6 +7,8 @@ import { usePulse } from '@/hooks/usePulse'
 import { buildMonthlySummary, computeCarryForward, getLast6Months } from '@/lib/utils'
 import { buildBudgetPlan } from '@/lib/budgetPlan'
 import { Amt, Ring, inr, pct, useIsDesk, useMask, useOverviewActions } from './ui'
+import Cat, { useIsCat } from '@/components/ui/Cat'
+import { catLine, type CatMood } from '@/lib/catMood'
 import type { PulseHealthScore } from '@/types'
 
 const LABEL: Record<PulseHealthScore['label'], string> = { excellent: 'Excellent', good: 'Healthy', caution: 'Watch', critical: 'At risk' }
@@ -24,6 +26,7 @@ export default function MonthCard({ isNew }: { isNew: boolean }) {
   const emergencyFund = useAppStore(s => s.emergencyFund)
   const pulse = usePulse()
   const desk = useIsDesk()
+  const isCat = useIsCat()
   const { masked, M } = useMask()
   const { openDetails, openAdd, setupEmergency } = useOverviewActions()
 
@@ -73,9 +76,12 @@ export default function MonthCard({ isNew }: { isNew: boolean }) {
       <div className="ov-hero" style={shell}>
         {header(<div style={{ fontSize: 12.5, fontWeight: 700, padding: '6px 12px', borderRadius: 999, background: white(0.18) }}>{steps.filter(s => s.done).length} of 3</div>)}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div>
-            <div className="ov-serif" style={{ fontSize: 34, lineHeight: 1.02 }}>Let&apos;s set up your month</div>
-            <div style={{ fontSize: 13.5, color: white(0.72), marginTop: 6, lineHeight: 1.45 }}>After these three steps, Growwly can tell you whether you&apos;re on track.</div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="ov-serif" style={{ fontSize: 34, lineHeight: 1.02 }}>Let&apos;s set up your month</div>
+              <div style={{ fontSize: 13.5, color: white(0.72), marginTop: 6, lineHeight: 1.45 }}>After these three steps, Growwly can tell you whether you&apos;re on track.</div>
+            </div>
+            <Cat mood="wave" size={92} sticker />
           </div>
           {steps.map((s, i) => {
             const primary = i === next
@@ -131,6 +137,14 @@ export default function MonthCard({ isNew }: { isNew: boolean }) {
       : `${lead}Out is ${inr(-d.surplus)} more than in so far.`
   } else sub = `${inr(cash.freeCash)} left to spend · ${inr(cash.dailyBudget)}/day for ${cash.daysLeft} days`
 
+  // Cat theme: the cat's mood follows the same checks as the verdict
+  const mood: CatMood = cycle.phase === 'future' ? 'sleeping'
+    : short || health.label === 'critical' ? 'nervous'
+    : (live && ahead > 10) || health.label === 'caution' ? 'alert'
+    : 'relaxed'
+  // Phones: ring and cat share the first line, and the verdict gets the full width under them
+  const catStack = isCat && !desk
+
   const vfs = desk ? 40 : verdict.length > 24 ? 26 : 30
 
   // Pace bar: spent vs plan, or vs last month without a budget
@@ -162,17 +176,24 @@ export default function MonthCard({ isNew }: { isNew: boolean }) {
         </button>,
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: catStack ? '12px 10px' : 16, alignItems: 'center', flexWrap: catStack ? 'wrap' : undefined }}>
           <Ring size={76} r={32} stroke={7} pct={health.score} color={ring} track={white(0.22)}>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
               <div className="ov-mono" style={{ fontSize: 22, fontWeight: 600, lineHeight: 1 }}>{health.score}</div>
               <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ring, marginTop: 3 }}>{LABEL[health.label]}</div>
             </div>
           </Ring>
-          <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ minWidth: 0, flex: catStack ? '1 0 100%' : 1, order: catStack ? 1 : 0 }}>
             <div className="ov-serif" style={{ fontSize: vfs, lineHeight: 1.02, textWrap: 'balance' } as React.CSSProperties}>{verdict}</div>
             <div style={{ fontSize: 13, lineHeight: 1.45, color: white(0.74), marginTop: 6, textWrap: 'pretty' } as React.CSSProperties}>{sub}</div>
           </div>
+          {isCat && (
+            // Desktop stacks the words over the cat, so the headline keeps its width
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, minWidth: 0, ...(catStack ? { flex: '1 1 0' } : { flex: 'none', width: 120, flexDirection: 'column', textAlign: 'center' }) }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.25, padding: '7px 11px', borderRadius: catStack ? '14px 14px 4px 14px' : 14, background: white(0.18), minWidth: 0 }}>{catLine(mood)}</span>
+              <Cat mood={mood} size={desk ? 104 : 84} sticker />
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>

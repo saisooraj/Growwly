@@ -33,6 +33,7 @@ import { usePrivacy } from '@/store/privacyStore'
 import type { Transaction, UpcomingExpense, UpcomingPayment } from '@/types'
 import { holdingLogo } from '@/lib/logos'
 import LogoTile from '@/components/ui/LogoTile'
+import Cat, { CatOr } from '@/components/ui/Cat'
 
 type Sheet =
   | { kind: 'detail'; id: string }
@@ -668,7 +669,7 @@ export default function UpcomingPage() {
 
           {!loading && !subsTab && !hasItems && (
             <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 14, padding: phone ? '44px 20px' : '72px 24px' }}>
-              <div style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--brand-soft)', color: 'var(--brand-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Calendar size={28} strokeWidth={1.8} /></div>
+              <CatOr mood="sleeping" size={128}><div style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--brand-soft)', color: 'var(--brand-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Calendar size={28} strokeWidth={1.8} /></div></CatOr>
               <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em' }}>Nothing planned yet</div>
               <div style={{ color: 'var(--text-3)', maxWidth: 340, textWrap: 'pretty' } as CSSProperties}>Track upcoming bills, EMIs, SIPs and money you expect to receive.</div>
               <button onClick={() => openAdd()} style={{ height: 46, padding: '0 22px', borderRadius: 12, border: 0, background: 'var(--brand)', color: 'var(--on-brand)', fontWeight: 600, cursor: 'pointer', marginTop: 4 }}>Add first item</button>
@@ -696,6 +697,7 @@ export default function UpcomingPage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', opacity: 0.88 }}>{hero.label}</span>
                           {hero.overdueTxt && <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 99, background: '#FFE1D9', color: '#8C2B12' }}>{hero.overdueTxt}</span>}
+                          <Cat mood={hero.overdueTxt ? 'nervous' : hero.okTitle ? 'relaxed' : 'calendar'} size={68} sticker style={{ marginLeft: 'auto' }} />
                         </div>
                         {hero.num && <div style={{ fontSize: phone ? 38 : 48, fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1.05, ...tnum }}>{hero.num}</div>}
                         {hero.okTitle && (
@@ -750,7 +752,7 @@ export default function UpcomingPage() {
 
                     {groups.length === 0 && !filtering && (
                       <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: 20 }}>
-                        <span style={checkCircle(40)}><Check size={20} strokeWidth={2.2} /></span>
+                        <CatOr mood="relaxed" size={68}><span style={checkCircle(40)}><Check size={20} strokeWidth={2.2} /></span></CatOr>
                         <div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>You’re all caught up</div><div style={{ color: 'var(--text-3)', fontSize: 13 }}>{caughtUpSub}</div></div>
                         <button onClick={() => openAdd()} style={{ height: 40, padding: '0 14px', borderRadius: 12, border: '1px solid var(--border-strong)', background: 'transparent', fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap' }}>Plan next</button>
                       </div>
@@ -841,9 +843,9 @@ export default function UpcomingPage() {
       {toastState && (
         <div className="up" style={{ position: 'fixed', left: 0, right: 0, bottom: phone ? 'calc(max(100px, calc(env(safe-area-inset-bottom, 0px) + 80px)) + 66px)' : 24, display: 'flex', justifyContent: 'center', zIndex: 110, pointerEvents: 'none', padding: '0 16px' }}>
           <div role="status" className="up-toast" style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 14, padding: '10px 10px 10px 16px', minHeight: 44, boxSizing: 'border-box', borderRadius: 14, background: '#1E211D', color: '#F3F3EE', boxShadow: '0 16px 40px -14px rgba(0,0,0,.5)', maxWidth: '100%' }}>
-            <Check size={16} strokeWidth={2.6} style={{ flexShrink: 0, color: 'oklch(0.8 0.13 152)' }} />
+            <Check size={16} strokeWidth={2.6} style={{ flexShrink: 0, color: 'var(--toast-acc, oklch(0.8 0.13 152))' }} />
             <span style={{ fontWeight: 500 }}>{toastState.msg}</span>
-            {toastState.action && <button onClick={toastState.action.on} style={{ height: 34, padding: '0 12px', borderRadius: 9, border: 0, background: 'oklch(0.8 0.13 152)', color: '#0F2416', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>{toastState.action.label}</button>}
+            {toastState.action && <button onClick={toastState.action.on} style={{ height: 34, padding: '0 12px', borderRadius: 9, border: 0, background: 'var(--toast-acc, oklch(0.8 0.13 152))', color: 'var(--toast-ink, #0F2416)', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>{toastState.action.label}</button>}
           </div>
         </div>
       )}

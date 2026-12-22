@@ -205,7 +205,7 @@ export interface UserSettings {
   showTasksTab?: boolean                          // no longer used: Tasks became Planning → Plans, always shown
   showScribblesTab?: boolean                      // show Scribbles in navigation and the + menus (default: true)
   scribblePads?: Record<string, ScribblePadMeta>  // per-pad people count and settle-up, keyed by tag
-  accentColor?: 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black'  // brand accent (default: green)
+  accentColor?: 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black' | 'cat'  // brand accent (default: green); cat also swaps surfaces and fonts
   seenBadges?: number[]                            // badge thresholds the user has already seen (cross-device)
   seenAnnouncements?: string[]                     // announcement ids already shown — "id:platform" when the announcement is oncePerPlatform, else just "id" (cross-device)
   featureUsage?: Record<string, { useCount: number; lastUsedAt: string }>  // per-feature usage counters, used to trigger nudges for unused features

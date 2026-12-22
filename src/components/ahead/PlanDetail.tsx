@@ -21,6 +21,7 @@ import {
 import {
   AddToSheet, BookedSheet, BoughtSheet, BringBackSheet, DropSheet, EditSheet, MakePlanSheet, MenuSheet, OptionSheet, OrderPaySheet, PasteSheet, StageSheet, TxnPick, type MenuAction,
 } from './sheets'
+import Cat from '@/components/ui/Cat'
 
 type Open =
   | { s: 'edit' } | { s: 'stage' } | { s: 'option'; option?: AheadOption } | { s: 'bought'; part?: boolean } | { s: 'booked' }
@@ -942,6 +943,6 @@ function History({ item }: { item: Task }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div style={{ ...card, padding: '28px 18px', textAlign: 'center', fontSize: 13.5, color: 'var(--t3)' }}>{children}</div>
+  return <div style={{ ...card, padding: '28px 18px', textAlign: 'center', fontSize: 13.5, color: 'var(--t3)' }}><Cat mood="sleeping" size={96} style={{ margin: '0 auto 10px' }} />{children}</div>
 }
 

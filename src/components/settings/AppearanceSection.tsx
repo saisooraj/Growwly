@@ -6,22 +6,25 @@ import toast from 'react-hot-toast'
 import { useAuth } from '@/context/AuthContext'
 import { useAppStore } from '@/store/appStore'
 import { setUserSettings } from '@/lib/firestore'
+import { loadCatFonts } from '@/lib/catTheme'
 import { useRefreshData } from '@/hooks/useData'
 import { DEFAULT_CARD_ORDER, CARD_LABELS, resolveCardOrder } from '@/lib/dashboardConstants'
 import {
   Sym, MONO, card, CardHead, hint, rowTitle, sub, SavedChip, Segmented, Switch, btnPrimary, useSavedFlash,
 } from './ui'
 
-export type Accent = 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black'
+export type Accent = 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black' | 'cat'
 
-// Swatch colours are the app's --brand for each accent (globals.css), so the swatch is what you get
-export const ACCENTS: { id: Accent; name: string; css: string }[] = [
+// Swatch colours are the app's --brand for each accent (globals.css), so the swatch is what you get.
+// Cat is a whole look (cream surfaces, rounded fonts), so its swatch shows the cat
+export const ACCENTS: { id: Accent; name: string; css: string; img?: string }[] = [
   { id: 'green',  name: 'Forest', css: 'oklch(0.62 0.15 158)' },
   { id: 'purple', name: 'Violet', css: 'oklch(0.585 0.205 286)' },
   { id: 'orange', name: 'Ember',  css: 'oklch(0.66 0.19 42)' },
   { id: 'pink',   name: 'Rose',   css: 'oklch(0.62 0.22 358)' },
   { id: 'blue',   name: 'Ocean',  css: 'oklch(0.54 0.22 261)' },
   { id: 'black',  name: 'Mono',   css: 'linear-gradient(90deg, #14151A 50%, #FFFFFF 50%)' },
+  { id: 'cat',    name: 'Cat',    css: '#FBEBD5', img: '/cats/head.webp' },
 ]
 
 // ── Theme + accent ──────────────────────────────────────────────────────────
@@ -43,6 +46,7 @@ function ThemeAccentCard() {
     // Apply now for instant feedback; AppShell applies it from settings after the refresh too
     if (color === 'green') document.documentElement.removeAttribute('data-accent')
     else document.documentElement.setAttribute('data-accent', color)
+    if (color === 'cat') loadCatFonts()
     try {
       await setUserSettings(user.uid, { accentColor: color })
       await refresh()
@@ -84,8 +88,16 @@ function ThemeAccentCard() {
                 key={a.id} role="radio" aria-checked={sel} aria-label={a.name} onClick={() => saveAccent(a.id)}
                 style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 8px 12px', borderRadius: 18, border: `1.5px solid ${sel ? 'var(--acc)' : 'var(--line)'}`, background: sel ? 'var(--acc-soft)' : 'transparent', cursor: 'pointer', color: 'inherit', transition: 'background .15s, border-color .15s' }}
               >
-                <span style={{ width: 38, height: 38, borderRadius: '50%', background: a.css, display: 'grid', placeItems: 'center', boxShadow: 'inset 0 0 0 1px rgba(20,21,26,.12)' }}>
-                  <Sym name="check" size={20} style={{ color: '#fff', opacity: sel ? 1 : 0, mixBlendMode: a.id === 'black' ? 'difference' : 'normal' }} />
+                <span style={{ position: 'relative', width: 38, height: 38, borderRadius: '50%', background: a.css, display: 'grid', placeItems: 'center', boxShadow: 'inset 0 0 0 1px rgba(20,21,26,.12)' }}>
+                  {a.img
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={a.img} alt="" width={32} height={26} style={{ objectFit: 'contain', marginTop: 2 }} />
+                    : <Sym name="check" size={20} style={{ color: '#fff', opacity: sel ? 1 : 0, mixBlendMode: a.id === 'black' ? 'difference' : 'normal' }} />}
+                  {a.img && (
+                    <span style={{ position: 'absolute', right: -4, bottom: -4, width: 18, height: 18, borderRadius: '50%', background: 'var(--acc)', border: '2px solid var(--sf)', display: 'grid', placeItems: 'center', opacity: sel ? 1 : 0, transition: 'opacity .15s' }}>
+                      <Sym name="check" size={12} style={{ color: 'var(--on-acc)' }} />
+                    </span>
+                  )}
                 </span>
                 <span style={{ fontSize: 13, fontWeight: 500 }}>{a.name}</span>
               </button>

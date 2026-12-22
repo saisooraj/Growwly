@@ -12,6 +12,7 @@ import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { format } from 'date-fns'
 import type { Transaction } from '@/types'
 import toast from 'react-hot-toast'
+import { CatOr } from '@/components/ui/Cat'
 
 export function getDueRecurring(transactions: Transaction[]): Transaction[] {
   const currentMonth = getCurrentMonth()
@@ -115,13 +116,13 @@ export default function RecurringPromptModal({ open, onClose }: { open: boolean;
               }}>
                 {/* Header */}
                 <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{
+                  <CatOr mood="calendar" size={56}><div style={{
                     width: 36, height: 36, borderRadius: 11, flexShrink: 0,
                     background: 'var(--brand-soft)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
                     <RefreshCw size={16} style={{ color: 'var(--brand-ink)' }} />
-                  </div>
+                  </div></CatOr>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <Dialog.Title style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', margin: 0 }}>
                       Recurring transactions due

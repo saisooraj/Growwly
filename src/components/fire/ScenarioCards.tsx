@@ -70,7 +70,7 @@ export default function ScenarioCards({ results, required, assumptions: a, targe
                 </span>
                 {c.sel && <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--brand-ink)', background: 'var(--surface)', padding: '4px 8px', borderRadius: 999 }}>✓ Selected</span>}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, font: "500 12px/1 'Geist Mono', monospace", color: 'var(--text-2)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, font: "500 12px/1 var(--font-mono)", color: 'var(--text-2)' }}>
                 <KindMark kind="assumption" size={6} />{c.assume}
               </div>
               <div>
@@ -112,7 +112,7 @@ export default function ScenarioCards({ results, required, assumptions: a, targe
               <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 700 }}>
                 <span style={{ width: 10, height: c.sel ? 4 : 3, borderRadius: 2, background: c.m.color }} />{c.m.short}
               </span>
-              <span style={{ font: "500 10.5px/1 'Geist Mono', monospace", color: 'var(--text-2)' }}>{c.assumeShort}</span>
+              <span style={{ font: "500 10.5px/1 var(--font-mono)", color: 'var(--text-2)' }}>{c.assumeShort}</span>
             </button>
           ))}
           <div style={{ padding: '12px 0 10px', color: 'var(--text-2)', fontWeight: 600 }}>Years to FI</div>

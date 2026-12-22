@@ -13,6 +13,7 @@ import {
 import { useAppStore } from '@/store/appStore'
 import { useAddEntry } from '@/store/addEntryStore'
 import { AddEntryMenu } from '@/components/transactions/AddEntryMenu'
+import Cat from '@/components/ui/Cat'
 
 // ── Main nav tabs (always visible) ────────────────────────────────────────────
 const MAIN_NAV = [
@@ -128,6 +129,9 @@ function MoreSheet({
           boxShadow: '0 -12px 40px rgba(0,0,0,.18)',
         }}
       >
+        {/* Cat theme: peeking over the top edge, paws on it */}
+        <Cat mood="peek" size={124} style={{ position: 'absolute', right: 22, top: -117 }} />
+
         {/* Handle */}
         <div style={{
           width: 40, height: 4, borderRadius: 999,

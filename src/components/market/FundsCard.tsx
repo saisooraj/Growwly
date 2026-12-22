@@ -174,7 +174,7 @@ function FundRow({ fund, holding, pos, masked, expanded, onToggle, onRemove }: {
       <RowDetail>
         <div style={{ fontSize: 13, color: 'var(--text-2)', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 600, color: 'var(--text)' }}>{fund.name}</span>
-          <span style={{ fontFamily: "'Geist Mono', monospace", color: 'var(--text-3)' }}>#{fund.code}</span>
+          <span style={{ fontFamily: "var(--font-mono)", color: 'var(--text-3)' }}>#{fund.code}</span>
         </div>
         {navs.length > 1 && (
           <div>

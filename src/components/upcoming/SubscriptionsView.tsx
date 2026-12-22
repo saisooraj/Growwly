@@ -10,6 +10,7 @@ import type { UpcomingPayment } from '@/types'
 import SubTile from './SubTile'
 import { subStatus, toneInk } from './SubscriptionSheets'
 import { MONTHS, catName, pd, plural, sh } from './upView'
+import { CatOr } from '@/components/ui/Cat'
 
 type Money = (n: number, round?: boolean) => string
 
@@ -52,7 +53,7 @@ export default function SubscriptionsView({ desktop, subs, payments, spotted, to
       <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
         {spotted.length > 0 && <Spotted spotted={spotted} money={money} onTrack={onTrack} onDismiss={onDismiss} />}
         <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 14, padding: phone ? '40px 20px' : '64px 24px' }}>
-          <div style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--brand-soft)', color: 'var(--brand-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Repeat size={28} strokeWidth={1.8} /></div>
+          <CatOr mood="peek" size={128}><div style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--brand-soft)', color: 'var(--brand-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Repeat size={28} strokeWidth={1.8} /></div></CatOr>
           <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em' }}>No subscriptions yet</div>
           <div style={{ color: 'var(--text-3)', maxWidth: 360, textWrap: 'pretty' } as CSSProperties}>Add the apps and plans you pay for. You’ll see every renewal on a calendar, what they cost a year, and a warning before a free trial starts charging.</div>
           <button onClick={() => onAdd()} style={{ height: 46, padding: '0 22px', borderRadius: 12, border: 0, background: 'var(--brand)', color: 'var(--on-brand)', fontWeight: 600, cursor: 'pointer', marginTop: 4 }}>Add a subscription</button>

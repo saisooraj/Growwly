@@ -26,6 +26,8 @@ import type { Asset, Transaction, TransactionType, TransferKind } from '@/types'
 import toast from 'react-hot-toast'
 import { holdingLogo } from '@/lib/logos'
 import LogoTile from '@/components/ui/LogoTile'
+import Cat, { useIsCat } from '@/components/ui/Cat'
+import { spendMarks, type CatMood } from '@/lib/catMood'
 
 const GOLD_VEHICLE = 'Gold'
 
@@ -786,6 +788,20 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   const isTr  = activeTab === 'transfer'
   const projectAllowed = isExp || (isSav && savingsKind !== 'savings_withdrawal')
   const amt   = Number(amount) || 0
+
+  // Cat theme: the cat beside the amount reacts to it, against the user's own last 60 days
+  const isCat = useIsCat()
+  const marks = useMemo(() => {
+    if (!isCat) return null
+    const since = format(subDays(new Date(), 60), 'yyyy-MM-dd')
+    return spendMarks(transactions.filter(t => t.type === 'expense' && t.date >= since && t.id !== editTx?.id).map(t => t.amount))
+  }, [isCat, transactions, editTx?.id])
+  const catMood: CatMood = !amt || !marks ? 'idle'
+    : isExp ? (amt >= marks.big ? 'nervous' : amt >= marks.mid ? 'alert' : 'relaxed')
+    : isInc ? 'celebrate'
+    : isSav && savingsKind !== 'savings_withdrawal' ? 'saving'
+    : 'idle'
+
   const canSplit = txType === 'expense' && !editTx?.splitApplied && !isRefundEdit
   const splitOn  = canSplit && splitEnabled && isExp
   const showKeypad = mobile && focus === 'amount' && !allCats && !saving
@@ -1699,7 +1715,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                     })()}
 
                     {/* Amount */}
-                    <div data-card="amount" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '2px 0 6px' }}>
+                    <div data-card="amount" style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '2px 0 6px' }}>
+                      <Cat mood={catMood} size={mobile ? 50 : 72} style={{ position: 'absolute', left: 0, top: mobile ? 22 : 10 }} />
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 20 }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 700, color: `var(--${amountTone}-ink)` }}>
                           <Sym name={amountIcon} size={16} />{amountLabel}

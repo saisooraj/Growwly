@@ -150,7 +150,7 @@ function SpendingHeatmap({ days, masked }: Props) {
                   <X size={12} />
                 </button>
               </div>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', fontFamily: "'Geist Mono', monospace" }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', fontFamily: "var(--font-mono)" }}>
                 {masked ? MASK : formatCurrencyFull(Math.max(0, shown.amount))}
               </span>
             </div>
@@ -167,7 +167,7 @@ function SpendingHeatmap({ days, masked }: Props) {
                     <span style={{ fontSize: 11.5, color: 'var(--text-2)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {getCategoryDisplayName(cat)}
                     </span>
-                    <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text)', fontFamily: "'Geist Mono', monospace", flexShrink: 0 }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text)', fontFamily: "var(--font-mono)", flexShrink: 0 }}>
                       {masked ? MASK : formatCurrencyFull(amt)}
                     </span>
                   </div>

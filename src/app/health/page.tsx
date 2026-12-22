@@ -14,6 +14,7 @@ import {
 } from '@/lib/firestore'
 import type { HealthRoutine, HealthLog } from '@/types'
 import toast from 'react-hot-toast'
+import Cat from '@/components/ui/Cat'
 
 const DAY_SHORT = ['sun','mon','tue','wed','thu','fri','sat']
 const TODAY = format(new Date(), 'yyyy-MM-dd')
@@ -293,6 +294,7 @@ export default function HealthPage() {
               <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', margin: '2px 0 0' }}>Today&apos;s plan</h1>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {!isEmpty && <Cat mood={pct >= 100 ? 'celebrate' : 'fit'} size={64} />}
               <button
                 onClick={() => setEditing(v => !v)}
                 style={{ padding: 8, borderRadius: 10, border: `1px solid ${editing ? 'var(--brand)' : 'var(--border)'}`, background: editing ? 'var(--brand-soft)' : 'var(--surface-2)', cursor: 'pointer', display: 'flex', color: editing ? 'var(--brand-ink)' : 'var(--text-3)' }}
@@ -319,6 +321,7 @@ export default function HealthPage() {
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           {isEmpty ? (
             <div style={{ padding: '32px 20px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
+              <Cat mood="fit" size={120} />
               <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', margin: 0 }}>No blocks yet</p>
               <p style={{ fontSize: 13, color: 'var(--text-3)', margin: 0 }}>Start with the default plan or add your own blocks.</p>
               <button

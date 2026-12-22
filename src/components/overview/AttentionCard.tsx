@@ -15,6 +15,7 @@ import { isRecapPending } from '@/components/dashboard/MonthlyRecap'
 import { Pill, inr, pct, scrollToBlock, tone, useIsDesk, useMask, useOverviewActions, type Tone } from './ui'
 import { computeStreak, restorableDays } from './streak'
 import { spotSubscriptions } from '@/lib/subscriptions'
+import { CatOr } from '@/components/ui/Cat'
 
 // Claude mode, supplied on the laptop only by a wrapper (the same shape as Smart Insights' AI mode)
 export interface AttentionAi {
@@ -329,7 +330,7 @@ export default function AttentionCard({ ai }: { ai?: AttentionAi }) {
         </div>
       ) : items.length === 0 ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 36, height: 36, borderRadius: 12, ...tone('good'), display: 'grid', placeItems: 'center', fontWeight: 800 }}>✓</div>
+          <CatOr mood="sleeping" size={64}><div style={{ width: 36, height: 36, borderRadius: 12, ...tone('good'), display: 'grid', placeItems: 'center', fontWeight: 800 }}>✓</div></CatOr>
           <div>
             <div style={{ fontSize: 14, fontWeight: 700 }}>All clear</div>
             <div style={{ fontSize: 12.5, color: 'var(--ink2)' }}>No issues detected this month</div>

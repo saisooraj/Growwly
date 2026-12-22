@@ -1,6 +1,7 @@
 'use client'
 
 import type { ChatMessage } from '@/lib/ai/types'
+import { CatOr } from '@/components/ui/Cat'
 
 interface Props {
   message: ChatMessage
@@ -104,7 +105,7 @@ export default function ChatBubble({ message }: Props) {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 14, color: '#fff', fontWeight: 700,
       }}>
-        ✦
+        <CatOr mood={message.isError ? 'oops' : 'head'} size={24} sticker>✦</CatOr>
       </div>
 
       <div style={{ maxWidth: '78%' }}>

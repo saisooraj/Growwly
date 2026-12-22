@@ -8,6 +8,7 @@ import {
   buildMonthlySummary, getTransactionsForMonth, isSavingsTransfer, getTransferDisplay, EMERGENCY_FUND_VEHICLE,
 } from '@/lib/utils'
 import { Amt, inr, pct, sixMonthsTo, useMask } from './ui'
+import Cat from '@/components/ui/Cat'
 
 const ROW_COLORS = ['var(--brand)', 'var(--wants)', 'var(--warn)', 'var(--info)']
 
@@ -154,6 +155,7 @@ export default function SavingsCard() {
           {eyebrow('Where it went')}
           {rows.length === 0 ? (
             <div style={{ fontSize: 12.5, color: 'var(--ink2)', lineHeight: 1.45 }}>
+              <Cat mood="saving" size={88} style={{ marginBottom: 8 }} />
               Nothing moved into savings this cycle. <Link href="/goals" className="ov-link">Pick a goal →</Link>
             </div>
           ) : rows.map((r, i) => {

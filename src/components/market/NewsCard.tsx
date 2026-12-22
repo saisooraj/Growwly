@@ -6,6 +6,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { NEWS_TOPICS } from '@/lib/newsTopics'
 import { CardHeader, CardState, PATH, Svg, cardStyle } from './ui'
 import type { useNews } from './useMarketData'
+import Cat from '@/components/ui/Cat'
 
 const PAGE_SIZE = 6
 
@@ -65,6 +66,7 @@ export default function NewsCard({ news }: { news: ReturnType<typeof useNews> })
 
       {news.nothingToFollow && (
         <div style={{ padding: '18px var(--cx) 22px', borderTop: '1px solid var(--border)', fontSize: 13.5, color: 'var(--text-2)', lineHeight: 1.5 }}>
+          <Cat mood="sleeping" size={96} style={{ marginBottom: 10 }} />
           <div style={{ fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>Nothing to follow yet</div>
           Add stocks, mutual funds, gold, EPF, PPF, NPS or FDs in <Link href="/networth" style={{ fontWeight: 600, textDecoration: 'none' }}>Net Worth</Link> and news about them shows up here.
         </div>

@@ -8,6 +8,7 @@ import { buildMonthlySummary, getLast6Months, EMERGENCY_FUND_VEHICLE } from '@/l
 import AddTransactionModal from '@/components/transactions/AddTransactionModal'
 import EmergencyFundForm from '@/components/ui/EmergencyFundForm'
 import { Amt, inr, useMask } from './ui'
+import Cat from '@/components/ui/Cat'
 
 export interface EmergencyHandle { setup: () => void }
 
@@ -63,6 +64,7 @@ const EmergencyCard = forwardRef<EmergencyHandle>(function EmergencyCard(_, ref)
     return (
       <div className="ov-card" style={{ gap: 12 }}>
         {header('No target set', false)}
+        <Cat mood="saving" size={96} />
         <div style={{ fontSize: 13, color: 'var(--ink2)', lineHeight: 1.45 }}>Aim for 6 months of expenses. Growwly tracks your runway and warns you when you draw on it.</div>
         <button onClick={startEdit} className="ov-btn" style={{ alignSelf: 'flex-start', fontSize: 13, fontWeight: 800, padding: '9px 14px', borderRadius: 999, background: 'var(--ink)', color: 'var(--bg)' }}>Set a target</button>
       </div>

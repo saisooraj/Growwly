@@ -116,7 +116,7 @@ export function GoalCard({ g, now, delay, menuOpen, menuItems, onOpen, onMenu, o
         </div>
       )}
 
-      <button onClick={onAdd} style={{ height: 44, border: 0, borderRadius: 14, background: 'var(--brand-soft)', color: 'var(--brand-ink)', font: "600 14px 'Plus Jakarta Sans',sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}>
+      <button onClick={onAdd} style={{ height: 44, border: 0, borderRadius: 14, background: 'var(--brand-soft)', color: 'var(--brand-ink)', font: "600 14px var(--font-sans)", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}>
         <IconPlus size={18} stroke={2} />Add money
       </button>
 
@@ -233,7 +233,7 @@ export function ProjectCard({ p, delay, expanded, shown, menuOpen, menuItems, on
         </Link>
       )}
 
-      <button onClick={onToggle} aria-expanded={expanded} style={{ height: 44, margin: '0 -8px -6px', padding: '0 8px', border: 0, borderRadius: 12, background: 'transparent', color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 8, font: "600 13.5px 'Plus Jakarta Sans',sans-serif", cursor: 'pointer' }}>
+      <button onClick={onToggle} aria-expanded={expanded} style={{ height: 44, margin: '0 -8px -6px', padding: '0 8px', border: 0, borderRadius: 12, background: 'transparent', color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 8, font: "600 13.5px var(--font-sans)", cursor: 'pointer' }}>
         <IconReceipt size={18} stroke={2} style={{ color: 'var(--ink3)' }} />
         <span>{rows.length ? `${rows.length} payment${rows.length === 1 ? '' : 's'}` : 'No payments yet'}</span>
         <span style={{ flex: 1 }} />
@@ -275,7 +275,7 @@ export function ProjectCard({ p, delay, expanded, shown, menuOpen, menuItems, on
               {rows.length > shown && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
                   <span style={{ fontSize: 12, color: 'var(--ink3)', flex: 1 }}>Showing {Math.min(shown, rows.length)} of {rows.length}</span>
-                  <button onClick={onMore} style={{ height: 40, padding: '0 16px', border: 0, borderRadius: 999, background: 'var(--surface2)', color: 'var(--ink)', font: "600 13px 'Plus Jakarta Sans',sans-serif", cursor: 'pointer' }}>Show 5 more</button>
+                  <button onClick={onMore} style={{ height: 40, padding: '0 16px', border: 0, borderRadius: 999, background: 'var(--surface2)', color: 'var(--ink)', font: "600 13px var(--font-sans)", cursor: 'pointer' }}>Show 5 more</button>
                 </div>
               )}
             </>

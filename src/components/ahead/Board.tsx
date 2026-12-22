@@ -10,6 +10,7 @@ import type { AheadStage, Task } from '@/types'
 import { setStage } from './actions'
 import { MONO, Sym, card, short } from './parts'
 import { MoneyCard, STAGE_INK } from './views'
+import Cat from '@/components/ui/Cat'
 
 /** Desktop: the stages as columns. Drag a card to change its stage; click to open it in the panel. */
 export default function Board({ ctx, on, selected, onOpen, capture, links }: {
@@ -122,7 +123,7 @@ export function PanelIdle({ ctx, on, onOpen, onView }: { ctx: AheadCtx; on: stri
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--t3)' }}>Worth a look</span>
-      {reasons.length === 0 && <span style={{ fontSize: 13, color: 'var(--t3)' }}>Nothing needs you right now.</span>}
+      {reasons.length === 0 && <span style={{ fontSize: 13, color: 'var(--t3)' }}><Cat mood="sleeping" size={96} style={{ marginBottom: 8 }} />Nothing needs you right now.</span>}
       {reasons.slice(0, 6).map(r => (
         <button key={r.key} type="button" onClick={() => onOpen(r.item.id)}
           style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 3, paddingBottom: 12, borderBottom: '1px solid var(--line)' }}>

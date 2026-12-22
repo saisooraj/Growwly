@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react'
 import type { AnnouncementStep } from '@/types'
 import { resolveIcon } from '@/lib/announcements'
+import { CatOr } from '@/components/ui/Cat'
+
+const TOUR_CATS = ['wave', 'writing', 'saving', 'relaxed'] as const
 
 interface Props {
   open: boolean
@@ -79,13 +82,13 @@ export default function OnboardingTourModal({ open, steps, onFinish, onSkip }: P
 
         {/* Icon */}
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
-          <div style={{
+          <CatOr mood={isLast ? 'celebrate' : TOUR_CATS[index % TOUR_CATS.length]} size={132}><div style={{
             width: 68, height: 68, borderRadius: 20,
             background: 'var(--brand-soft)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <Icon size={30} style={{ color: 'var(--brand)' }} />
-          </div>
+          </div></CatOr>
         </div>
 
         {/* Title + body */}

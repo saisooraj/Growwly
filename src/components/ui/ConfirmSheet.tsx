@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Sheet from './Sheet'
+import { CatOr } from '@/components/ui/Cat'
 
 interface Props {
   open: boolean
@@ -66,10 +67,10 @@ export default function ConfirmSheet({
   return (
     <Sheet onClose={busy ? () => {} : onClose} label={heading} maxWidth={420} zIndex={9999}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 8 }}>
-        <span aria-hidden style={{
+        <CatOr mood={positive ? 'relaxed' : 'alert'} size={88}><span aria-hidden style={{
           width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800,
           background: positive ? 'var(--good-soft)' : 'var(--bad-soft)', color: positive ? 'var(--good-ink)' : 'var(--bad-ink)',
-        }}>{positive ? '✓' : '!'}</span>
+        }}>{positive ? '✓' : '!'}</span></CatOr>
         <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-.02em', lineHeight: 1.25, textWrap: 'balance' } as React.CSSProperties}>{heading}</div>
         {body && <div style={{ fontSize: 13.5, color: 'var(--text-2)', lineHeight: 1.45 }}>{body}</div>}
       </div>

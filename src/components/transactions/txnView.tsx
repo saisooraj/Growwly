@@ -11,7 +11,7 @@ import { CategoryIcon, getCategoryDisplayName, getSavingsVehicleMeta } from '@/l
 import { findLinkedAsset } from '@/lib/holdingLinks'
 import { fuelFillFor, isFuelExpense } from '@/lib/fuel'
 
-export const MONO = "'Geist Mono', ui-monospace, monospace"
+export const MONO = "var(--font-mono)"
 export const MASK = '₹ •••'
 export const R = (n: number) => formatCurrencyFull(Math.abs(n))
 /** Swap every rupee figure in a sentence for the mask (full figures and short ones like ₹1.2L) */

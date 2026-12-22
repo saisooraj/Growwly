@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { ARROW, dirOf, signedPct } from './format'
 import { Svg } from './ui'
+import Cat from '@/components/ui/Cat'
 
 export interface HeroSplit { label: string; value: string; share: number; color: string }
 
@@ -42,6 +43,7 @@ export default function MarketHero({ state, total, boxes, split, masked, goldLef
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ flex: 1, ...eyebrow }}>Market value · stocks, funds &amp; gold</div>
               {masked && <span style={{ fontSize: 11.5, fontWeight: 600, padding: '3px 8px', borderRadius: 999, background: 'rgba(255,255,255,.16)' }}>Amounts hidden</span>}
+              <Cat mood={(boxes.find(b => b.label === 'Today')?.dir ?? 0) < 0 ? 'alert' : 'market'} size={64} sticker />
             </div>
             <div style={{ fontSize: 'var(--heroNum)', fontWeight: 650, letterSpacing: '-0.035em', lineHeight: 1.05, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{total}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10, marginTop: 18 }}>
@@ -82,6 +84,7 @@ export default function MarketHero({ state, total, boxes, split, masked, goldLef
 
         {state === 'empty' && (
           <>
+            <Cat mood="market" size={104} sticker style={{ marginBottom: 12 }} />
             <div style={eyebrow}>Your market money</div>
             <div style={{ fontSize: 26, fontWeight: 650, letterSpacing: '-0.025em', lineHeight: 1.15, marginTop: 10, maxWidth: 440, textWrap: 'pretty' }}>
               Track stocks, funds and gold in one place

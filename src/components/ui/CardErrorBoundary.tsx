@@ -1,6 +1,7 @@
 'use client'
 
 import { Component, ReactNode } from 'react'
+import Cat from './Cat'
 
 interface Props { children: ReactNode; label?: string }
 interface State { hasError: boolean }
@@ -22,6 +23,7 @@ export default class CardErrorBoundary extends Component<Props, State> {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           minHeight: 80, flexDirection: 'column', gap: 6,
         }}>
+          <Cat mood="oops" size={72} />
           <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
             {this.props.label ?? 'Card'} couldn&apos;t load
           </p>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Announcement } from '@/types'
 import { resolveIcon } from '@/lib/announcements'
+import { CatOr } from '@/components/ui/Cat'
 
 interface Props {
   announcement: Announcement | null
@@ -67,13 +68,13 @@ export default function SpotlightModal({ announcement, onDismiss, onCta }: Props
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
-          <div style={{
+          <CatOr mood="wave" size={132}><div style={{
             width: 68, height: 68, borderRadius: 20,
             background: 'var(--brand-soft)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <Icon size={30} style={{ color: 'var(--brand)' }} />
-          </div>
+          </div></CatOr>
         </div>
 
         <div style={{ textAlign: 'center', marginBottom: 24 }}>

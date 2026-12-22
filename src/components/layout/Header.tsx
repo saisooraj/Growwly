@@ -199,7 +199,7 @@ function SearchBar() {
           fontSize: 10, color: 'var(--text-4)', background: 'var(--surface-2)',
           border: '1px solid var(--border)', borderRadius: 5,
           padding: '1px 5px', flexShrink: 0, lineHeight: 1.6,
-          fontFamily: "'Geist Mono', monospace",
+          fontFamily: "var(--font-mono)",
         }}>
           ⌘K
         </kbd>
@@ -371,7 +371,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
             >
               <Plus size={16} strokeWidth={2.8} />
               Add
-              <span aria-hidden style={{ marginLeft: 2, fontFamily: "'Geist Mono', monospace", fontSize: 11, fontWeight: 500, padding: '2px 6px', borderRadius: 6, background: 'rgba(255,255,255,.22)' }}>N</span>
+              <span aria-hidden style={{ marginLeft: 2, fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 500, padding: '2px 6px', borderRadius: 6, background: 'rgba(255,255,255,.22)' }}>N</span>
             </button>
           }
         />

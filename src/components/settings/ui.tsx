@@ -31,8 +31,8 @@ export function useIsDesktop() {
 // production build sees a constant `false` and drops every branch guarded by it.
 export const LOCAL_AI = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_AI_LOCAL === '1'
 
-export const MONO = "'Geist Mono', ui-monospace, monospace"
-export const SERIF = "'Instrument Serif', serif"
+export const MONO = "var(--font-mono)"
+export const SERIF = "var(--font-serif)"
 
 export const inr = (v: number) => `₹${Number(v).toLocaleString('en-IN')}`
 export const digits = (v: string) => v.replace(/\D/g, '')

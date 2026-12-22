@@ -19,6 +19,7 @@ import {
   ConfirmBody, FormBody, PeopleBody, RepayBody, SheetFrame, SortBody, SortPopover,
   type ConfirmVM, type FormVM, type PeopleRowVM, type PeopleVM, type RepayVM, type SortOpt,
 } from './sheets'
+import Cat, { CatOr } from '@/components/ui/Cat'
 
 // ── UI state ──────────────────────────────────────────────────────────────────
 
@@ -753,10 +754,10 @@ export default function BorrowingsScreen() {
       {isFirstRun && (
         <div style={{ padding: '24px var(--pad) var(--list-pb)', display: 'flex', justifyContent: 'center' }}>
           <div style={{ maxWidth: 560, width: '100%', background: 'var(--surface)', borderRadius: 24, padding: '32px 24px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 14, boxSizing: 'border-box', boxShadow: 'var(--shadow)' }}>
-            <div style={{ position: 'relative', width: 132, height: 76, marginBottom: 6 }}>
+            <CatOr mood="lend" size={136}><div style={{ position: 'relative', width: 132, height: 76, marginBottom: 6 }}>
               <div data-tone="good" style={{ position: 'absolute', left: 0, top: 0, width: 76, height: 76, borderRadius: '50%', background: 'var(--ts)', color: 'var(--ti)', display: 'grid', placeItems: 'center', fontSize: 28, fontWeight: 600 }}>↓</div>
               <div data-tone="bad" style={{ position: 'absolute', right: 0, top: 0, width: 76, height: 76, borderRadius: '50%', background: 'var(--ts)', color: 'var(--ti)', display: 'grid', placeItems: 'center', fontSize: 28, fontWeight: 600, boxShadow: '0 0 0 4px var(--surface)' }}>↑</div>
-            </div>
+            </div></CatOr>
             <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', ...balance }}>Keep track of who owes whom</h2>
             <p style={{ margin: 0, fontSize: 14.5, color: 'var(--ink-2)', maxWidth: 420, ...pretty }}>Log money you lend to friends and family, or borrow from them. We total it up per person, flag anything overdue, and help you send a friendly WhatsApp reminder.</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6, width: '100%' }}>
@@ -779,7 +780,10 @@ export default function BorrowingsScreen() {
                 <span style={{ fontSize: 14.5, color: 'rgba(255,255,255,.8)', fontWeight: 600 }}>{net > 0 ? 'Overall, people owe you' : net < 0 ? 'Overall, you owe' : 'Overall, you\'re'}</span>
                 <span style={{ fontSize: 12, fontWeight: 700, padding: '5px 11px', borderRadius: 999, background: 'rgba(255,255,255,.18)', color: net < 0 ? 'var(--on-hero-bad)' : '#fff', whiteSpace: 'nowrap' }}>{net > 0 ? 'You\'re ahead' : net < 0 ? 'You\'re behind' : 'Settled'}</span>
               </div>
-              <div className="bw-num" style={{ fontSize: isPhone ? 38 : 44, fontWeight: 600, lineHeight: 1.1, overflowWrap: 'anywhere', marginTop: 2 }}>{net === 0 ? 'Settled' : m(Math.abs(net))}</div>
+              <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
+                <div className="bw-num" style={{ minWidth: 0, fontSize: isPhone ? 38 : 44, fontWeight: 600, lineHeight: 1.1, overflowWrap: 'anywhere', marginTop: 2 }}>{net === 0 ? 'Settled' : m(Math.abs(net))}</div>
+                <Cat mood={overdueBorrowed.length ? 'nervous' : net < 0 ? 'alert' : net === 0 ? 'relaxed' : 'lend'} size={72} sticker />
+              </div>
               <div style={{ fontSize: 13, color: 'rgba(255,255,255,.72)' }}>{net === 0 ? 'Nothing open either way' : 'once everyone settles up'}</div>
             </div>
             {([
@@ -890,7 +894,7 @@ export default function BorrowingsScreen() {
 
               {allSquare && (
                 <div data-tone="good" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow)', borderRadius: 24, padding: '28px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8 }}>
-                  <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--ts)', color: 'var(--ti)', display: 'grid', placeItems: 'center', marginBottom: 4 }}><Ico d={P.check} size={26} sw={2.4} /></div>
+                  <CatOr mood="relaxed" size={116}><div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--ts)', color: 'var(--ti)', display: 'grid', placeItems: 'center', marginBottom: 4 }}><Ico d={P.check} size={26} sw={2.4} /></div></CatOr>
                   <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.01em' }}>Everyone&apos;s square.</div>
                   <div style={{ fontSize: 13.5, color: 'var(--ink-2)', maxWidth: 320, ...pretty }}>Nobody owes you, and you don&apos;t owe anyone. Past records are tucked away below whenever you need them.</div>
                 </div>
@@ -898,7 +902,7 @@ export default function BorrowingsScreen() {
 
               {listEmpty && (
                 <div data-tone={empty.tone} style={{ background: 'var(--surface)', boxShadow: 'var(--shadow)', borderRadius: 24, padding: '28px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8 }}>
-                  <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--ts)', color: 'var(--ti)', display: 'grid', placeItems: 'center', marginBottom: 4 }}><Ico d={P.search} size={22} sw={2.2} join={false} circles={[[11, 11, 7]]} /></div>
+                  <CatOr mood={empty.tone === 'good' ? 'relaxed' : 'alert'} size={104}><div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--ts)', color: 'var(--ti)', display: 'grid', placeItems: 'center', marginBottom: 4 }}><Ico d={P.search} size={22} sw={2.2} join={false} circles={[[11, 11, 7]]} /></div></CatOr>
                   <div style={{ fontSize: 17, fontWeight: 700, overflowWrap: 'anywhere' }}>{empty.title}</div>
                   <div style={{ fontSize: 13.5, color: 'var(--ink-2)', maxWidth: 320, ...pretty }}>{empty.body}</div>
                   <button onClick={empty.onAction} style={{ marginTop: 6, height: 'var(--hit)', padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--sunk)', fontWeight: 600, fontSize: 13.5, cursor: 'pointer' }}>{empty.action}</button>

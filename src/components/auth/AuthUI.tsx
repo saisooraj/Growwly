@@ -2,6 +2,7 @@
 
 import type { ReactNode, CSSProperties } from 'react'
 import toast from 'react-hot-toast'
+import { CatOr } from '@/components/ui/Cat'
 
 // Shared pieces for the auth screens. Styles live in the "Auth" section of globals.css.
 
@@ -119,10 +120,10 @@ export function FieldMsg({ id, children, warn = false, style }: { id?: string; c
 // Shown while auth starts up and again between sign-in and the dashboard.
 export function BootLoader() {
   return (
-    <div className="auth" style={{ position: 'fixed', inset: 0 }}>
+    <div className="auth boot-screen" style={{ position: 'fixed', inset: 0 }}>
       <div role="status" aria-live="polite" className="auth-boot" style={{ animation: 'authFade 240ms var(--ease) both' }}>
         <div style={{ borderRadius: 16, animation: 'authPulse 1.6s var(--ease) infinite' }}>
-          <LogoTile size="lg" />
+          <CatOr mood="idle" size={112}><LogoTile size="lg" /></CatOr>
         </div>
         <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: 'var(--text-2)' }}>Loading Growwly…</p>
       </div>

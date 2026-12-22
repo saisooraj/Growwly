@@ -2,6 +2,7 @@
 
 import { formatCurrencyFull } from '@/lib/utils'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
+import Cat from '@/components/ui/Cat'
 
 const MASK = '₹ ••••'
 
@@ -42,6 +43,7 @@ export default function SpendingKpiRow({ totalSpent, avgPerDay, momPct, topCateg
 
   return (
     <div>
+      <Cat mood={overBudget ? 'nervous' : momPct !== null && momPct > 0 ? 'alert' : 'relaxed'} size={84} style={{ margin: '-34px 10px -5px auto' }} />
       <div className="gw-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
         {tiles.map(t => (
           <div key={t.label} className="card-sm" style={{ padding: '12px 14px' }}>

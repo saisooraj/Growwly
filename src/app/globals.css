@@ -11,6 +11,11 @@
    Design tokens
 ══════════════════════════════════════════ */
 :root {
+  /* Fonts: every font-family in the app reads these, so a theme (Cat) can swap them in one place */
+  --font-sans:  'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono:  'Geist Mono', ui-monospace, monospace;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+
   --ease-out:     cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer:  cubic-bezier(0.32, 0.72, 0, 1);
   --bg:           #F6F5F0;
@@ -254,7 +259,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   body {
     background: var(--bg);
     color: var(--text);
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
@@ -409,12 +414,12 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
     white-space: nowrap;
   }
   .num {
-    font-family: 'Geist Mono', ui-monospace, monospace;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
   }
   .display-num {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     letter-spacing: -0.025em;
     font-variant-numeric: tabular-nums;
@@ -422,7 +427,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
     min-width: 0;
   }
   .serif {
-    font-family: 'Instrument Serif', Georgia, serif;
+    font-family: var(--font-serif);
     font-weight: 400;
   }
 
@@ -530,7 +535,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --shadow-lg: 0 24px 60px -12px rgba(20,21,26,.24), 0 4px 12px rgba(20,21,26,.06);
   --scrim: rgba(20,21,26,.36);
   --glass: rgba(255,255,255,.72);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans);
   color: var(--t1);
 }
 .dark .txn-scope {
@@ -595,7 +600,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --acc-txt: color-mix(in oklch, var(--acc) 78%, black);
   --acc-soft: color-mix(in oklch, var(--acc) 11%, transparent);
   --acc-line: color-mix(in oklch, var(--acc) 35%, transparent);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -639,7 +644,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --brand2: var(--brand-2);
   --hero-shadow: 0 22px 44px -18px var(--brand);
   color: var(--ink);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px; line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
@@ -763,7 +768,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --idxCard: none; --chips: flex; --chipsM: 0 -16px; --chipsP: 2px 16px;
 
   background: var(--bg); color: var(--text);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.4;
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.4;
   font-feature-settings: 'tnum' 0; -webkit-font-smoothing: antialiased;
 }
 .dark .mkt {
@@ -864,7 +869,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --elev-lg: 0 -10px 50px rgba(30,28,20,.18);
   --hero-shadow: 0 22px 44px -20px color-mix(in oklch, var(--brand-deep) 60%, transparent);
   --scrim: rgba(24,24,18,.38);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px; line-height: 1.4; color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
@@ -881,12 +886,12 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .nw-scope button:focus-visible, .nw-scope [role="button"]:focus-visible, .nw-scope a:focus-visible {
   outline: 2px solid var(--brand); outline-offset: 2px;
 }
-.nw-mono { font-family: 'Geist Mono', ui-monospace, monospace; }
-.nw-serif { font-family: 'Instrument Serif', Georgia, serif; }
+.nw-mono { font-family: var(--font-mono); }
+.nw-serif { font-family: var(--font-serif); }
 .nw-num { font-variant-numeric: tabular-nums; }
 
 /* Form fields in the sheets */
-.nw-label { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: .1em; color: var(--text-3); text-transform: uppercase; }
+.nw-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: var(--text-3); text-transform: uppercase; }
 .nw-input {
   width: 100%; box-sizing: border-box; height: 48px; padding: 0 12px;
   border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
@@ -1138,10 +1143,10 @@ select.nw-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
 }
 .ov-title   { font-size: 15px; font-weight: 800; }
 .ov-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); }
-.ov-mono    { font-family: 'Geist Mono', monospace; }
+.ov-mono    { font-family: var(--font-mono); }
 .ov-link    { font-size: 12.5px; font-weight: 700; color: var(--brand-ink); text-decoration: none; background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; text-align: left; }
 .ov-btn     { border: none; cursor: pointer; font-family: inherit; text-decoration: none; }
-.ov-serif   { font-family: 'Instrument Serif', serif; font-weight: 400; }
+.ov-serif   { font-family: var(--font-serif); font-weight: 400; }
 .ov-rail    { scrollbar-width: none; }
 .ov-rail::-webkit-scrollbar { display: none; }
 @media (hover: hover) and (pointer: fine) {
@@ -1696,7 +1701,7 @@ button, a, [role="button"] {
 .heat-day__out {
   position: absolute; left: 3px; right: 3px;
   font-size: 9px; font-weight: 600; line-height: 1;
-  font-family: 'Geist Mono', monospace;
+  font-family: var(--font-mono);
   text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   pointer-events: none;
   opacity: 0;
@@ -1877,7 +1882,7 @@ button, a, [role="button"] {
   --shadow: 0 1px 2px rgba(28,27,24,0.05), 0 12px 32px -14px rgba(28,27,24,0.14);
   --sel-shadow: 0 1px 2px rgba(28,27,24,.08), 0 2px 8px -2px rgba(28,27,24,.12);
   --sheet-shadow: 0 -10px 50px rgba(30,28,20,.18); --skel: #ECE9E1;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   color: var(--ink);
   font-size: 14px;
@@ -1930,12 +1935,12 @@ button, a, [role="button"] {
   background: radial-gradient(circle, rgba(255,255,255,.28), rgba(255,255,255,0) 68%); pointer-events: none;
 }
 .bw-hero > * { position: relative; }
-.bw-num { font-family: 'Geist Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.bw-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
 .bw button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 .bw input { font-family: inherit; color: var(--ink); }
 .bw input::placeholder { color: var(--ink-3); }
-.bw input[type="date"] { color-scheme: light; font-family: 'Geist Mono', ui-monospace, monospace; }
+.bw input[type="date"] { color-scheme: light; font-family: var(--font-mono); }
 .dark .bw input[type="date"] { color-scheme: dark; }
 .bw .bw-focus:focus, .bw .bw-field:focus-within { box-shadow: 0 0 0 2px var(--brand); }
 .bw [role="button"]:focus-visible, .bw button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
@@ -1997,3 +2002,130 @@ button, a, [role="button"] {
 /* Plans' sheets scroll when they're taller than the screen: keep every row at its own height
    instead of letting the column squash buttons and fields to fit */
 .ahead[role="dialog"] > div > * { flex-shrink: 0; }
+
+/* ══════════════════════════════════════════
+   Cat theme (the 7th accent swatch)
+   More than a colour: warm cream surfaces, brown ink, a ginger brand and rounded fonts,
+   in light and dark. The palette lives in --cat-* and switches with the mode; the app's
+   tokens and each page's own scope read from it, so every page follows. Nunito and
+   Fredoka are loaded by AppShell only while Cat is picked.
+══════════════════════════════════════════ */
+:root[data-accent="cat"] {
+  --cat-bg: #FBF3E6; --cat-sf: #FFFBF5; --cat-sf2: #F6EBDB; --cat-sf3: #EEDFCA;
+  --cat-line: #ECDCC6; --cat-line2: #DBC4A6;
+  --cat-hair: rgba(70,45,25,.09); --cat-hair2: rgba(70,45,25,.16);
+  --cat-t1: #3A2A20; --cat-t2: #6B5444; --cat-t3: #957E6D; --cat-t4: #C2AE9C;
+  --cat-sidebar: #FFF8EE;
+  --cat-brand-soft: oklch(0.95 0.045 62); --cat-brand-ink: oklch(0.45 0.12 45);
+  --cat-elev: 0 1px 2px rgba(70,45,25,.05), 0 8px 24px -10px rgba(70,45,25,.14);
+  --cat-elev-lg: 0 1px 2px rgba(70,45,25,.05), 0 20px 48px -16px rgba(70,45,25,.2);
+  --cat-scrim: rgba(40,26,16,.38);
+  --cat-glass: rgba(255,251,245,.72);
+  --cat-nav-bg: rgba(255,251,245,.9); --cat-nav-border: rgba(255,251,245,.7);
+  --cat-chip-strong: #E3D1B9;
+
+  --brand: oklch(0.66 0.16 48); --brand-2: oklch(0.77 0.13 64); --brand-deep: oklch(0.52 0.15 42);
+  --font-sans:  'Nunito', ui-rounded, system-ui, -apple-system, sans-serif;
+  --font-mono:  'Nunito', ui-rounded, system-ui, sans-serif;
+  --font-serif: 'Fredoka', 'Nunito', ui-rounded, sans-serif;
+  /* Fredoka has no italic: show the serif headings upright rather than a fake slant */
+  font-synthesis-style: none;
+}
+:root.dark[data-accent="cat"] {
+  --cat-bg: #16110E; --cat-sf: #201914; --cat-sf2: #2A211B; --cat-sf3: #342922;
+  --cat-line: #392D25; --cat-line2: #4B3D32;
+  --cat-hair: rgba(255,238,220,.08); --cat-hair2: rgba(255,238,220,.16);
+  --cat-t1: #F8EEE3; --cat-t2: #CFBBA9; --cat-t3: #9A8471; --cat-t4: #6A5A4C;
+  --cat-sidebar: #1B1511;
+  --cat-brand-soft: color-mix(in oklch, var(--brand) 20%, transparent); --cat-brand-ink: oklch(0.84 0.1 62);
+  --cat-elev: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -12px rgba(0,0,0,.56);
+  --cat-elev-lg: 0 1px 2px rgba(0,0,0,.4), 0 24px 60px -18px rgba(0,0,0,.7);
+  --cat-scrim: rgba(0,0,0,.6);
+  --cat-glass: rgba(32,25,20,.72);
+  --cat-nav-bg: rgba(32,25,20,.9); --cat-nav-border: rgba(255,238,220,.08);
+  --cat-chip-strong: #4B3D32;
+}
+/* The app's shared tokens */
+:root[data-accent="cat"] {
+  --bg: var(--cat-bg); --surface: var(--cat-sf); --surface-2: var(--cat-sf2); --surface-3: var(--cat-sf3);
+  --border: var(--cat-line); --border-strong: var(--cat-line2);
+  --text: var(--cat-t1); --text-2: var(--cat-t2); --text-3: var(--cat-t3); --text-4: var(--cat-t4);
+  --brand-soft: var(--cat-brand-soft); --brand-ink: var(--cat-brand-ink);
+  --elev: var(--cat-elev); --elev-lg: var(--cat-elev-lg);
+  --chip-strong: var(--cat-chip-strong); --sidebar: var(--cat-sidebar);
+  --nav-bg: var(--cat-nav-bg); --nav-border: var(--cat-nav-border);
+}
+/* Pages that keep their own neutrals */
+:root[data-accent="cat"] .set {
+  --sf: var(--cat-sf); --sf2: var(--cat-sf2); --ink: var(--cat-t1); --mut: var(--cat-t2);
+  --line: var(--cat-hair); --line2: var(--cat-hair2); --shadow: var(--cat-elev);
+}
+:root[data-accent="cat"] .gl {
+  --paper: var(--cat-bg); --surface: var(--cat-sf); --surface2: var(--cat-sf2); --line: var(--cat-hair);
+  --ink: var(--cat-t1); --ink2: var(--cat-t2); --ink3: var(--cat-t3); --shadow: var(--cat-elev); --scrim: var(--cat-scrim);
+}
+:root[data-accent="cat"] .gl input::placeholder, :root[data-accent="cat"] .gl textarea::placeholder { color: var(--cat-t3); }
+:root[data-accent="cat"] .up,
+:root[data-accent="cat"] .mkt,
+:root[data-accent="cat"] .nw-scope {
+  --surface: var(--cat-sf); --surface-2: var(--cat-sf2); --surface-3: var(--cat-sf3);
+  --border: var(--cat-line); --border-strong: var(--cat-line2);
+  --text: var(--cat-t1); --text-2: var(--cat-t2); --text-3: var(--cat-t3); --text-4: var(--cat-t4);
+  --scrim: var(--cat-scrim);
+}
+:root[data-accent="cat"] .mkt { --shadow: var(--cat-elev); }
+:root[data-accent="cat"] .nw-scope { --elev: var(--cat-elev); }
+:root[data-accent="cat"] .ov {
+  --ink: var(--cat-t1); --ink2: var(--cat-t2); --ink3: var(--cat-t3);
+  --line: var(--cat-hair); --surface2: var(--cat-sf2); --skel: var(--cat-sf3); --shadow: var(--cat-elev);
+}
+:root[data-accent="cat"] .txn-scope { --glass: var(--cat-glass); --scrim: var(--cat-scrim); }
+:root[data-accent="cat"] .txn-sheet {
+  --sheet: var(--cat-bg); --card: var(--cat-sf); --sunk: var(--cat-sf2); --sunk2: var(--cat-sf3);
+  --line: var(--cat-line); --line2: var(--cat-line2);
+  --t1: var(--cat-t1); --t2: var(--cat-t2); --t3: var(--cat-t3); --t4: var(--cat-t4);
+}
+:root[data-accent="cat"] .bw {
+  --paper: var(--cat-bg); --surface: var(--cat-sf); --surface-2: var(--cat-sf2); --sunk: var(--cat-sf2);
+  --line: var(--cat-hair); --line-2: var(--cat-hair2);
+  --ink: var(--cat-t1); --ink-2: var(--cat-t2); --ink-3: var(--cat-t3);
+  --shadow: var(--cat-elev); --scrim: var(--cat-scrim); --skel: var(--cat-sf3);
+}
+
+/* The cats (components/ui/Cat.tsx). They stand on the bottom of their box. */
+.cat-img {
+  display: block; flex: none; max-width: none; object-fit: contain; object-position: center bottom;
+  transform-origin: 50% 100%; pointer-events: none; -webkit-user-select: none; user-select: none;
+  animation: cat-in .36s cubic-bezier(.34,1.56,.64,1) both;
+}
+/* Dark surfaces swallow the brown outline, whiskers and "zz": give them a faint cream edge */
+.dark .cat-img { filter: drop-shadow(0 0 .8px #FBEBD5) drop-shadow(0 0 .8px #FBEBD5); }
+.cat-img.cat-sticker, .dark .cat-img.cat-sticker {
+  filter: drop-shadow(1.5px 0 0 #FFF6E9) drop-shadow(-1.5px 0 0 #FFF6E9) drop-shadow(0 1.5px 0 #FFF6E9) drop-shadow(0 -1.5px 0 #FFF6E9);
+}
+.cat-img.cat-nervous   { animation: cat-in .36s cubic-bezier(.34,1.56,.64,1) both, cat-shiver .16s linear .4s 5; }
+.cat-img.cat-celebrate { animation: cat-in .36s cubic-bezier(.34,1.56,.64,1) both, cat-hop .5s ease-in-out .4s 3; }
+@keyframes cat-in     { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes cat-shiver { 0%, 100% { transform: none; } 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+@keyframes cat-hop    { 0%, 100% { transform: none; } 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) { .cat-img, .cat-img.cat-nervous, .cat-img.cat-celebrate { animation: none; } }
+
+/* Loaders: a cat's head bobbing while something refreshes */
+.cat-bob { display: block; animation: cat-bob .9s ease-in-out infinite; }
+@keyframes cat-bob { 0%, 100% { transform: rotate(-9deg); } 50% { transform: translateY(-2px) rotate(9deg); } }
+@media (prefers-reduced-motion: reduce) { .cat-bob { animation: none; } }
+
+/* Planning's shadows, the Upcoming toast's green, and the few screens still on Tailwind's cool greys */
+:root[data-accent="cat"] .pl { --elev: var(--cat-elev); }
+:root[data-accent="cat"] { --toast-acc: oklch(0.82 0.11 62); --toast-ink: #3A2A20; }
+:root[data-accent="cat"] .text-slate-800 { color: var(--text) !important; }
+:root[data-accent="cat"] .text-slate-600, :root[data-accent="cat"] .text-slate-500 { color: var(--text-2) !important; }
+:root[data-accent="cat"] .text-slate-400 { color: var(--text-3) !important; }
+:root[data-accent="cat"] .text-slate-300 { color: var(--text-4) !important; }
+:root[data-accent="cat"] .border-slate-100 { border-color: var(--border) !important; }
+
+/* "Loading Growwly…" keeps the sign-in screens' own colours, so it needs Cat's set here too */
+:root[data-accent="cat"] .auth.boot-screen {
+  --bg: var(--cat-bg); --text-2: var(--cat-t2);
+  font-family: var(--font-sans);
+}

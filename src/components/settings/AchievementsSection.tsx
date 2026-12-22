@@ -6,6 +6,7 @@ import { useAppStore } from '@/store/appStore'
 import { computeLongestMoneyStreak } from '@/lib/utils'
 import { BADGES, getBadgeEarnedDate, type BadgeDef } from '@/lib/badges'
 import { Sym, MONO, SERIF, card, Modal } from './ui'
+import Cat from '@/components/ui/Cat'
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`
 
@@ -20,6 +21,7 @@ function BadgeDialog({ badge, best, onClose }: { badge: BadgeDef | null; best: n
 
   return (
     <Modal open onClose={onClose} label={name} width={400}>
+      <Cat mood={earned ? 'celebrate' : 'sleeping'} size={112} style={{ marginTop: -14, marginBottom: 14 }} />
       <div style={{
         width: 96, height: 96, borderRadius: '50%', display: 'grid', placeItems: 'center', marginTop: -14, flex: 'none',
         ...(earned
@@ -73,6 +75,7 @@ export default function AchievementsSection() {
           <span style={{ fontFamily: SERIF, fontSize: 56, lineHeight: 0.9, letterSpacing: '-0.02em' }}>{best}</span>
           <span style={{ fontSize: 13.5, lineHeight: 1.3, color: 'var(--mut)' }}>Longest streak:<br />{days(best)}</span>
         </div>
+        <Cat mood={best === 0 ? 'sleeping' : next ? 'relaxed' : 'celebrate'} size={76} />
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           {next ? (
             <>

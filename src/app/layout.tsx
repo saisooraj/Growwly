@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { AuthProvider } from '@/context/AuthContext'
 import ThemeProvider from '@/components/ui/ThemeProvider'
-import { Toaster } from 'react-hot-toast'
+import { EARLY_ACCENT_SCRIPT } from '@/lib/catTheme'
+import AppToaster from '@/components/ui/AppToaster'
 
 export const metadata: Metadata = {
   title: 'Growwly – Personal Finance Tracker',
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: EARLY_ACCENT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -39,23 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <AuthProvider>
             {children}
-            <Toaster
-              position="top-right"
-              containerStyle={{ top: 'calc(16px + env(safe-area-inset-top, 0px))' }}
-              toastOptions={{
-                duration: 2000,
-                style: {
-                  borderRadius: '10px',
-                  background: 'var(--surface)',
-                  color: 'var(--text)',
-                  fontSize: '13px',
-                  border: '1px solid var(--border)',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-                },
-                success: { iconTheme: { primary: '#16a34a', secondary: '#fff' } },
-                error:   { duration: 3500, iconTheme: { primary: '#dc2626', secondary: '#fff' } },
-              }}
-            />
+            <AppToaster />
           </AuthProvider>
         </ThemeProvider>
       </body>
