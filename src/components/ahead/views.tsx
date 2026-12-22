@@ -5,7 +5,7 @@ import toast from 'react-hot-toast'
 import { addDays, format, parseISO } from 'date-fns'
 import {
   ageLabel, stepLine, toggleStepIn, boardItems, isGet, dayLabel, homeMoney, inboxOf, isClosed, isOpen, isThought, kindOf, moneyOf, neededOf, nextStep, noteOf, reasonsLater, reasonsNow, saveMoney, getMoney, stepCount,
-  stageOf, totalOf, ownBudgets, readyByCategory, type AheadCtx, type CategoryFit, type Money, type Reason,
+  stageOf, totalOf, STAGE_LABEL, ownBudgets, inProgressByCategory, type AheadCtx, type CategoryFit, type Money, type Reason,
 } from '@/lib/ahead'
 import type { AheadStage, Task } from '@/types'
 import { deleteItem, dropItem, patchItem, restoreItem, setStage } from './actions'
@@ -20,12 +20,12 @@ export type Filter = 'all' | 'buying' | 'saving' | 'incoming' | 'trips' | 'done'
 // ── Money card ───────────────────────────────────────────────────────────────
 
 /** What's on your plans and how real it is, then how it sits against budgets you've set: each
- *  plan's own budget, and (for Ready plans with a category) this month's Planning budgets */
+ *  plan's own budget, and (for In progress plans with a category) this month's Planning budgets */
 export function MoneyCard({ m, ctx, strip, saving, incoming }: { m: Money; ctx: AheadCtx; strip?: boolean; saving?: { amount: number; count: number }; incoming?: { amount: number; count: number } }) {
   const [open, setOpen] = useState<'own' | 'cat' | null>(null)
   const total = totalOf(m)
   const own = useMemo(() => ownBudgets(ctx), [ctx])
-  const cats = useMemo(() => readyByCategory(ctx), [ctx])
+  const cats = useMemo(() => inProgressByCategory(ctx), [ctx])
   const catsOver = cats.filter(c => c.after < 0)
   const bad = 'oklch(0.75 0.15 25)'
   const legend = (
@@ -60,7 +60,7 @@ export function MoneyCard({ m, ctx, strip, saving, incoming }: { m: Money; ctx: 
   const catRow = cats.length > 0 && (
     <>
       <button type="button" onClick={() => toggle('cat')} aria-expanded={open === 'cat'} style={rowBtn}>
-        <span style={{ color: 'var(--ah-hero-t2)', display: 'flex', alignItems: 'center', gap: 4 }}>Ready plans vs this month’s budgets<Sym name={open === 'cat' ? 'expand_less' : 'expand_more'} size={16} /></span>
+        <span style={{ color: 'var(--ah-hero-t2)', display: 'flex', alignItems: 'center', gap: 4 }}>In progress vs this month’s budgets<Sym name={open === 'cat' ? 'expand_less' : 'expand_more'} size={16} /></span>
         <span style={{ color: catsOver.length ? bad : 'var(--ah-good)', fontWeight: 600 }}>
           {catsOver.length === 0 ? 'Fit' : catsOver.length === 1 ? `${catLabel(catsOver[0])} over` : `${catsOver.length} over`}
         </span>
@@ -73,7 +73,7 @@ export function MoneyCard({ m, ctx, strip, saving, incoming }: { m: Money; ctx: 
               {c.planned ? (c.after < 0 ? ` · ${money(-c.after)} over` : ` · fits, ${money(c.after)} spare`) : ''}
             </span>
           ))}
-          <span style={{ fontSize: 11.5 }}>Only Ready plans with a category, against what’s left in that category on Planning this month.</span>
+          <span style={{ fontSize: 11.5 }}>Only In progress plans with a category, against what’s left in that category on Planning this month.</span>
         </div>
       )}
     </>
@@ -160,9 +160,10 @@ export function WorthALook({ reasons, onOpen, onRevisit }: { reasons: Reason[]; 
 
 // ── Home (phones) ────────────────────────────────────────────────────────────
 
-const HOME_ORDER: AheadStage[] = ['deciding', 'ready', 'thinking']
+// what you're doing first, then the to-do pile
+const HOME_ORDER: AheadStage[] = ['doing', 'thinking']
 export const STAGE_INK: Record<AheadStage, string> = {
-  thinking: 'var(--t3)', deciding: 'var(--info-ink)', ready: 'var(--good-ink)', done: 'var(--t2)', dropped: 'var(--t3)',
+  thinking: 'var(--t3)', doing: 'var(--info-ink)', done: 'var(--good-ink)', dropped: 'var(--t3)',
 }
 
 export function filterItems(items: Task[], f: Filter): Task[] {
@@ -254,7 +255,7 @@ export function Home({ ctx, on, onOpen, onView, onCapture }: {
                   if (!list.length) return null
                   return (
                     <div key={s} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
-                      <span style={{ ...eyebrow, color: STAGE_INK[s] }}>{s === 'deciding' ? 'Deciding' : s === 'ready' ? 'Ready' : 'Thinking'} · {list.length}</span>
+                      <span style={{ ...eyebrow, color: STAGE_INK[s] }}>{STAGE_LABEL[s]} · {list.length}</span>
                       {list.map(t => <PlanRow key={t.id} item={t} ctx={ctx} on={on} onOpen={() => onOpen(t.id)} />)}
                     </div>
                   )

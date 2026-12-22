@@ -8,6 +8,7 @@ import { buildSubscriptions, cycleOf, linkedTxnIds, nextRenewal, planLink, type 
 import type { BillingCycle, EmergencyFund, Transaction, UpcomingExpense, UpcomingPayment } from '@/types'
 import { num } from './upView'
 import type { ItemDraft } from './UpcomingSheets'
+import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 
 const cleared = () => deleteField() as unknown as undefined
 
@@ -50,6 +51,8 @@ export interface NewPayment {
 export async function logPayment(uid: string, item: UpcomingExpense, p: NewPayment, ef: EmergencyFund | null) {
   const inc = item.flowType === 'income'
   const efAmt = !inc && ef ? Math.min(p.efAmount, p.amount, ef.currentBalance) : 0
+  // Before anything is saved, so a payment is never half recorded
+  if (efAmt > 0 && !emergencyFundReady()) throw new Error(EF_NOT_READY)
   let linkedTransactionId: string | undefined
 
   if (p.toTxn) {

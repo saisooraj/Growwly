@@ -19,6 +19,7 @@ import {
   addNextMonth, cancelSubscription, deleteItem, dismissSpotted, freshSubscription, linkTransactions, logPayment, nextDueOf,
   recordSaving, restoreSubscription, saveItem, saveSubscription, settleRemainder, undoCancelledTrial, unlinkCharge, type NewPayment, type SubDraft,
 } from '@/components/upcoming/upActions'
+import { EF_NOT_READY } from '@/store/liveDataStore'
 import SubscriptionsView from '@/components/upcoming/SubscriptionsView'
 import FromPlans from '@/components/ahead/FromPlans'
 import LogSavingSheet, { type LoggedSaving } from '@/components/upcoming/LogSavingSheet'
@@ -225,7 +226,7 @@ export default function UpcomingPage() {
   async function run(fn: () => Promise<void>) {
     if (saving) return
     setSaving(true)
-    try { await fn() } catch (e) { console.error(e); toast.error('Something went wrong') } finally { setSaving(false) }
+    try { await fn() } catch (e) { console.error(e); toast.error(e instanceof Error && e.message === EF_NOT_READY ? EF_NOT_READY : 'Something went wrong') } finally { setSaving(false) }
   }
 
   async function addNext(it: UpcomingExpense) {

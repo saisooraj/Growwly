@@ -1,6 +1,8 @@
 'use client'
 
 import type { ChatMessage } from '@/lib/ai/types'
+import { formatUsage } from '@/lib/ai/local/format'
+import { ThoughtSummary } from './ThinkingSteps'
 import { CatOr } from '@/components/ui/Cat'
 
 interface Props {
@@ -55,7 +57,27 @@ function renderContent(text: string) {
   return elements
 }
 
+// [label](https://…) and bare https:// addresses become links; only http(s), so a reply can never
+// carry a javascript: link
+const LINK_RE = /(\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s)]+)/g
+
 function renderInline(text: string): React.ReactNode {
+  return text.split(LINK_RE).map((part, i) => {
+    const md = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(part)
+    const href = md ? md[2] : /^https?:\/\//.test(part) ? part.replace(/[.,;:]+$/, '') : null
+    if (href) {
+      const label = md ? md[1] : (() => { try { return new URL(href).hostname.replace(/^www\./, '') } catch { return href } })()
+      return (
+        <a key={i} href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand-ink)', textDecoration: 'underline', textUnderlineOffset: 2, wordBreak: 'break-word' }}>
+          {label}
+        </a>
+      )
+    }
+    return <span key={i}>{renderEmphasis(part)}</span>
+  })
+}
+
+function renderEmphasis(text: string): React.ReactNode {
   // **bold** and `code`
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
   return parts.map((part, i) => {
@@ -72,6 +94,16 @@ function renderInline(text: string): React.ReactNode {
 export default function ChatBubble({ message }: Props) {
   const isUser = message.role === 'user'
 
+  if (message.divider) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0' }}>
+        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+        <span style={{ fontSize: 11.5, color: 'var(--text-4)', textAlign: 'center' }}>{message.content}</span>
+        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+      </div>
+    )
+  }
+
   if (isUser) {
     return (
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, alignItems: 'flex-end' }}>
@@ -85,6 +117,10 @@ export default function ChatBubble({ message }: Props) {
             lineHeight: 1.5,
             wordBreak: 'break-word',
           }}>
+            {message.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={message.imageUrl} alt="Attached photo" style={{ display: 'block', maxWidth: 220, maxHeight: 220, borderRadius: 12, marginBottom: 6, objectFit: 'cover' }} />
+            )}
             {message.content}
           </div>
           <div style={{ textAlign: 'right', marginTop: 4, fontSize: 11, color: 'var(--text-4)' }}>
@@ -109,6 +145,7 @@ export default function ChatBubble({ message }: Props) {
       </div>
 
       <div style={{ maxWidth: '78%' }}>
+        {message.thought && <ThoughtSummary thought={message.thought} />}
         <div style={{
           background: message.isError ? 'var(--bad-soft)' : 'var(--surface)',
           border: `1px solid ${message.isError ? 'transparent' : 'var(--border)'}`,
@@ -124,6 +161,11 @@ export default function ChatBubble({ message }: Props) {
         </div>
         <div style={{ marginTop: 4, fontSize: 11, color: 'var(--text-4)' }}>
           {formatTime(message.timestamp)}
+          {message.usage && (
+            <span title="Tokens this reply used and its API-price estimate. Your Claude plan isn't billed per token; this shows how much of its usage the reply took.">
+              {' · '}{formatUsage(message.usage)}
+            </span>
+          )}
         </div>
       </div>
     </div>

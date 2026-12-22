@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useRefreshData } from '@/hooks/useData'
 import toast from 'react-hot-toast'
 import AddTransactionModal from '@/components/transactions/AddTransactionModal'
+import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 
 function Bar({ value, tone = 'good', height = 6 }: { value: number; tone?: string; height?: number }) {
   const pct = Math.min(100, Math.max(0, value))
@@ -48,6 +49,7 @@ export default function EmergencyFundCard() {
 
   async function save() {
     if (!user) return
+    if (!emergencyFundReady()) { toast.error(EF_NOT_READY); return }
     try {
       await setEmergencyFund(user.uid, {
         // balance only set on first-time setup; afterwards driven by transactions

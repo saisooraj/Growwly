@@ -1,10 +1,11 @@
 import type { AIProvider, AIMessage, AITool, AIResponse } from './provider'
-import { GROQ_FALLBACK_CHAIN } from './chatbotConfig'
+import { DEFAULT_GROQ_MODEL, GROQ_FALLBACK_CHAIN } from './chatbotConfig'
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
-// Status codes that mean "this model is overloaded/unavailable — try another"
-const RETRYABLE_STATUSES = new Set([429, 502, 503, 504])
+// Status codes that mean "this model is overloaded/unavailable — try another".
+// 404 is what Groq returns once a model has been retired (model_not_found).
+const RETRYABLE_STATUSES = new Set([404, 429, 502, 503, 504])
 
 function buildBody(model: string, messages: AIMessage[], tools?: AITool[]): Record<string, unknown> {
   const body: Record<string, unknown> = {
@@ -60,7 +61,7 @@ export class GroqProvider implements AIProvider {
   private apiKey: string
   private model: string
 
-  constructor(apiKey: string, model = 'llama-3.3-70b-versatile') {
+  constructor(apiKey: string, model = DEFAULT_GROQ_MODEL) {
     this.apiKey = apiKey
     this.model = model
   }

@@ -35,6 +35,9 @@ export const kindOf = (t: Task): AheadKind => t.kind ?? 'thought'
 export const isLegacy = (t: Task) => !t.kind
 
 export function stageOf(t: Task): AheadStage {
+  // the old middle stages: Deciding was still thinking, Ready was committed
+  if (t.stage === 'deciding') return 'thinking'
+  if (t.stage === 'ready') return 'doing'
   if (t.stage) return t.stage
   return t.status === 'done' ? 'done' : 'thinking'
 }
@@ -372,11 +375,11 @@ export function planCategoryFit(t: Task, ctx: AheadCtx): CategoryFit | null {
   return categoryFit(ctx, t.category, isSave(t) ? 'savings' : 'expense', stillToSpend(t, ctx))
 }
 
-/** Ready plans (you're going to do them) added up per Planning category, for the home card */
-export function readyByCategory(ctx: AheadCtx): CategoryFit[] {
+/** In progress plans (started or committed) added up per Planning category, for the home card */
+export function inProgressByCategory(ctx: AheadCtx): CategoryFit[] {
   const sums = new Map<string, { name: string; kind: 'expense' | 'savings'; amount: number }>()
   for (const t of ctx.all) {
-    if (!t.category || isClosed(t) || stageOf(t) !== 'ready' || isGroupish(t) || isGet(t)) continue
+    if (!t.category || isClosed(t) || stageOf(t) !== 'doing' || isGroupish(t) || isGet(t)) continue
     const parent = t.parentId ? ctx.byId.get(t.parentId) : undefined
     if (parent && isClosed(parent)) continue
     const kind = isSave(t) ? 'savings' : 'expense'
@@ -465,7 +468,7 @@ export function reasonsNow(ctx: AheadCtx, fmt: (n: number) => string, on = today
     const left = isThought(t) || isGet(t) ? 0 : leafMoney(t, ctx).booked + leafMoney(t, ctx).estimate
     const line = step ? `Next: ${stepLine(step, on)}`
       : isThought(t) ? 'Still a loose thought'
-      : stageOf(t) === 'ready' ? (left ? `Ready · ~${fmt(left)} to pay` : 'Ready, just needs doing')
+      : stageOf(t) === 'doing' ? (left ? `In progress · ~${fmt(left)} to pay` : 'In progress')
       : `Still ${STAGE_LABEL[stageOf(t)].toLowerCase()}`
     push({ key: `needed-${t.id}`, kind: 'needed', item: t, head, line })
   }
@@ -498,7 +501,7 @@ export function reasonsNow(ctx: AheadCtx, fmt: (n: number) => string, on = today
   for (const t of open) {
     if (t.parentId && kindOf(ctx.byId.get(t.parentId) ?? t) === 'trip') continue
     const s = stageOf(t)
-    if (s !== 'thinking' && s !== 'deciding') continue
+    if (s !== 'thinking') continue  // in progress is clearly wanted: no "still want it?"
     if (snoozed(t) || (revisitOf(t) && revisitOf(t)! > on)) continue
     const idle = daysBetween(touchedOf(t), on)
     if (idle < STALE_DAYS) continue
@@ -818,7 +821,7 @@ export function event(text: string): AheadEvent {
   return { at: today(), text }
 }
 
-export const STAGES: AheadStage[] = ['thinking', 'deciding', 'ready']
+export const STAGES: AheadStage[] = ['thinking', 'doing']
 export const STAGE_LABEL: Record<AheadStage, string> = {
-  thinking: 'Thinking', deciding: 'Deciding', ready: 'Ready', done: 'Done', dropped: 'Dropped',
+  thinking: 'Thinking', doing: 'In progress', done: 'Done', dropped: 'Dropped',
 }

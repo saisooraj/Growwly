@@ -9,8 +9,10 @@ import AddTransactionModal from '@/components/transactions/AddTransactionModal'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { resizeForUpload } from '@/lib/ocr/resizeImage'
+import { authHeaders } from '@/lib/authFetch'
 import { parseReceiptText } from '@/lib/ocr/receiptParser'
 import { suggestCategoryFromText } from '@/lib/ocr/categoryKeywordMap'
+import { findRule, rulesOf } from '@/lib/categoryRules'
 import { findPossibleDuplicate } from '@/lib/ocr/duplicateCheck'
 import type { Transaction } from '@/types'
 import Cat, { CatOr } from '@/components/ui/Cat'
@@ -107,7 +109,7 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
       const timeout = setTimeout(() => controller.abort(), 45_000)
       let res: Response
       try {
-        res = await fetch('/api/chat/scan-receipt', { method: 'POST', body: formData, signal: controller.signal })
+        res = await fetch('/api/chat/scan-receipt', { method: 'POST', body: formData, signal: controller.signal, headers: await authHeaders() })
       } finally {
         clearTimeout(timeout)
       }
@@ -119,7 +121,9 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
       const { text }: { text: string } = await res.json()
 
       const parsed = parseReceiptText(text)
-      const category = suggestCategoryFromText(parsed.merchant, text, parsed.type)
+      // The user's own rule (on the merchant name) beats the built-in keyword guess
+      const rule = parsed.merchant ? findRule(parsed.merchant, parsed.type, rulesOf(useAppStore.getState().settings)) : null
+      const category = rule?.category ?? suggestCategoryFromText(parsed.merchant, text, parsed.type)
 
       setPrefill({
         amount: parsed.amount ?? undefined,

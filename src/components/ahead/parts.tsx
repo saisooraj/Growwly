@@ -46,8 +46,7 @@ export const linkBtn: CSSProperties = { background: 'none', border: 0, padding: 
 
 export const STAGE_TONE: Record<AheadStage, { bg: string; ink: string; border?: string }> = {
   thinking: { bg: 'var(--sunk)', ink: 'var(--t2)' },
-  deciding: { bg: 'var(--info-soft)', ink: 'var(--info-ink)' },
-  ready:    { bg: 'var(--good-soft)', ink: 'var(--good-ink)' },
+  doing:    { bg: 'var(--info-soft)', ink: 'var(--info-ink)' },
   done:     { bg: 'var(--t1)', ink: 'var(--sheet)' },
   dropped:  { bg: 'transparent', ink: 'var(--t3)', border: '1px dashed var(--line2)' },
 }
@@ -160,7 +159,7 @@ export function subOf(t: Task, ctx: AheadCtx, on: string, opts: { showParent?: b
   if (r && r > on) bits.push(t.revisitPayday ? 'After payday' : `Back ${dayLabel(r)}`)
   else if (!neededBit) {
     const idle = daysBetween(touchedOf(t), on)
-    if (idle >= 30 && (stage === 'thinking' || stage === 'deciding')) bits.push(`Idle ${idle} days`)
+    if (idle >= 30 && stage === 'thinking') bits.push(`Idle ${idle} days`)
   }
   if (opts.showParent && parent) bits.push(`in ${parent.title}`)
   return bits.join(' · ')

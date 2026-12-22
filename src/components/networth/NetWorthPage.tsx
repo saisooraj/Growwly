@@ -35,7 +35,7 @@ import type { WealthInputs } from '@/lib/wealthHistory'
 import EmergencyFundForm from '@/components/ui/EmergencyFundForm'
 import EmergencyFundTransactions, { useEfTransactions } from './EmergencyFundTransactions'
 import EfPaybackBanner from '@/components/emergency/EfPayback'
-import { DeleteSheet, HoldingSheet, LiabilitySheet, UnlinkedSheet, type LiabilityView } from './NetWorthSheets'
+import { AiReviewCard, DeleteSheet, HoldingSheet, LiabilitySheet, UnlinkedSheet, type LiabilityView } from './NetWorthSheets'
 import { CARD, EYEBROW, PILL_BTN, Tap, ZoneHead, maskWith, monogram, pc, rs } from './nwUi'
 import Cat, { CatOr } from '@/components/ui/Cat'
 
@@ -614,6 +614,7 @@ export default function NetWorthPage() {
             <FireSummaryCard plan={firePlan} scenario={fireScenario} targetRetirementAge={settings?.fire?.targetRetirementAge} targetYears={settings?.fire?.targetYears} masked={masked} />
           </div>
 
+          <AiReviewCard />
         </div>
       </div>
 

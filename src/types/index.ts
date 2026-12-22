@@ -178,6 +178,15 @@ export interface WeeklyBudget {
   createdAt: string
 }
 
+/** A user's own category rule: a note containing `match` (whole words) gets `category` */
+export interface CategoryRule {
+  id: string
+  match: string                  // lower-case word or phrase looked for in the note, e.g. "swiggy", "uber eats"
+  category: string
+  type: 'expense' | 'income'
+  createdAt: string
+}
+
 export interface UserSettings {
   id: string
   userId: string
@@ -207,6 +216,7 @@ export interface UserSettings {
   scribblePads?: Record<string, ScribblePadMeta>  // per-pad people count and settle-up, keyed by tag
   accentColor?: 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black' | 'cat'  // brand accent (default: green); cat also swaps surfaces and fonts
   seenBadges?: number[]                            // badge thresholds the user has already seen (cross-device)
+  catOutfit?: string                               // Cat theme: outfit worn, an id from lib/catOutfits ('' = none)
   seenAnnouncements?: string[]                     // announcement ids already shown — "id:platform" when the announcement is oncePerPlatform, else just "id" (cross-device)
   featureUsage?: Record<string, { useCount: number; lastUsedAt: string }>  // per-feature usage counters, used to trigger nudges for unused features
   dashboardCardOrder?: string[]                   // ordered list of dashboard block IDs
@@ -214,6 +224,7 @@ export interface UserSettings {
   vehicles?: Vehicle[]                             // for fuel fill-ups
   defaultVehicleId?: string                        // preselected on the next fill-up — the last one used
   dismissedSubscriptions?: string[]                // keys of spotted subscriptions the user said aren't subscriptions
+  categoryRules?: CategoryRule[]                   // "notes containing X always get category Y" — see lib/categoryRules
   dateOfBirth?: string                             // YYYY-MM-DD, used by the FIRE planner for ages
   fire?: FireSettings                              // FIRE planner assumptions and overrides
   createdAt: string
@@ -388,7 +399,10 @@ export type TaskPriority = 'immediate' | 'this-week' | 'later' | 'someday'
  *  kept off spending · do: something to get done, cost optional (or money coming in, flow 'in') ·
  *  get (older plans only, now a Do with flow 'in'): money coming in, kept off spending · trip: dated group of bookings · group: items sharing one budget */
 export type AheadKind = 'thought' | 'buy' | 'save' | 'do' | 'get' | 'trip' | 'group'
-export type AheadStage = 'thinking' | 'deciding' | 'ready' | 'done' | 'dropped'
+/** Thinking → In progress (`doing`) → Done, like a ticket; Dropped is the way out */
+export type AheadStage = 'thinking' | 'doing' | 'done' | 'dropped'
+/** As stored: plans saved before Dec 2026 can still say Deciding (now read as Thinking) or Ready (In progress) */
+export type AheadStageStored = AheadStage | 'deciding' | 'ready'
 
 /** One product being compared on a buy plan. Prices are typed in by hand when checked. */
 export interface AheadOption {
@@ -423,7 +437,7 @@ export interface Task {
   completedAt?: string
   // Ahead
   kind?: AheadKind
-  stage?: AheadStage
+  stage?: AheadStageStored
   stageAt?: string       // YYYY-MM-DD the stage last changed ("since 12 Nov")
   touchedAt?: string     // ISO, last edit: drives "untouched for N days"
   note?: string

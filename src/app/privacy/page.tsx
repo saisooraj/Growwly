@@ -36,13 +36,13 @@ export default function PrivacyPage() {
           </div>
           <h1 className="text-3xl font-bold">Privacy Policy</h1>
         </div>
-        <p className="text-slate-500 text-sm mb-10">Last updated: July 2026</p>
+        <p className="text-slate-500 text-sm mb-10">Last updated: December 2026</p>
 
         <div className="space-y-8 text-slate-300 text-sm leading-relaxed">
 
           <section>
             <h2 className="text-white font-semibold text-base mb-2">What we collect</h2>
-            <p>Growwly stores the financial data you enter — transactions, budgets, savings goals, and borrowings — along with your account details (email or phone number) to identify your account.</p>
+            <p>Growwly stores the financial data you enter — transactions, budgets, savings goals, borrowings, investments, bills and subscriptions — along with your account details (email or phone number) to identify your account. Bill photos you scan are not stored.</p>
           </section>
 
           <section>
@@ -59,8 +59,20 @@ export default function PrivacyPage() {
           </section>
 
           <section>
+            <h2 className="text-white font-semibold text-base mb-2">AI features</h2>
+            <p className="mb-2">Two optional features send data to outside AI services, only when you use them:</p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li><span className="text-white">AI chat</span> sends your question with a summary of your finances (this and last month&apos;s totals, budgets, goals, emergency fund, borrowings and recent transactions) to Groq to write the answer.</li>
+              <li><span className="text-white">Bill scanning</span> sends the photo you pick to OpenRouter, which passes it to a free AI model to read the text. Free models may keep what they receive, so crop out card numbers, account numbers and addresses first.</li>
+              <li><span className="text-white">Category suggestions</span> send only the note you type on a transaction to Groq.</li>
+              <li><span className="text-white">Claude connector</span> (Settings) lets your own Claude account read your Growwly data when you ask it something. You can turn it off any time, and it stops working the moment you do.</li>
+            </ul>
+            <p className="mt-2">Nothing else is sent to AI services. If you never use these features, nothing is sent. Market prices are looked up by fund code or stock symbol only, never with your name or amounts.</p>
+          </section>
+
+          <section>
             <h2 className="text-white font-semibold text-base mb-2">Data sharing</h2>
-            <p>Your data is never sold, rented, or shared with any third party. It is not used for advertising or analytics.</p>
+            <p>Apart from the AI features above, your data is never sold, rented, or shared with any third party. It is not used for advertising or analytics.</p>
           </section>
 
           <section>

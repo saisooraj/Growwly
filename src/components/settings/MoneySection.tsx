@@ -11,6 +11,7 @@ import { getLast6Months } from '@/lib/utils'
 import { getCycleRange, getCycleMonthForDate, getLastWorkingDay } from '@/lib/cycle'
 import type { FinancialMode, UserSettings } from '@/types'
 import VehiclesCard from './VehiclesCard'
+import CategoryRulesCard from './CategoryRulesCard'
 import {
   Sym, MONO, card, CardHead, CardFoot, hint, rowTitle, btnOutline, btnPrimary, btnIcon, field,
   inr, digits, useSavedFlash,
@@ -363,6 +364,7 @@ export default function MoneySection() {
       <ModeCard />
       <BudgetCard />
       <SalaryCard />
+      <CategoryRulesCard />
       <VehiclesCard />
     </>
   )

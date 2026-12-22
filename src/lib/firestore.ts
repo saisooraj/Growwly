@@ -17,6 +17,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 import type {
   Transaction,
   Budget,
@@ -56,6 +57,15 @@ export async function updateTransaction(
   data: Partial<Transaction>
 ): Promise<void> {
   await updateDoc(doc(db, 'transactions', id), data)
+}
+
+/** Move many transactions to one category (a category rule applied to the past), 450 writes per batch */
+export async function setTransactionsCategory(ids: string[], category: string): Promise<void> {
+  for (let i = 0; i < ids.length; i += 450) {
+    const batch = writeBatch(db)
+    for (const id of ids.slice(i, i + 450)) batch.update(doc(db, 'transactions', id), { category })
+    await batch.commit()
+  }
 }
 
 export async function deleteTransaction(id: string): Promise<void> {
@@ -281,6 +291,8 @@ export async function setEmergencyFund(
   userId: string,
   data: Omit<EmergencyFund, 'id' | 'userId'>
 ): Promise<void> {
+  // Replaces the whole balance, so never from one the server hasn't confirmed
+  if (!emergencyFundReady()) throw new Error(EF_NOT_READY)
   await setDoc(doc(db, 'emergencyFunds', userId), {
     ...data,
     userId,
@@ -733,11 +745,19 @@ export async function deleteLiability(id: string): Promise<void> {
  * Throws if Auth deletion requires re-authentication (caller should sign out).
  */
 export async function deleteAllUserData(userId: string, firebaseUser: import('firebase/auth').User): Promise<void> {
+  // First the data only the server can reach (shortcut / connector tokens, feedback…).
+  // Done first so a failure stops before anything is gone, and while the sign-in is still valid.
+  const res = await fetch('/api/account', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${await firebaseUser.getIdToken()}` },
+  })
+  if (!res.ok) throw new Error(`account delete ${res.status}`)
+
   // Collections with documents queried by userId field
   const userCollections = [
     'transactions', 'budgets', 'projects', 'borrowings', 'contacts',
     'healthRoutines', 'healthLogs', 'savingsGoals', 'upcoming',
-    'upcomingPayments', 'tasks', 'assets', 'liabilities', 'scribbles',
+    'upcomingPayments', 'tasks', 'assets', 'liabilities', 'aiOutputs', 'scribbles',
   ]
 
   await Promise.all(
@@ -751,6 +771,9 @@ export async function deleteAllUserData(userId: string, firebaseUser: import('fi
   await Promise.all([
     deleteDoc(doc(db, 'userSettings', userId)).catch(() => {}),
     deleteDoc(doc(db, 'emergencyFunds', userId)).catch(() => {}),
+    deleteDoc(doc(db, 'pushSubscriptions', userId)).catch(() => {}),
+    deleteDoc(doc(db, 'users', userId)).catch(() => {}),
+    deleteDoc(doc(db, 'userProfiles', userId)).catch(() => {}),
   ])
 
   // Delete Firebase Auth account last (may throw auth/requires-recent-login)

@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { CatOr } from '@/components/ui/Cat'
 
-const HIDDEN_PAGES = new Set(['/chat', '/login'])
+const HIDDEN_PAGES = new Set(['/chat', '/ai/chat', '/login'])
 
 export default function FloatingActions() {
   const pathname = usePathname()

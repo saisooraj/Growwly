@@ -1,6 +1,9 @@
 import type { FinancialSnapshot } from './types'
 import type { Transaction, Budget, SavingsGoal, EmergencyFund, Borrowing, UserSettings } from '@/types'
+import { format, parseISO, subDays, subMonths, differenceInCalendarDays } from 'date-fns'
 import { isSavingsPlan } from '@/lib/budgetPlan'
+import { getCycleRange } from '@/lib/cycle'
+import { getCycleMonth } from '@/lib/utils'
 
 interface StoreSnapshot {
   userId: string
@@ -12,31 +15,17 @@ interface StoreSnapshot {
   settings: UserSettings | null
 }
 
+// Local dates, not UTC: in IST, toISOString() still reports yesterday until 5:30 AM
 function getToday(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
-function getCurrentMonth(): string {
-  return getToday().slice(0, 7)
-}
-
-function getLastMonth(): string {
-  const d = new Date()
-  d.setDate(1)
-  d.setMonth(d.getMonth() - 1)
-  return d.toISOString().slice(0, 7)
-}
-
-function getDaysLeftInMonth(): number {
-  const now = new Date()
-  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  return last.getDate() - now.getDate()
+  return format(new Date(), 'yyyy-MM-dd')
 }
 
 function get90DaysAgo(): string {
-  const d = new Date()
-  d.setDate(d.getDate() - 90)
-  return d.toISOString().slice(0, 10)
+  return format(subDays(new Date(), 90), 'yyyy-MM-dd')
+}
+
+function inRange(t: Transaction, range: { start: string; end: string }): boolean {
+  return t.date >= range.start && t.date <= range.end
 }
 
 function summarizeTxns(txns: Transaction[]) {
@@ -57,12 +46,15 @@ function summarizeTxns(txns: Transaction[]) {
 
 export function buildFinancialSnapshot(store: StoreSnapshot): FinancialSnapshot {
   const today = getToday()
-  const currentMonth = getCurrentMonth()
-  const lastMonth = getLastMonth()
+  // "This month" is the salary cycle today falls in, same as the dashboard
+  const currentMonth = getCycleMonth(store.settings)
+  const lastMonth = format(subMonths(parseISO(`${currentMonth}-01`), 1), 'yyyy-MM')
+  const thisRange = getCycleRange(currentMonth, store.settings)
+  const lastRange = getCycleRange(lastMonth, store.settings)
   const cutoff = get90DaysAgo()
 
-  const thisMonthTxns = store.transactions.filter(t => t.date.startsWith(currentMonth))
-  const lastMonthTxns = store.transactions.filter(t => t.date.startsWith(lastMonth))
+  const thisMonthTxns = store.transactions.filter(t => inRange(t, thisRange))
+  const lastMonthTxns = store.transactions.filter(t => inRange(t, lastRange))
   const recentTxns = store.transactions
     .filter(t => t.date >= cutoff)
     .slice(0, 200)
@@ -124,8 +116,13 @@ export function buildFinancialSnapshot(store: StoreSnapshot): FinancialSnapshot 
       weeklyBudget: store.settings?.weeklyBudget ?? 0,
       emergencyFundTarget: store.settings?.emergencyFundTarget ?? 0,
     },
-    thisMonth: { ...thisMonthSummary, daysLeft: getDaysLeftInMonth() },
-    lastMonth: lastMonthSummary,
+    thisMonth: {
+      ...thisMonthSummary,
+      start: thisRange.start,
+      end: thisRange.end,
+      daysLeft: Math.max(differenceInCalendarDays(parseISO(thisRange.end), parseISO(today)), 0),
+    },
+    lastMonth: { ...lastMonthSummary, start: lastRange.start, end: lastRange.end },
     recentTransactions: recentTxns.map(t => ({
       id: t.id,
       type: t.type,

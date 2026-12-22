@@ -12,6 +12,7 @@ import { useAppStore } from '@/store/appStore'
 import { usePrivacy } from '@/store/privacyStore'
 import { usePulse } from '@/hooks/usePulse'
 import { resolveCardOrder } from '@/lib/dashboardConstants'
+import { LOCAL_AI } from '@/lib/ai/local/flag'
 
 import MonthCard from '@/components/overview/MonthCard'
 import AttentionCard from '@/components/overview/AttentionCard'
@@ -29,6 +30,7 @@ import { OverviewSkeleton, PrivacyBar, SetupTray, type TrayChip } from '@/compon
 import { OverviewCtx, scrollToBlock, useMediaQuery, type OverviewActions } from '@/components/overview/ui'
 
 import EfPaybackBanner from '@/components/emergency/EfPayback'
+import SmartInsightsLocal from '@/components/ai/SmartInsightsLocal'
 import PulseSheet from '@/components/pulse/PulseSheet'
 import MonthlyRecap from '@/components/dashboard/MonthlyRecap'
 import RecurringPromptModal from '@/components/dashboard/RecurringPromptModal'
@@ -143,7 +145,7 @@ function DashboardPage() {
 
   const BLOCKS: Record<string, React.ReactNode> = {
     month: <MonthCard isNew={isNew} />,
-    attention: <AttentionCard />,
+    attention: LOCAL_AI ? <SmartInsightsLocal Card={AttentionCard} /> : <AttentionCard />,
     spend: <TodayCard />,
     week: <WeekCard isNew={isNew} />,
     streak: <StreakCard isNew={isNew} />,

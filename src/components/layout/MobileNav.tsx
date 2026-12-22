@@ -8,9 +8,11 @@ import {
   Plus, X,
   CalendarDays, CalendarClock, Target,
   HandCoins, Activity, LineChart, Settings,
-  Flame, Leaf, Sparkles, NotebookPen,
+  Flame, Leaf, Sparkles, BrainCircuit, NotebookPen,
 } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
+import { LOCAL_AI } from '@/lib/ai/local/flag'
+import ProBadge from '@/components/ai/ProBadge'
 import { useAddEntry } from '@/store/addEntryStore'
 import { AddEntryMenu } from '@/components/transactions/AddEntryMenu'
 import Cat from '@/components/ui/Cat'
@@ -33,6 +35,8 @@ const MORE_SECTIONS = [
   { href: '/health',     label: 'Health',     Icon: Activity,     settingKey: 'showHealthTab' as const },
   { href: '/market',     label: 'Market',     Icon: LineChart     },
   { href: '/chat',       label: 'AI Chat',    Icon: Sparkles      },
+  // Laptop only (next dev): the Claude-powered AI hub; never in a production build
+  ...(LOCAL_AI ? [{ href: '/ai', label: 'Growwly x Claude', Icon: BrainCircuit }] : []),
   { href: '/settings',   label: 'Settings',   Icon: Settings      },
 ]
 
@@ -188,6 +192,7 @@ function MoreSheet({
                   WebkitTapHighlightColor: 'transparent',
                 }}
               >
+                {s.href === '/ai' && <ProBadge style={{ position: 'absolute', top: 8, right: 8 }} />}
                 {b != null && (
                   <span style={{
                     position: 'absolute', top: 8, right: 10,
@@ -212,6 +217,8 @@ function MoreSheet({
   )
 }
 
+const FULL_SCREEN_PAGES = new Set(['/chat', '/ai/chat'])
+
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function MobileNav() {
   const pathname = usePathname()
@@ -226,6 +233,9 @@ export default function MobileNav() {
   // Sub-pages count as their parent tab (FIRE plan → Wealth), so More only lights up for its own pages
   const tabActive = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
   const moreActive = !MAIN_NAV.some(item => tabActive(item.href))
+
+  // Chat is full screen on phones: no bottom nav, its own ← back button
+  if (FULL_SCREEN_PAGES.has(pathname)) return null
 
   return (
     <>

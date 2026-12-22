@@ -3,7 +3,8 @@
 import { Fragment, useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
 import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
-import { addTransaction, updateTransaction, deleteTransaction, updateProject, updateSavingsGoal, addBorrowing, updateBorrowing, setUserSettings, setEmergencyFund, getRefundsOf, getUserAssets, updateAsset } from '@/lib/firestore'
+import { addTransaction, updateTransaction, deleteTransaction, updateProject, updateSavingsGoal, addBorrowing, updateBorrowing, setUserSettings, setEmergencyFund, getRefundsOf, getUserAssets, updateAsset, setTransactionsCategory } from '@/lib/firestore'
+import { findRule, normaliseMatch, pastMatches, pastMoveIds, rulesOf, suggestMatch, upsertRule } from '@/lib/categoryRules'
 import { useAuth } from '@/context/AuthContext'
 import { useRefreshData } from '@/hooks/useData'
 import { buildEfPayback } from '@/lib/efPayback'
@@ -11,7 +12,6 @@ import { TRANSFER_KINDS, SAVINGS_VEHICLES, EMERGENCY_FUND_VEHICLE, isSavingsTran
 import { getCategoryDisplayName, ICON_PALETTE, buildCustomCategory } from '@/lib/categoryIcons'
 import { applyLink, removeLink, findLinkedAsset, linkedContribution, linkSummary, defaultHoldingFor, vehicleKinds, isLinkable, type LinkMode, type LinkInput } from '@/lib/holdingLinks'
 import { useAppStore } from '@/store/appStore'
-import { applyEfMove, efDiff } from '@/lib/efBalance'
 import { getCycleMonthForDate } from '@/lib/cycle'
 import { isSavingsPlan } from '@/lib/budgetPlan'
 import AmountInput, { groupINR } from '@/components/ui/AmountInput'
@@ -22,8 +22,10 @@ import {
   MONO, Sym, tone, chip, seg, field, radio, avatar, labelStyle, subLabelStyle, closeBtn, darkBtn, textInput,
   SheetCard, Keypad, CatTile, CatGlyph, NeutralTile, NumInput, Switch, Kbd, categoryLook,
 } from '@/components/transactions/TxnSheetParts'
-import type { Asset, Transaction, TransactionType, TransferKind } from '@/types'
+import type { Asset, CategoryRule, Transaction, TransactionType, TransferKind } from '@/types'
 import toast from 'react-hot-toast'
+import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
+import { applyEfMove, efDiff } from '@/lib/efBalance'
 import { holdingLogo } from '@/lib/logos'
 import LogoTile from '@/components/ui/LogoTile'
 import Cat, { useIsCat } from '@/components/ui/Cat'
@@ -216,6 +218,13 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   const [tags, setTags]                 = useState<string[]>(editTx?.tags ?? [])
   const [suggestedCat, setSuggestedCat] = useState<string | null>(null)
   const [thinking, setThinking]         = useState(false)
+  // Category rules: the rule the note matches, the last category offered (AI or rule) so a
+  // different pick counts as a correction, and the "Always put … in …" choice with its words
+  const [ruleHit, setRuleHit]           = useState<CategoryRule | null>(null)
+  const [offeredCat, setOfferedCat]     = useState<string | null>(null)
+  const [makeRule, setMakeRule]         = useState(false)
+  const [ruleDraft, setRuleDraft]       = useState<string | null>(null)
+  const catPicked = useRef(false)       // the user tapped a category, so a rule no longer replaces it
   const [projectId, setProjectId]       = useState(editTx?.projectId ?? '')
   const [isRecurring, setIsRecurring]   = useState(editTx?.isRecurring ?? false)
   const [saving, setSaving]             = useState(false)
@@ -455,6 +464,12 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     holdingTouched.current = !!preHolding || (!src && !again && !!upcomingSaving)
     setAmount(src ? String(src.amount) : pre?.amount != null ? String(pre.amount) : '')
     setCategory(src?.category ?? pre?.category ?? '')
+    // A category handed in (an Upcoming bill, a scan's guess other than Other) counts as chosen
+    catPicked.current = !!pre?.category && pre.category !== 'Other'
+    setRuleHit(null)
+    setOfferedCat(null)
+    setMakeRule(false)
+    setRuleDraft(null)
     setNotes(src?.notes ?? pre?.notes ?? '')
     setTags(src?.tags ?? [])
     setProjectId(src?.projectId ?? '')
@@ -558,19 +573,34 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
 
   // ── Auto-categorization from notes (debounced 600ms) ───────────────────────
   useEffect(() => {
-    if (activeTab === 'savings' || txType === 'transfer' || isRefundEdit) { setThinking(false); return }
-    if (notes.trim().length < 3) { setSuggestedCat(null); setThinking(false); return }
+    if (activeTab === 'savings' || txType === 'transfer' || isRefundEdit) { setThinking(false); setRuleHit(null); return }
+    if (notes.trim().length < 3) { setSuggestedCat(null); setThinking(false); setRuleHit(null); return }
+
+    // The user's own rule decides first, at once and without the AI. A new entry takes it
+    // unless a category was tapped; an edit, or a tapped category, only gets the suggestion chip.
+    const hit = findRule(notes, txType, rulesOf(settings))
+    setRuleHit(hit)
+    if (hit) {
+      setThinking(false)
+      setOfferedCat(hit.category)
+      if (!editTx && !catPicked.current) { setCategory(hit.category); setSuggestedCat(null) }
+      else setSuggestedCat(hit.category !== category ? hit.category : null)
+      return
+    }
+
     let live = true
     setThinking(true)
     const timer = setTimeout(async () => {
       try {
+        if (!user) return
         const res = await fetch('/api/chat/categorize', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
           body: JSON.stringify({ notes: notes.trim(), type: txType }),
         })
         const data = await res.json()
         if (!live) return
+        if (data.category) setOfferedCat(data.category)
         if (data.category && data.category !== category) setSuggestedCat(data.category)
         else setSuggestedCat(null)
       } catch { /* silent */ } finally {
@@ -578,7 +608,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
       }
     }, 600)
     return () => { live = false; clearTimeout(timer) }
-  }, [notes, txType, activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [notes, txType, activeTab, settings?.categoryRules]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Split calculations ──────────────────────────────────────────────────────
 
@@ -830,6 +860,12 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     return top.slice(0, 7)
   }, [isInc, customCats, usage, suggestedCat, category])
   const suggestion = (isExp || isInc) && !!suggestedCat && suggestedCat !== category
+  // "Always put … in …" is offered on a correction: a new entry filed somewhere other than the
+  // AI's or the rule's pick, or an edit that changes the category. Not when the rule already agrees.
+  const ruleWords = ruleHit?.match ?? suggestMatch(notes)
+  const ruleMatch = normaliseMatch(ruleDraft ?? ruleWords)
+  const catCorrected = editTx ? category !== editTx.category : !!offeredCat && category !== offeredCat
+  const offerRule = (isExp || isInc) && !isRefundEdit && !!category && !!ruleWords && catCorrected && !(ruleHit && ruleHit.category === category)
   const showCatGrid = !category || showKeypad || catExpanded || suggestion
   const catGroups = useMemo(() => {
     const groups: [string, string[]][] = isInc ? [['Income', [...INCOME_CATEGORIES]]] : [...EXPENSE_GROUPS]
@@ -865,7 +901,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     amt !== editTx.amount || notes !== (editTx.notes ?? '') || date !== editTx.date || category !== editTx.category ||
     tags.join('\n') !== (editTx.tags ?? []).join('\n') || projectId !== (editTx.projectId ?? '') ||
     isRecurring !== (editTx.isRecurring ?? false) || settledPerson !== (editTx.settledPerson ?? '') ||
-    (splitOn && splitActive) ||
+    (splitOn && splitActive) || (makeRule && offerRule) ||
     (isFuel && JSON.stringify(fuel) !== JSON.stringify(fuelDraftFrom(editTx, settings)))
   )
 
@@ -905,6 +941,14 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     if (block) { setAttempted(true); pointAt(block.target); return }
     if (isRefundEdit) return saveRefundEdit()
     if (refundTyped && !expenseChanged) return saveRefundOnly()
+    // Before anything is saved, so the transfer is never logged without the balance changing
+    if (!editTx && activeTab === 'savings' && savingsVehicle === EMERGENCY_FUND_VEHICLE && !emergencyFundReady()) {
+      toast.error(EF_NOT_READY)
+      return
+    }
+    const ruleToSave = makeRule && offerRule && ruleMatch
+      ? { match: ruleMatch, category, type: txType as CategoryRule['type'] }
+      : null
     setFocus(null)
     setSaving(true)
     try {
@@ -926,6 +970,9 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
         ? { ...fuel, vehicleId: await addVehicle(user.uid, settings, fuel.newVehicle), newVehicle: '' }
         : fuel
 
+      // A withdrawal never counts toward a project, so it doesn't carry one
+      const nextProjectId = txType === 'expense' || (activeTab === 'savings' && savingsKind !== 'savings_withdrawal') ? projectId : ''
+
       const payload: Partial<Transaction> = {
         type: txType,
         amount: effectiveAmount,
@@ -946,8 +993,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
           ? { goldGrams: parseFloat(goldGrams), goldKarat, goldPricePerGram: parseFloat(goldPricePerGram) || 0 }
           : {}),
         ...(isFuel ? fuelPayload(fuelFinal) : {}),
-        // A withdrawal never counts toward a project, so it doesn't carry one
-        ...(projectId && (txType === 'expense' || (activeTab === 'savings' && savingsKind !== 'savings_withdrawal')) ? { projectId } : {}),
+        // Written as '' when an edit takes the project off, or the saved link would stay
+        ...(nextProjectId || editTx?.projectId ? { projectId: nextProjectId } : {}),
         ...(txType === 'transfer' && loanPerson.trim() ? { loanPerson: loanPerson.trim() } : {}),
         ...(txType === 'expense' && settledPerson && finalSettleApplied > 0
           ? {
@@ -977,10 +1024,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
 
       // Collect affected project IDs upfront so we can recompute after refresh
       const affectedProjectIds = new Set<string>()
-      if (txType === 'expense' || activeTab === 'savings') {
-        if (editTx?.projectId) affectedProjectIds.add(editTx.projectId)
-        if (projectId) affectedProjectIds.add(projectId)
-      }
+      if (editTx?.projectId) affectedProjectIds.add(editTx.projectId)
+      if (nextProjectId) affectedProjectIds.add(nextProjectId)
 
       const catSuffix = txType === 'expense' || txType === 'income' ? ` · ${getCategoryDisplayName(category)}` : ''
 
@@ -998,7 +1043,19 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
           // Editing an Emergency Fund transaction (amount, top-up ↔ withdrawal, or vehicle)
           // moves the fund's balance by the difference
           const efMove = efDiff(editTx, { ...editTx, ...payload } as Transaction)
+          if ((efMove.balance || efMove.used) && !emergencyFundReady()) {
+            toast.error(EF_NOT_READY)
+            return
+          }
           await updateTransaction(editTx.id, payload)
+          // Its refunds move with it, or they'd keep reducing the old project's total
+          if (nextProjectId !== (editTx.projectId ?? '')) {
+            for (const r of existingRefunds) {
+              if ((r.projectId ?? '') === nextProjectId) continue
+              if (r.projectId) affectedProjectIds.add(r.projectId)
+              await updateTransaction(r.id, { projectId: nextProjectId })
+            }
+          }
           await syncHoldingLink(editTx.id, effectiveAmount)
           await applyEfMove(user.uid, emergencyFund, settings?.emergencyFundTarget ?? 0, efMove)
 
@@ -1203,7 +1260,14 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
         }
       }
 
+      if (ruleToSave) {
+        try { await setUserSettings(user.uid, { categoryRules: upsertRule(rulesOf(settings), ruleToSave) }) }
+        catch { toast.error('Saved, but the rule could not be saved') }
+      }
+
       await refresh()
+      if (ruleToSave) offerPastMove(ruleToSave)
+
       await syncProjectPaid(affectedProjectIds)
 
       // Save & add another: same tab and date, everything else cleared
@@ -1225,15 +1289,56 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   async function syncProjectPaid(ids: Set<string>) {
     if (ids.size === 0) return
     const { transactions: freshTxs, projects: freshProjs, setProjects } = useAppStore.getState()
+    const known = new Set(freshProjs.map(p => p.id))
     const paidUpdates: Promise<void>[] = []
     const paidMap: Record<string, number> = {}
     for (const pid of Array.from(ids)) {
+      if (!known.has(pid)) continue   // the project was deleted
       const paid = computeProjectPaid(freshTxs, pid)
       paidMap[pid] = paid
       paidUpdates.push(updateProject(pid, { paid }))
     }
     await Promise.all(paidUpdates)
     setProjects(freshProjs.map(p => p.id in paidMap ? { ...p, paid: paidMap[p.id] } : p))
+  }
+
+  // ── Category rules ──────────────────────────────────────────────────────────
+
+  // After a rule is made: offer to move the older transactions it matches (and their refunds).
+  // Runs once the sheet has closed, so it lives in a toast like the custom-category prompt.
+  function offerPastMove(rule: { match: string; category: string; type: CategoryRule['type'] }) {
+    const all = useAppStore.getState().transactions
+    const moved = pastMatches(all, rule)
+    const label = getCategoryDisplayName(rule.category)
+    if (!moved.length) { toast.success(`Rule saved · “${rule.match}” → ${label}`); return }
+    const ids = pastMoveIds(all, moved)
+    const noun = rule.type === 'income' ? 'income entr' + (moved.length === 1 ? 'y' : 'ies') : 'expense' + (moved.length === 1 ? '' : 's')
+    toast(t => (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <Sym name="rule" size={22} style={{ color: 'var(--brand-ink)', flex: 'none' }} />
+        <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600, lineHeight: 1.35 }}>
+          Rule saved. {moved.length} older &ldquo;{rule.match}&rdquo; {noun} {moved.length === 1 ? 'is' : 'are'} in other categories.
+        </span>
+        <button onClick={() => toast.dismiss(t.id)}
+          style={{ height: 32, padding: '0 10px', borderRadius: 8, border: 0, background: 'transparent', color: 'var(--text-2)', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>
+          Leave
+        </button>
+        <button
+          onClick={async () => {
+            toast.dismiss(t.id)
+            try {
+              await setTransactionsCategory(ids, rule.category)
+              await refresh()
+              toast.success(`Moved ${moved.length} to ${label}`)
+            } catch {
+              toast.error('Could not move them')
+            }
+          }}
+          style={{ height: 32, padding: '0 12px', borderRadius: 8, border: 0, background: 'var(--text)', color: 'var(--bg)', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>
+          Move them
+        </button>
+      </div>
+    ), { duration: 12000 })
   }
 
   // ── Refunds (logged from the expense's own sheet, by the main button) ───────
@@ -1255,7 +1360,6 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   // Follows the expense as it stands in the form: its category and project
   async function writeRefund() {
     if (!user || !editTx) return
-    const refundProject = projectId || editTx.projectId
     await addTransaction(user.uid, {
       type: 'refund',
       refundOf: editTx.id,
@@ -1265,7 +1369,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
       notes: refundNotes,
       tags: [],
       isRecurring: false,
-      ...(refundProject ? { projectId: refundProject } : {}),
+      ...(projectId ? { projectId } : {}),
     } as Omit<Transaction, 'id' | 'userId' | 'createdAt'>)
     // Cleared once saved, so pressing the button again can't log it twice
     clearRefundForm()
@@ -1347,6 +1451,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     setSplitEnabled(false)
     setOpenCards(cs => cs.filter(c => c !== 'split'))
     setCategory('')
+    catPicked.current = false
+    setMakeRule(false)
     setSuggestedCat(null)
     setCatExpanded(false)
     setAllCats(false)
@@ -1354,6 +1460,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   }
 
   function pickCat(c: string) {
+    catPicked.current = true
     setCategory(c)
     setCatExpanded(false)
     setAllCats(false)
@@ -1807,6 +1914,12 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                         placeholder={notePh} aria-label={isSav ? 'Note' : 'Description'}
                         style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', fontSize: 16, color: 'var(--t1)', height: 46 }} />
                       {thinking && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand-ink)', animation: 'gw-pulse 1s ease-in-out infinite', flex: 'none' }}>✦ Reading…</span>}
+                      {!thinking && ruleHit && (isExp || isInc) && (
+                        <span title={`Your rule: “${ruleHit.match}” → ${getCategoryDisplayName(ruleHit.category)}`}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 8px', borderRadius: 999, background: 'var(--brand-soft)', color: 'var(--brand-ink)', fontSize: 11.5, fontWeight: 700, flex: 'none' }}>
+                          <Sym name="rule" size={14} />Rule
+                        </span>
+                      )}
                     </div>
 
                     {/* Category */}
@@ -1841,6 +1954,37 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                             </div>
                           )
                         })()}
+                      </div>
+                    )}
+
+                    {/* Make a category rule from this correction */}
+                    {offerRule && (
+                      <div style={{
+                        display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 10, padding: '10px 12px 10px 8px', borderRadius: 14,
+                        background: makeRule ? 'var(--brand-soft)' : 'var(--card)', border: makeRule ? '1.5px solid var(--brand)' : '1px solid var(--line)',
+                        animation: 'gw-in .25s ease-out',
+                      }}>
+                        <button type="button" role="checkbox" aria-checked={makeRule} onClick={() => setMakeRule(m => !m)}
+                          aria-label={`Always put notes with “${ruleMatch}” in ${getCategoryDisplayName(category)}`}
+                          style={{ width: 32, height: 32, border: 0, padding: 0, background: 'transparent', cursor: 'pointer', color: makeRule ? 'var(--brand-ink)' : 'var(--t3)', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Sym name={makeRule ? 'check_box' : 'check_box_outline_blank'} fill={makeRule} />
+                        </button>
+                        <div style={{ flex: 1, minWidth: 0, paddingTop: 5 }}>
+                          <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.5, color: 'var(--t1)', overflowWrap: 'anywhere' }}>
+                            Always put{' '}
+                            <input value={ruleDraft ?? ruleWords} maxLength={40}
+                              onChange={e => { setRuleDraft(e.target.value); setMakeRule(true) }}
+                              onKeyDown={onFieldKey}
+                              aria-label="Words to look for in the note" size={Math.max(4, (ruleDraft ?? ruleWords).length + 1)}
+                              style={{ fontFamily: 'inherit', fontSize: 16, fontWeight: 700, color: 'var(--brand-ink)', background: 'transparent', border: 0, borderBottom: '1.5px dashed var(--brand)', borderRadius: 0, outline: 0, padding: '0 2px', maxWidth: '100%', boxSizing: 'border-box' }} />
+                            {' '}in {getCategoryDisplayName(category)}
+                          </div>
+                          <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--t3)', marginTop: 2 }}>
+                            {!ruleMatch ? 'Type a word from the note'
+                              : ruleHit && ruleMatch === ruleHit.match ? `Replaces your rule for ${getCategoryDisplayName(ruleHit.category)}`
+                              : 'Notes with these words get this category from now on'}
+                          </div>
+                        </div>
                       </div>
                     )}
 

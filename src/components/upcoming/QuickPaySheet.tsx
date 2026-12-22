@@ -16,6 +16,7 @@ import { useIsDesktop } from '@/components/transactions/TransactionDetailModal'
 import type { UpcomingExpense } from '@/types'
 import { PaySheet } from './UpcomingSheets'
 import { RECURRING_MODE, derive, makeMoney, monthName, nextMonth, r2, sh, todayIso } from './upView'
+import { EF_NOT_READY } from '@/store/liveDataStore'
 import { addNextMonth, logPayment, nextDueOf, recordSaving, type NewPayment } from './upActions'
 import LogSavingSheet, { type LoggedSaving } from './LogSavingSheet'
 
@@ -95,7 +96,7 @@ export default function QuickPaySheet({ itemId, onClose }: { itemId: string | nu
       announce(msg, offer)
     } catch (e) {
       console.error(e)
-      toast.error('Something went wrong')
+      toast.error(e instanceof Error && e.message === EF_NOT_READY ? EF_NOT_READY : 'Something went wrong')
     } finally {
       setSaving(false)
     }

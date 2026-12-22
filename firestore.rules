@@ -16,28 +16,32 @@ service cloud.firestore {
     match /transactions/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Budgets  (id format: userId_month_category)
     match /budgets/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Projects
     match /projects/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Borrowings
     match /borrowings/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Emergency Fund (doc id = userId)
@@ -56,18 +60,43 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // AI results generated locally with Claude, shown read-only in production
+    // (doc id = userId_feature, one current result per feature, at most 8 per user).
+    // Only the owner can generate them; that check lives in the app (ADMIN_EMAIL), not here.
+    match /aiOutputs/{docId} {
+      allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
+      allow create, update: if isAuth()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.feature in [
+             'daily_insights', 'monthly_recap', 'payday_plan', 'budget_suggestions',
+             'spending_explanation', 'recurring_bills', 'net_worth_review', 'market_digest'
+           ]
+        && docId == request.auth.uid + '_' + request.resource.data.feature;
+    }
+
+    // Claude phone connector tokens (doc id = SHA-256 of the token) and the previews
+    // waiting for confirmation. Admin SDK only, in /api/mcp/[token] and /api/connector/*.
+    match /connectorTokens/{tokenHash} {
+      allow read, write: if false;
+    }
+    match /pendingActions/{docId} {
+      allow read, write: if false;
+    }
+
     // Upcoming Expenses
     match /upcoming/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Savings Goals
     match /savingsGoals/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Push Subscriptions (doc id = userId)
@@ -79,21 +108,24 @@ service cloud.firestore {
     match /upcomingPayments/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Assets
     match /assets/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Liabilities
     match /liabilities/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // User profile (privacy consent, etc.) — doc id = userId
@@ -105,7 +137,8 @@ service cloud.firestore {
     match /contacts/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // User profiles — written by AuthContext on every sign-in (doc id = userId)
@@ -114,10 +147,22 @@ service cloud.firestore {
     }
 
     // Admin alerts — auth error logs written by client before sign-in completes.
-    // Anyone can create (pre-auth logging), only admin can read and mark as read.
+    // Anyone can create (pre-auth logging), but only the exact shape authErrorLogger writes,
+    // with short strings, so the collection can't be used to store junk or large blobs.
+    // Only admin can read, and an update may only change the read flag.
     match /adminAlerts/{docId} {
-      allow create: if true;
-      allow read, update: if isAuth() && request.auth.token.email == 'saisoorajpnair@gmail.com';
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['type', 'code', 'message', 'flow', 'userAgent', 'timestamp', 'read'])
+        && request.resource.data.type == 'auth_error'
+        && request.resource.data.read == false
+        && request.resource.data.code is string && request.resource.data.code.size() <= 100
+        && request.resource.data.message is string && request.resource.data.message.size() <= 1000
+        && request.resource.data.flow is string && request.resource.data.flow.size() <= 100
+        && request.resource.data.userAgent is string && request.resource.data.userAgent.size() <= 500
+        && request.resource.data.timestamp is string && request.resource.data.timestamp.size() <= 40;
+      allow read, update: if isAuth() && request.auth.token.email == 'saisoorajpnair@gmail.com'
+        && (request.method != 'update'
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']));
     }
 
     // Announcement events — impression/click/dismiss analytics for in-app tours & nudges.
@@ -131,14 +176,16 @@ service cloud.firestore {
     match /tasks/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Health Routines
     match /healthRoutines/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
     // Scribbles — rough notes of a spend, kept off the books until logged
@@ -153,7 +200,8 @@ service cloud.firestore {
     match /healthLogs/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
   }
 }

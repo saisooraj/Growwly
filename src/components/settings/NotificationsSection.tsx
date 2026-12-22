@@ -64,7 +64,7 @@ export default function NotificationsSection({ push }: {
             <span style={rowTitle}>Daily reminder</span>
             {saved === 'reminders' && <SavedChip small />}
           </div>
-          <div style={sub}>A push nudge to log the day&apos;s spending, on this browser.</div>
+          <div style={sub}>A push nudge to log the day&apos;s spending, on this browser. Skipped on days you&apos;ve already logged.</div>
         </div>
         <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 500, color: 'var(--mut)' }}>{on ? 'On' : busy ? 'Working…' : 'Off'}</span>
         <div style={{ opacity: locked ? 0.45 : 1, display: 'flex' }}>

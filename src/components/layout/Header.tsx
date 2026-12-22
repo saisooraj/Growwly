@@ -10,6 +10,8 @@ import { useAddEntry } from '@/store/addEntryStore'
 import { getLast6Months } from '@/lib/utils'
 import { getCycleRange } from '@/lib/cycle'
 import { usePathname, useRouter } from 'next/navigation'
+import { LOCAL_AI } from '@/lib/ai/local/flag'
+import ProBadge from '@/components/ai/ProBadge'
 import MonthSwitcher from './MonthSwitcher'
 import { usePrivacy } from '@/store/privacyStore'
 import { format, parseISO } from 'date-fns'
@@ -29,10 +31,12 @@ const PAGE_META: Record<string, { title: string; sub: string; back?: { href: str
   '/health':       { title: 'Health',        sub: 'Daily movement routines' },
   '/market':       { title: 'Market',        sub: 'Stocks, funds, gold & news' },
   '/settings':     { title: 'Settings',      sub: 'Account, mode & appearance' },
+  '/ai':           { title: 'Growwly x Claude', sub: 'Claude on this laptop · not in production' },
+  '/ai/chat':      { title: 'Groowtt x Claude', sub: 'Chat on the Claude CLI', back: { href: '/ai', label: 'Growwly x Claude' } },
 }
 
 // Pages that draw their own header (see the notes in Header below)
-const OWN_HEADER = new Set(['/transactions', '/networth', '/networth/fire', '/upcoming', '/settings', '/market', '/goals', '/borrowings', '/planning', '/planning/spending', '/scribbles', '/planning/plans'])
+const OWN_HEADER = new Set(['/transactions', '/networth', '/networth/fire', '/upcoming', '/settings', '/market', '/goals', '/borrowings', '/planning', '/planning/spending', '/chat', '/ai/chat', '/scribbles', '/planning/plans'])
 
 // Pages whose content follows the header month switcher
 const MONTH_PAGES = new Set(['/'])
@@ -222,6 +226,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
   const firstName  = user?.displayName?.split(' ')[0] ?? 'there'
   const greeting   = getGreeting()
   const compactLabel = isHome ? `${greeting} ${firstName}` : meta.title
+  const pro = LOCAL_AI && (pathname === '/ai' || pathname.startsWith('/ai/'))
   // The month switcher only shows where the page reads the selected month
   const usesMonth = MONTH_PAGES.has(pathname)
 
@@ -232,7 +237,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
   // Market draws its own: the market status and the privacy switch.
   // Goals draws its own sticky header with the privacy switch, New and the All / Goals / Projects filter.
   // Borrowings draws its own: search, the privacy switch, People and Add record.
-  // The FIRE plan shares Net Worth's Wealth header.
+  // The FIRE plan shares Net Worth's Wealth header. Chat's own bar is its only header.
   if (OWN_HEADER.has(pathname)) return null
 
   return (
@@ -279,6 +284,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
               <div style={{ minWidth: 0 }}>
                 <h1 className="page-title" style={{ color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {meta.title}
+                  {pro && <ProBadge style={{ marginLeft: 7, verticalAlign: '2px' }} />}
                 </h1>
                 <div style={{ fontSize: 13, color: 'var(--text-3)', fontWeight: 500, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {meta.sub}
@@ -299,6 +305,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
             {!isHome && meta.back && <BackLink href={meta.back.href} label={meta.back.label} size={28} />}
             <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {compactLabel}
+              {pro && <ProBadge style={{ marginLeft: 7, verticalAlign: '2px' }} />}
             </div>
           </div>
         </div>
@@ -317,6 +324,7 @@ export default function Header({ title, scrolled = false, onAdd, onScan }: { tit
             <div style={{ minWidth: 0 }}>
               <h1 className="page-title" style={{ color: 'var(--text)' }}>
                 {meta.title}
+                {pro && <ProBadge style={{ marginLeft: 10, verticalAlign: '5px', fontSize: 11, padding: '4px 6px 3.5px', borderRadius: 6 }} />}
               </h1>
               <div style={{ fontSize: 12.5, color: 'var(--text-3)', fontWeight: 500, marginTop: 2 }}>
                 {meta.sub}

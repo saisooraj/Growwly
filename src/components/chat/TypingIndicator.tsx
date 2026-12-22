@@ -2,7 +2,7 @@
 
 import { CatOr } from '@/components/ui/Cat'
 
-export default function TypingIndicator() {
+export default function TypingIndicator({ label }: { label?: string | null }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, padding: '4px 0' }}>
       {/* Avatar */}
@@ -34,6 +34,9 @@ export default function TypingIndicator() {
             }}
           />
         ))}
+        {label && (
+          <span style={{ marginLeft: 6, fontSize: 12.5, color: 'var(--text-3)' }}>{label}</span>
+        )}
       </div>
 
       <style>{`

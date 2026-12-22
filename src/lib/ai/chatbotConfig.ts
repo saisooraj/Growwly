@@ -5,17 +5,28 @@ export interface ModelOption {
 }
 
 export const GROQ_MODELS: ModelOption[] = [
-  { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B', description: 'Best quality · Recommended' },
-  { id: 'llama-3.1-8b-instant',    label: 'Llama 3.1 8B',  description: 'Fastest responses' },
-  { id: 'gemma2-9b-it',            label: 'Gemma 2 9B',     description: 'Balanced speed & quality' },
-  { id: 'mixtral-8x7b-32768',      label: 'Mixtral 8x7B',   description: 'Long context (32k tokens)' },
+  { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B', description: 'Best quality · Recommended' },
+  { id: 'openai/gpt-oss-20b',  label: 'GPT-OSS 20B',  description: 'Faster responses' },
+  { id: 'qwen/qwen3.8-27b',    label: 'Qwen 3.8 27B', description: 'Alternative model' },
 ]
 
-export const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile'
+export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b'
 
-// Tried in order when the chosen model fails with a retryable error (rate limit / unavailable)
+// Small model for one-shot background tasks (e.g. auto-categorising a transaction)
+export const FAST_GROQ_MODEL = 'openai/gpt-oss-20b'
+
+// Tried in order when the chosen model fails with a retryable error (rate limit / unavailable / retired).
+// The chosen model is skipped, so listing all of them means every other model gets a turn.
 export const GROQ_FALLBACK_CHAIN = [
-  'llama-3.1-8b-instant',
-  'gemma2-9b-it',
-  'mixtral-8x7b-32768',
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'qwen/qwen3.8-27b',
 ]
+
+export function isKnownGroqModel(id: unknown): id is string {
+  return GROQ_MODELS.some(m => m.id === id)
+}
+
+export function groqModelLabel(id: string): string {
+  return GROQ_MODELS.find(m => m.id === id)?.label ?? id
+}

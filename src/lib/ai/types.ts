@@ -5,6 +5,11 @@ export interface ChatMessage {
   timestamp: number
   action?: PendingAction
   isError?: boolean
+  imageUrl?: string   // a photo the user attached (local Claude chat), as a data URL for display
+  usage?: { inputTokens: number; outputTokens: number; costUsd: number }  // this reply's share (local Claude chat)
+  divider?: boolean   // "context cleared" marker: Claude remembers nothing above it
+  suggestions?: string[]  // next questions to tap (local Claude chat)
+  thought?: { steps: string[]; ms: number }  // what Claude did before this reply, and how long (local Claude chat)
 }
 
 export type ActionType =
@@ -14,6 +19,11 @@ export type ActionType =
   | 'set_budget'
   | 'create_goal'
   | 'create_project'
+  | 'add_borrowing'
+  | 'add_upcoming'
+  | 'savings_transfer'
+  | 'add_refund'
+  | 'add_task'
 
 export interface AddTransactionPayload {
   type: 'income' | 'expense'
@@ -59,6 +69,48 @@ export interface CreateProjectPayload {
   projectDescription: string
 }
 
+export interface AddBorrowingPayload {
+  type: 'lent' | 'borrowed'
+  person: string
+  amount: number
+  date: string       // YYYY-MM-DD
+  dueDate?: string
+  description: string
+}
+
+export interface AddUpcomingPayload {
+  flowType: 'expense' | 'income' | 'savings'
+  label: string
+  amount: number
+  dueDate: string    // YYYY-MM-DD
+  category?: string        // bills and income
+  savingsVehicle?: string  // planned savings
+  isRecurring: boolean
+}
+
+export interface SavingsTransferPayload {
+  direction: 'contribution' | 'withdrawal'
+  vehicle: string    // e.g. Emergency Fund, SIP / Investments, a goal's name
+  amount: number
+  date: string
+  notes?: string
+}
+
+export interface AddRefundPayload {
+  expenseId: string
+  amount: number
+  date: string
+  notes?: string
+  description: string
+}
+
+/** A thought noted in the Plans inbox (Planning → Plans; the action kept its old add_task id) */
+export interface AddTaskPayload {
+  title: string
+  note?: string
+  bringBackOn?: string   // YYYY-MM-DD: shows in Plans' Revisit on this day
+}
+
 export type ActionPayload =
   | AddTransactionPayload
   | UpdateTransactionPayload
@@ -66,11 +118,17 @@ export type ActionPayload =
   | SetBudgetPayload
   | CreateGoalPayload
   | CreateProjectPayload
+  | AddBorrowingPayload
+  | AddUpcomingPayload
+  | SavingsTransferPayload
+  | AddRefundPayload
+  | AddTaskPayload
 
 export interface PendingAction {
   type: ActionType
   payload: ActionPayload
   preview: string
+  edited?: boolean   // the user changed the proposal on the confirm card; `preview` no longer matches
 }
 
 export interface FinancialSnapshot {
@@ -88,13 +146,17 @@ export interface FinancialSnapshot {
     expenses: number
     net: number
     byCategory: Record<string, number>
-    daysLeft: number
+    start: string      // salary-cycle dates this "month" covers (yyyy-MM-dd)
+    end: string
+    daysLeft: number   // days after today until the cycle ends
   }
   lastMonth: {
     income: number
     expenses: number
     net: number
     byCategory: Record<string, number>
+    start: string
+    end: string
   }
   recentTransactions: Array<{
     id: string

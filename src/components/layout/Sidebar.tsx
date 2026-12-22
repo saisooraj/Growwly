@@ -5,8 +5,10 @@ import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, ArrowLeftRight, CalendarDays, CalendarClock,
   HandCoins, Settings, Leaf, Flame, LineChart,
-  Target, TrendingUp, Activity, Sparkles, NotebookPen,
+  Target, TrendingUp, Activity, Sparkles, BrainCircuit, NotebookPen,
 } from 'lucide-react'
+import { LOCAL_AI } from '@/lib/ai/local/flag'
+import ProBadge from '@/components/ai/ProBadge'
 import { useAuth } from '@/context/AuthContext'
 import { useAppStore } from '@/store/appStore'
 import Image from 'next/image'
@@ -24,6 +26,8 @@ const ALL_NAV = [
   { href: '/health',       icon: Activity,        label: 'Health',       optional: true, settingKey: 'showHealthTab' as const },
   { href: '/market',       icon: LineChart,       label: 'Market',       optional: false },
   { href: '/chat',         icon: Sparkles,        label: 'AI Assistant', optional: false },
+  // Laptop only (next dev): the Claude-powered AI hub; never in a production build
+  ...(LOCAL_AI ? [{ href: '/ai', icon: BrainCircuit, label: 'Growwly x Claude', optional: false }] : []),
   { href: '/settings',     icon: Settings,        label: 'Settings',     optional: false },
 ]
 
@@ -128,6 +132,7 @@ export default function Sidebar() {
                 style={{ color: active ? 'var(--brand)' : 'var(--text-3)', flexShrink: 0 }}
               />
               <span style={{ flex: 1 }}>{label}</span>
+              {href === '/ai' && <ProBadge />}
               {b != null && (
                 <span style={{
                   fontSize: 11, fontWeight: 800,

@@ -15,6 +15,7 @@ import { useAppStore } from '@/store/appStore'
 import { usePrivacy } from '@/store/privacyStore'
 import { Amt, inr, useMask } from '@/components/overview/ui'
 import type { Transaction } from '@/types'
+import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 
 const SEEN_KEY = 'gw-ef-payback-seen'
 const EXPANDED_KEY = 'gw-ef-payback-expanded'
@@ -63,6 +64,7 @@ function PaybackSheet({ info, moneyIn, onClose }: { info: EfPaybackInfo; moneyIn
 
   async function save() {
     if (!user || !valid || busy) return
+    if (!emergencyFundReady()) { toast.error(EF_NOT_READY); return }
     const paid = Math.min(value, info.owed)
     setBusy(true)
     try {

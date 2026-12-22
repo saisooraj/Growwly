@@ -6,7 +6,9 @@ import { useAppStore } from '@/store/appStore'
 import { computeLongestMoneyStreak } from '@/lib/utils'
 import { BADGES, getBadgeEarnedDate, type BadgeDef } from '@/lib/badges'
 import { Sym, MONO, SERIF, card, Modal } from './ui'
-import Cat from '@/components/ui/Cat'
+import Cat, { useIsCat } from '@/components/ui/Cat'
+import DressedCat, { useWearOutfit } from '@/components/ui/DressedCat'
+import { OUTFITS, OUTFITS_READY, isUnlocked } from '@/lib/catOutfits'
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`
 
@@ -61,6 +63,50 @@ function BadgeDialog({ badge, best, onClose }: { badge: BadgeDef | null; best: n
   )
 }
 
+/** Cat theme only: an outfit for each streak badge, worn on the Overview, the streak card and here */
+function Wardrobe({ best }: { best: number }) {
+  const settings = useAppStore(s => s.settings)
+  const isCat = useIsCat()
+  const wear = useWearOutfit()
+  if (!isCat || !OUTFITS_READY) return null
+  const worn = settings?.catOutfit ?? ''
+  const items = OUTFITS.map(o => ({ ...o, on: isUnlocked(o, best, settings?.seenBadges) }))
+
+  return (
+    <div style={{ borderTop: '1px solid var(--line)', padding: '20px 24px 24px' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>Outfits</span>
+        <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 500, color: 'var(--mut)' }}>{items.filter(o => o.on).length} of {items.length} unlocked</span>
+      </div>
+      <div style={{ fontSize: 12.5, color: 'var(--mut)', marginTop: 4 }}>Each streak badge unlocks one. Yours to keep, even if the streak ends.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(124px, 1fr))', gap: 10, marginTop: 14 }}>
+        {[{ id: '', name: 'No outfit', threshold: 0, on: true }, ...items].map(o => {
+          const wearing = o.on && worn === o.id
+          return (
+            <button
+              key={o.id || 'none'} onClick={() => wear(o.id)} disabled={!o.on} aria-pressed={wearing} className="set-press"
+              style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 10px', borderRadius: 18, textAlign: 'center', color: 'var(--ink)', font: 'inherit',
+                cursor: o.on ? 'pointer' : 'default', transition: 'transform .14s',
+                border: wearing ? '1.5px solid var(--acc)' : o.on ? '1.5px solid var(--line2)' : '1.5px dashed var(--line2)',
+                background: wearing ? 'var(--sf2)' : 'transparent',
+              }}
+            >
+              <Cat mood="idle" outfit={o.id || undefined} size={84} style={o.on ? undefined : { filter: 'grayscale(1)', opacity: 0.4 }} />
+              <span>
+                <span style={{ display: 'block', fontSize: 13.5, fontWeight: 500, lineHeight: 1.25 }}>{o.name}</span>
+                <span style={{ display: 'block', fontFamily: MONO, fontSize: 11.5, fontWeight: 500, marginTop: 4, color: wearing ? 'var(--acc-txt)' : 'var(--mut)' }}>
+                  {wearing ? '✓ Wearing' : o.on ? 'Tap to wear' : `${o.threshold}-day streak`}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function AchievementsSection() {
   const transactions = useAppStore(s => s.transactions)
   const settings = useAppStore(s => s.settings)
@@ -75,7 +121,7 @@ export default function AchievementsSection() {
           <span style={{ fontFamily: SERIF, fontSize: 56, lineHeight: 0.9, letterSpacing: '-0.02em' }}>{best}</span>
           <span style={{ fontSize: 13.5, lineHeight: 1.3, color: 'var(--mut)' }}>Longest streak:<br />{days(best)}</span>
         </div>
-        <Cat mood={best === 0 ? 'sleeping' : next ? 'relaxed' : 'celebrate'} size={76} />
+        {best === 0 ? <Cat mood="sleeping" size={76} /> : <DressedCat mood={next ? 'relaxed' : 'celebrate'} size={76} />}
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           {next ? (
             <>
@@ -120,6 +166,8 @@ export default function AchievementsSection() {
           )
         })}
       </div>
+
+      <Wardrobe best={best} />
 
       <BadgeDialog badge={open} best={best} onClose={() => setOpen(null)} />
     </div>

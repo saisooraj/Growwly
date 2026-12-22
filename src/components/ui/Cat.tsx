@@ -18,21 +18,23 @@ export const useIsCat = () => useSyncExternalStore(subscribe, isCat, () => false
 
 // ── The cat ───────────────────────────────────────────────────────────────────
 
-interface CatProps {
+export interface CatProps {
   mood: CatMood
   size?: number
   /** On a ginger hero card: a cream sticker edge keeps the ginger cat from blending in */
   sticker?: boolean
+  /** Shown in place of the mood's picture (see DressedCat) */
+  outfit?: string
   style?: CSSProperties
 }
 
 /** Shows nothing unless the Cat theme is on. Decorative: the words beside it carry the meaning. */
-export default function Cat({ mood, size = 96, sticker, style }: CatProps) {
+export default function Cat({ mood, size = 96, sticker, outfit, style }: CatProps) {
   if (!useIsCat()) return null
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      key={mood} src={`/cats/${mood}.webp`} alt="" aria-hidden draggable={false} width={size} height={size}
+      key={outfit ?? mood} src={outfit ? `/cats/outfits/${outfit}.webp` : `/cats/${mood}.webp`} alt="" aria-hidden draggable={false} width={size} height={size}
       className={`cat-img cat-${mood}${sticker ? ' cat-sticker' : ''}`} style={{ width: size, height: size, ...style }}
     />
   )

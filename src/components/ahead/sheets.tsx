@@ -72,8 +72,6 @@ export function OptionSheet({ item, option, onClose }: { item: Task; option?: Ah
     const patch: Partial<Task> = { options: opts }
     if (lean) patch.leaningId = id
     else if (item.leaningId === id) patch.leaningId = undefined
-    // Comparing two options is deciding
-    if (!option && opts.length >= 2 && stageOf(item) === 'thinking') { patch.stage = 'deciding'; notes.push('Moved to Deciding') }
     try {
       await patchItem(item, patch, notes.join(' · ') || `Edited ${n}`)
       onClose()
@@ -345,7 +343,7 @@ export function BookedSheet({ item, onClose }: { item: Task; onClose: () => void
     if (!a || busy) return
     setBusy(true)
     try {
-      await patchItem(item, { bookedAmount: a, bookedPayOn: payOn || undefined, bookedRef: ref.trim() || undefined, ...(stageOf(item) !== 'ready' ? { stage: 'ready' as AheadStage } : {}) },
+      await patchItem(item, { bookedAmount: a, bookedPayOn: payOn || undefined, bookedRef: ref.trim() || undefined, ...(stageOf(item) === 'thinking' ? { stage: 'doing' as AheadStage } : {}) },
         `Booked ${money(a)}${payOn ? `, pay ${dayLabel(payOn)}` : ''}`)
       onClose()
     } catch { toast.error('Couldn’t save'); setBusy(false) }
@@ -420,8 +418,8 @@ export function BringBackSheet({ item, onClose, title = 'Not now', sub = 'It lea
 export function StageSheet({ item, onClose }: { item: Task; onClose: () => void }) {
   const cur = stageOf(item)
   const help: Record<AheadStage, string> = {
-    thinking: 'Just an idea for now', deciding: 'Comparing, not sure yet',
-    ready: item.category ? 'Going to do it. Checked against this month’s Planning budget' : 'Going to do it',
+    thinking: 'Not started: an idea, comparing options, or waiting for the right time',
+    doing: item.category ? 'Started or committed. Checked against this month’s Planning budget' : 'Started or committed',
     done: 'Money moved', dropped: 'Not doing it',
   }
   async function pick(s: AheadStage) {
@@ -432,7 +430,7 @@ export function StageSheet({ item, onClose }: { item: Task; onClose: () => void 
     <Sheet onClose={onClose} label="Stage" {...SHEET}>
       <SheetHead title="Stage" onClose={onClose} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {(['thinking', 'deciding', 'ready'] as AheadStage[]).map(s => (
+        {(['thinking', 'doing'] as AheadStage[]).map(s => (
           <button key={s} type="button" onClick={() => pick(s)}
             style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, border: s === cur ? '2px solid var(--t1)' : '1px solid var(--line)', background: 'var(--card)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
             <StagePill stage={s} />

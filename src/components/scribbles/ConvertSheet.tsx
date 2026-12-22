@@ -15,6 +15,7 @@ import {
   type ConvertKind, type SplitMode,
 } from '@/lib/scribbles'
 import { formatCurrencyFull } from '@/lib/utils'
+import { findRule, rulesOf } from '@/lib/categoryRules'
 import type { Scribble } from '@/types'
 import { Avatar, GroupChips, PayerChips, eyebrow, useIsPhone } from './parts'
 
@@ -53,9 +54,13 @@ export default function ConvertSheet({ scribble: s, onClose }: { scribble: Scrib
   const [others, setOthers] = useState<string[]>(startGroup)
   const [custom, setCustom] = useState<Record<string, string>>({})
   const [lentTo, setLentTo] = useState(regulars[0] ?? '')
-  const guess = useMemo(() => guessCategory(s.note), [s.note])
+  // The user's own category rule first, then the local word guess
+  const rule = useMemo(() => findRule(s.note, 'expense', rulesOf(useAppStore.getState().settings)), [s.note])
+  const guess = useMemo(() => (rule ? { category: rule.category, word: rule.match } : guessCategory(s.note)), [rule, s.note])
   const [category, setCategory] = useState(guess?.category ?? '')
-  const [catWhy, setCatWhy] = useState<string>(guess ? (guess.word ? `guessed from "${guess.word}"` : 'guessed from the note') : '')
+  const [catWhy, setCatWhy] = useState<string>(
+    rule ? `your rule for "${rule.match}"` : guess ? (guess.word ? `guessed from "${guess.word}"` : 'guessed from the note') : '',
+  )
   const [catOpen, setCatOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [archiving, setArchiving] = useState(false)

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requireUser, MINUTE, DAY } from '@/lib/apiAuth'
 
 // Free-tier vision models can be slow (rate-limited/low priority) — give the request room,
 // but Vercel Hobby caps function duration at 60s regardless of this value.
@@ -18,6 +19,14 @@ const PROMPT = 'Extract all text from this image thoroughly. Do NOT miss any wor
   'nothing else.'
 
 export async function POST(req: NextRequest) {
+  // Signed-in users only. OpenRouter's free tier allows ~50 scans a day for the whole app,
+  // so one person can't use them all up.
+  const guard = await requireUser(req, 'scan-receipt', [
+    { max: 5, windowMs: MINUTE },
+    { max: 20, windowMs: DAY },
+  ])
+  if ('response' in guard) return guard.response
+
   const key = process.env.OPENROUTER_API_KEY
   if (!key) return NextResponse.json({ error: 'OCR not configured' }, { status: 500 })
 
@@ -69,7 +78,7 @@ export async function POST(req: NextRequest) {
     if (!res.ok) {
       const body = await res.text()
       console.error(`[scan-receipt] OpenRouter ${res.status}: ${body.slice(0, 500)}`)
-      return NextResponse.json({ error: `OpenRouter ${res.status}`, detail: body.slice(0, 300) }, { status: 502 })
+      return NextResponse.json({ error: 'Scan service unavailable' }, { status: 502 })
     }
 
     const data = await res.json()
@@ -77,7 +86,7 @@ export async function POST(req: NextRequest) {
     if (!text || typeof text !== 'string') {
       const detail = JSON.stringify(data).slice(0, 500)
       console.error('[scan-receipt] Empty/malformed OpenRouter response:', detail)
-      return NextResponse.json({ error: 'Empty response', detail }, { status: 502 })
+      return NextResponse.json({ error: 'Empty response' }, { status: 502 })
     }
 
     return NextResponse.json({ text })

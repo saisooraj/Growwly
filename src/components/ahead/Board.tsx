@@ -18,6 +18,10 @@ export default function Board({ ctx, on, selected, onOpen, capture, links }: {
   onOpen: (id: string) => void; capture: ReactNode; links: ReactNode
 }) {
   const items = useMemo(() => boardItems(ctx).filter(isOpen), [ctx])
+  // Done, like a ticket board: the last two weeks of finished plans (things inside a group stay in it)
+  const done = useMemo(() => boardItems(ctx)
+    .filter(t => stageOf(t) === 'done' && !t.parentId && daysBetween((t.completedAt ?? t.stageAt ?? t.createdAt).slice(0, 10), on) <= 14)
+    .sort((a, b) => (b.completedAt ?? b.stageAt ?? '').localeCompare(a.completedAt ?? a.stageAt ?? '')), [ctx, on])
   const m = useMemo(() => homeMoney(ctx), [ctx])
   const [over, setOver] = useState<AheadStage | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -55,12 +59,28 @@ export default function Board({ ctx, on, selected, onOpen, capture, links }: {
               ))}
               {list.length === 0 && (
                 <div style={{ border: '1px dashed var(--line)', borderRadius: 14, padding: '18px 12px', fontSize: 12, color: 'var(--t4)', textAlign: 'center' }}>
-                  {s === 'thinking' ? 'Ideas you’re mulling over' : s === 'deciding' ? 'Comparing options' : 'Going to do it'}
+                  {s === 'thinking' ? 'Ideas, comparisons, things you’re waiting on' : 'Started or committed. Plans move here when you tick a step, book or pay part'}
                 </div>
               )}
             </div>
           )
         })}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minHeight: 220 }}>
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: STAGE_INK.done }}>Done · last 2 weeks · {done.length}</span>
+          {done.map(t => (
+            <button key={t.id} type="button" onClick={() => onOpen(t.id)}
+              style={{ ...card, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--t1)', outline: selected === t.id ? '2px solid var(--t1)' : 'none' }}>
+              <Sym name="check_circle" fill size={18} style={{ color: 'var(--good-ink)', flex: 'none' }} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--t2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
+              {moneyOf(t, ctx).spent > 0 && <span style={{ fontFamily: MONO, fontSize: 12, color: 'var(--t3)' }}>{short(moneyOf(t, ctx).spent)}</span>}
+            </button>
+          ))}
+          {done.length === 0 && (
+            <div style={{ border: '1px dashed var(--line)', borderRadius: 14, padding: '18px 12px', fontSize: 12, color: 'var(--t4)', textAlign: 'center' }}>
+              Mark a plan done from the plan, so its payment gets linked
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -16,6 +16,7 @@ import { usePrivacy } from '@/store/privacyStore'
 import CategoryPicker from '@/components/transactions/CategoryPicker'
 import type { UpcomingExpense, UpcomingPayment } from '@/types'
 import toast from 'react-hot-toast'
+import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 
 interface Props {
   open: boolean
@@ -80,6 +81,10 @@ export default function LogPaymentModal({ open, onClose, item, alreadyPaid, edit
 
     if (useEF && efAmt <= 0) {
       toast.error('Enter a valid EF amount')
+      return
+    }
+    if (efAmt > 0 && !emergencyFundReady()) {
+      toast.error(EF_NOT_READY)
       return
     }
 

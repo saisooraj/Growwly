@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/firebaseAdmin'
 import { rateLimit } from '@/lib/rateLimit'
 import { resolveToken, touchToken } from '@/lib/iosToken'
+import { findRule, rulesOf } from '@/lib/categoryRules'
+import type { UserSettings } from '@/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,12 +49,23 @@ export async function POST(req: NextRequest) {
   }
 
   const description = String(body.description ?? '').trim().slice(0, 200) || 'Quick add'
-  const category = String(body.category ?? '').trim().slice(0, 60) || 'Other'
+  const sentCategory = String(body.category ?? '').trim().slice(0, 60)
   const type = body.type === 'income' ? 'income' : 'expense'
   const date =
     typeof body.date === 'string' && DATE_RE.test(body.date) ? body.date : istToday()
 
   try {
+    // No category picked in the shortcut (or Other): the user's own category rule decides, if one matches
+    let category = sentCategory || 'Other'
+    if (category === 'Other' && description !== 'Quick add') {
+      try {
+        const snap = await adminDb.collection('userSettings').doc(resolved.userId).get()
+        const rule = findRule(description, type, rulesOf(snap.data() as UserSettings | undefined))
+        if (rule) category = rule.category
+      } catch { /* a missed rule never stops the quick add */ }
+    }
+
+
     const ref = await adminDb.collection('transactions').add({
       userId: resolved.userId,
       type,

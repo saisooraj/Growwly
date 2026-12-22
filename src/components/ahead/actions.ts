@@ -2,7 +2,7 @@ import { deleteField } from 'firebase/firestore'
 import { addSavingsGoal, addTask, addUpcoming, deleteTask, updateTask } from '@/lib/firestore'
 import { nextRenewal } from '@/lib/subscriptions'
 import { formatCurrencyFull } from '@/lib/utils'
-import { AHEAD_LAUNCH, event, stageOf, today } from '@/lib/ahead'
+import { AHEAD_LAUNCH, event, kindOf, stageOf, today } from '@/lib/ahead'
 import { useAppStore } from '@/store/appStore'
 import type { AheadStage, BillingCycle, Task, Transaction, UpcomingExpense } from '@/types'
 
@@ -46,7 +46,7 @@ function stripUndefined<T extends Record<string, unknown>>(o: T): T {
 }
 
 export async function createItem(userId: string, data: Patch & { title: string }, note = 'Noted'): Promise<string> {
-  const stage: AheadStage = data.stage ?? 'thinking'
+  const stage = (data.stage ?? 'thinking') as AheadStage  // new items never use the old stage names
   const body = stripUndefined({
     tags: [],
     subtasks: [],
@@ -60,13 +60,20 @@ export async function createItem(userId: string, data: Patch & { title: string }
   }) as Omit<Task, 'id' | 'userId' | 'createdAt'>
   const id = await addTask(userId, body)
   local(ts => ts.some(x => x.id === id) ? ts : [...ts, { ...body, id, userId, createdAt: new Date().toISOString() } as Task])
+  // added already bought or under way (an order pasted into a group): the group has started
+  if (data.parentId && (stage === 'doing' || stage === 'done')) await startParent(data.parentId, data.title)
   return id
 }
 
 /** Save changes to an item, stamping it touched and adding a line to its history */
 export async function patchItem(t: Task, patch: Patch, note?: string): Promise<void> {
+  // Starting moves a Thinking plan to In progress by itself: the first step ticked, a payment
+  // linked, something booked. A stage given in the patch wins.
+  const started = !('stage' in patch) && kindOf(t) !== 'thought' && stageOf(t) === 'thinking' && startsIt(t, patch)
+  if (started) patch = { ...patch, stage: 'doing' }
   const body: Record<string, unknown> = { ...patch, touchedAt: new Date().toISOString() }
-  if (note) body.history = [...(t.history ?? []), event(note)].slice(-HISTORY_MAX)
+  const notes = [note, started ? 'Started: now In progress' : undefined].filter(Boolean) as string[]
+  if (notes.length) body.history = [...(t.history ?? []), ...notes.map(event)].slice(-HISTORY_MAX)
   if (patch.stage) {
     body.status = patch.stage === 'done' || patch.stage === 'dropped' ? 'done' : 'pending'
     if (patch.stage !== stageOf(t)) body.stageAt = today()
@@ -81,10 +88,26 @@ export async function patchItem(t: Task, patch: Patch, note?: string): Promise<v
   }
   local(ts => ts.map(x => x.id === t.id ? applied(x, body) : x))
   await updateTask(t.id, toUpdate(body) as Partial<Task>)
+  const stage = (patch.stage as AheadStage | undefined) ?? stageOf(t)
+  if (t.parentId && (stage === 'doing' || stage === 'done')) await startParent(t.parentId, t.title)
+}
+
+/** Does this change mean the plan has started? */
+function startsIt(t: Task, patch: Patch): boolean {
+  const doneSteps = (s?: Task['subtasks']) => (s ?? []).filter(x => x.done).length
+  return (patch.linkedTxnIds?.length ?? 0) > (t.linkedTxnIds?.length ?? 0)
+    || (!!patch.bookedAmount && !t.bookedAmount)
+    || (!!patch.subtasks && doneSteps(patch.subtasks) > doneSteps(t.subtasks))
+}
+
+/** Something inside a group or trip was bought, booked or started: the group is under way too */
+async function startParent(id: string, what: string): Promise<void> {
+  const p = (useAppStore.getState().tasks ?? []).find(x => x.id === id)
+  if (p && stageOf(p) === 'thinking') await patchItem(p, { stage: 'doing' }, `Started with ${what}: now In progress`)
 }
 
 const STAGE_NOTE: Record<AheadStage, string> = {
-  thinking: 'Moved to Thinking', deciding: 'Moved to Deciding', ready: 'Moved to Ready', done: 'Marked done', dropped: 'Dropped',
+  thinking: 'Moved to Thinking', doing: 'Moved to In progress', done: 'Marked done', dropped: 'Dropped',
 }
 
 export async function setStage(t: Task, stage: AheadStage, extra: Patch = {}, note?: string): Promise<void> {

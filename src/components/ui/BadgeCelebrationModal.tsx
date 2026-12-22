@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import type { BadgeDef } from '@/lib/badges'
-import Cat from './Cat'
+import Cat, { useIsCat } from './Cat'
+import { useWearOutfit } from './DressedCat'
+import { OUTFITS, OUTFITS_READY } from '@/lib/catOutfits'
 
 interface Props {
   badge: BadgeDef | null
@@ -15,6 +17,11 @@ interface Props {
 export default function BadgeCelebrationModal({ badge, earnedDate, queueLength, onClose }: Props) {
   const [visible, setVisible] = useState(false)
   const [particles, setParticles] = useState<{ x: number; y: number; color: string; size: number; angle: number; speed: number }[]>([])
+
+  const isCat = useIsCat()
+  const wear = useWearOutfit()
+  // Cat theme: the badge comes with an outfit
+  const outfit = isCat && OUTFITS_READY ? OUTFITS.find(o => o.threshold === badge?.threshold) : undefined
 
   useEffect(() => {
     if (badge) {
@@ -105,7 +112,7 @@ export default function BadgeCelebrationModal({ badge, earnedDate, queueLength, 
           🎉 Badge Unlocked
         </div>
 
-        <Cat mood="celebrate" size={132} style={{ alignSelf: 'center', margin: '-8px 0 20px' }} />
+        <Cat mood="celebrate" outfit={outfit?.id} size={132} style={{ alignSelf: 'center', margin: '-8px 0 20px' }} />
 
         {/* Icon */}
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18, position: 'relative' }}>
@@ -168,6 +175,18 @@ export default function BadgeCelebrationModal({ badge, earnedDate, queueLength, 
             {quote}
           </div>
         </div>
+
+        {outfit && (
+          <button
+            onClick={() => { wear(outfit.id); handleClose() }}
+            style={{
+              width: '100%', padding: '12px', borderRadius: 14, marginBottom: 10, cursor: 'pointer', fontFamily: 'inherit',
+              background: 'transparent', color: 'var(--text)', border: '1px solid var(--border-strong)', fontSize: 14, fontWeight: 700,
+            }}
+          >
+            New outfit: {outfit.name}. Wear it
+          </button>
+        )}
 
         {/* CTA */}
         <button

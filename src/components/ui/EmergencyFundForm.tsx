@@ -12,6 +12,7 @@ import { useRefreshData } from '@/hooks/useData'
 import { setEmergencyFund } from '@/lib/firestore'
 import { formatCurrencyFull } from '@/lib/utils'
 import type { EmergencyFund } from '@/types'
+import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 
 const label: CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--text-2)' }
 const input: CSSProperties = {
@@ -58,6 +59,7 @@ export default function EmergencyFundForm({ fund, avgSpend = 0, onDone }: {
 
   async function save() {
     if (!user || saving) return
+    if (!emergencyFundReady()) { toast.error(EF_NOT_READY); return }
     setSaving(true)
     try {
       await setEmergencyFund(user.uid, {

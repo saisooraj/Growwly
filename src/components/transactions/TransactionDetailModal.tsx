@@ -14,6 +14,7 @@ import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { applyLink, removeLink, findLinkedAsset, type LinkInput, type LinkMode } from '@/lib/holdingLinks'
 import { fuelFillFor, isFuelExpense } from '@/lib/fuel'
 import { useAppStore } from '@/store/appStore'
+import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 import { applyEfMove, efMoveOf, reverseMove, touchesEf } from '@/lib/efBalance'
 import type { Transaction } from '@/types'
 import AddTransactionModal from './AddTransactionModal'
@@ -86,8 +87,9 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
 
   async function doDelete() {
     if (!tx) return
-    // Deleting an Emergency Fund transaction moves the fund's balance back
+    // Deleting an Emergency Fund transaction moves the fund's balance back, which needs the confirmed balance
     const efTx = !isSyntheticBorrowing && touchesEf(tx)
+    if (efTx && !emergencyFundReady()) { toast.error(EF_NOT_READY); return }
     setDeleting(true)
     // What was taken out of a holding, so Undo can put it back
     let unlinked: { assetId: string; restore: LinkInput; mode: LinkMode } | null = null
@@ -258,7 +260,8 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
         setTxs([{ ...snapshot, id: newId }, ...currentTxs])
         if (efTx) {
           const { emergencyFund, settings: s } = useAppStore.getState()
-          await applyEfMove(userId, emergencyFund, s?.emergencyFundTarget ?? 0, efMoveOf(snapshot))
+          if (emergencyFundReady()) await applyEfMove(userId, emergencyFund, s?.emergencyFundTarget ?? 0, efMoveOf(snapshot))
+          else toast.error(EF_NOT_READY)
         }
         if (relink) {
           const asset = (await getUserAssets(userId)).find(a => a.id === relink.assetId)

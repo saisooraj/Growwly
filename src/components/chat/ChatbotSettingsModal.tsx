@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X, Eye, EyeOff, Check, ChevronDown, Zap } from 'lucide-react'
+import { X, Eye, EyeOff, Check, ChevronDown, Zap, Sparkles, Leaf } from 'lucide-react'
 import {
   loadChatbotSettings,
   saveChatbotSettings,
@@ -9,12 +9,15 @@ import {
   type ChatbotProviderConfig,
 } from '@/lib/ai/chatbotSettings'
 import { GROQ_MODELS, type ModelOption } from '@/lib/ai/chatbotConfig'
+import { CLAUDE_MODELS } from '@/lib/ai/local/models'
+import type { ChatEngine } from '@/hooks/useChat'
 
 interface Props {
   open: boolean
   onClose: () => void
   userId: string
   onSave: (config: ChatbotProviderConfig) => void
+  engine?: ChatEngine   // which chat is open: its model settings are shown
 }
 
 function Overlay({ onClick }: { onClick: () => void }) {
@@ -102,7 +105,7 @@ function ApiKeyInput({ label, placeholder, value, hint, onChange }: {
   )
 }
 
-export default function ChatbotSettingsModal({ open, onClose, userId, onSave }: Props) {
+export default function ChatbotSettingsModal({ open, onClose, userId, onSave, engine = 'groq' }: Props) {
   const [config, setConfig] = useState<ChatbotProviderConfig>(DEFAULT_CHATBOT_CONFIG)
   const [saved, setSaved]   = useState(false)
 
@@ -149,7 +152,7 @@ export default function ChatbotSettingsModal({ open, onClose, userId, onSave }: 
           animation: 'groowtt-slide-up .24s cubic-bezier(.22,1,.36,1)',
           pointerEvents: 'auto',
           maxHeight: '90dvh',
-          overflowY: 'auto',
+          overflowY: 'auto', overscrollBehavior: 'contain',
         }}>
           {/* Handle */}
           <div style={{
@@ -163,8 +166,8 @@ export default function ChatbotSettingsModal({ open, onClose, userId, onSave }: 
               <div style={{
                 width: 36, height: 36, borderRadius: 12,
                 background: 'linear-gradient(140deg, var(--brand-2), var(--brand))',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
-              }}>🌿</div>
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}><Leaf size={18} strokeWidth={2} color="#fff" /></div>
               <div>
                 <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em' }}>Groowtt Settings</div>
                 <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>AI model configuration</div>
@@ -182,6 +185,72 @@ export default function ChatbotSettingsModal({ open, onClose, userId, onSave }: 
             </button>
           </div>
 
+          {engine === 'claude' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+            {/* Active provider badge */}
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 12,
+              padding: '13px 15px', borderRadius: 16,
+              border: '2px solid var(--brand)', background: 'var(--brand-soft)',
+            }}>
+              <div style={{
+                width: 38, height: 38, borderRadius: 12, flexShrink: 0,
+                background: 'var(--brand)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Sparkles size={18} style={{ color: '#fff' }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 700 }}>Claude</div>
+                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>Local only · the Claude CLI signed in on this computer</div>
+              </div>
+              <span style={{
+                marginLeft: 'auto', fontSize: 10.5, fontWeight: 700,
+                padding: '2px 8px', borderRadius: 999,
+                background: 'var(--brand)', color: '#fff', letterSpacing: '.04em',
+              }}>Active</span>
+            </div>
+
+            <div style={{
+              display: 'flex', flexDirection: 'column', gap: 14,
+              padding: 16, borderRadius: 18,
+              background: 'var(--surface-2)', border: '1px solid var(--border)',
+            }}>
+              <ModelSelect
+                label="Model — chat and analysis"
+                value={config.claudeModel}
+                options={CLAUDE_MODELS}
+                onChange={v => patch({ claudeModel: v })}
+              />
+              <ModelSelect
+                label="Quick model — receipts, one-line entry, search, command bar"
+                value={config.claudeQuickModel}
+                options={CLAUDE_MODELS}
+                onChange={v => patch({ claudeQuickModel: v })}
+              />
+            </div>
+
+            <div style={{
+              fontSize: 12, color: 'var(--text-4)', padding: '10px 12px',
+              borderRadius: 10, background: 'var(--surface-2)', lineHeight: 1.6,
+            }}>
+              Uses your Claude plan&apos;s limits. The deployed app keeps using Groq.
+            </div>
+
+            <button
+              onClick={handleSave}
+              className="btn-brand"
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                gap: 7, padding: '12px 20px', borderRadius: 14, fontSize: 14, fontWeight: 700,
+              }}
+            >
+              <Check size={16} strokeWidth={2.5} />
+              {saved ? 'Saved!' : 'Save Settings'}
+            </button>
+          </div>
+          ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
             {/* Active provider badge */}
@@ -251,6 +320,7 @@ export default function ChatbotSettingsModal({ open, onClose, userId, onSave }: 
               {saved ? 'Saved!' : 'Save Settings'}
             </button>
           </div>
+          )}
         </div>
       </div>
     </>

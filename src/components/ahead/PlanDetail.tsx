@@ -524,7 +524,7 @@ function GroupBody({ item, kids, ctx, on, onOpen, onAdd, onEdit, onPaste, onPay 
   const budget = budgetOf(item, ctx)
   const project = projectOf(item, ctx)
   const headroom = budget ? budget - totalOf(m) : null
-  const order = (t: Task) => ({ deciding: 0, ready: 1, thinking: 2, done: 3, dropped: 4 })[stageOf(t)]
+  const order = (t: Task) => ({ doing: 0, thinking: 1, done: 2, dropped: 3 })[stageOf(t)]
   // what's on its way is listed by delivery day instead
   const sorted = kids.filter(k => !isOrdered(k)).sort((a, b) => order(a) - order(b))
   return (
@@ -718,8 +718,7 @@ function StageDot({ item }: { item: Task }) {
   if (s === 'done') return <Sym name="check_circle" fill size={20} style={{ color: 'var(--good-ink)', flex: 'none' }} />
   const st: Record<string, CSSProperties> = {
     thinking: { border: '2px solid var(--line2)' },
-    deciding: { background: 'var(--info-ink)' },
-    ready: { border: '2px solid var(--good-ink)' },
+    doing: { border: '2px solid var(--info-ink)', background: 'linear-gradient(90deg, var(--info-ink) 50%, transparent 50%)' },
     dropped: { border: '2px dashed var(--line2)' },
   }
   return <span style={{ width: 14, height: 14, margin: 3, borderRadius: 99, boxSizing: 'border-box', flex: 'none', ...st[s] }} />
@@ -761,7 +760,7 @@ function TripBody({ item, kids, ctx, onOpen, onAdd, onEdit }: { item: Task; kids
             const dot: CSSProperties = booked ? { background: 'var(--ah-booked)' }
               : paid.length || stageOf(k) === 'done' ? { background: 'var(--t1)' }
               : k.pocket ? { background: 'linear-gradient(90deg, var(--t1) 50%, var(--sheet) 50%)', border: '2px solid var(--t1)' }
-              : stageOf(k) === 'ready' ? { border: '2px solid var(--good-ink)', background: 'var(--sheet)' }
+              : stageOf(k) === 'doing' ? { border: '2px solid var(--info-ink)', background: 'var(--sheet)' }
               : { border: '2px solid var(--line2)', background: 'var(--sheet)' }
             const sub = booked ? `${km.spent ? `${short(km.spent)} paid · ` : 'Booked · '}${short(k.bookedAmount!)} ${k.bookedPayOn ? `due ${dayLabel(k.bookedPayOn)}` : 'due later'}${k.bookedRef ? ` · ${k.bookedRef}` : ''}`
               : paid.length ? [k.bookedRef, `paid ${dayLabel(paid[paid.length - 1].date)}`].filter(Boolean).join(' · ')

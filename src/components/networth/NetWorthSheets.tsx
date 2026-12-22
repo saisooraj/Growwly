@@ -6,9 +6,11 @@ import { format, parseISO } from 'date-fns'
 import type { AssetWithValue, LivePrices } from '@/lib/assetValuation'
 import type { Liability } from '@/types'
 import { legacyGoldPurchases } from '@/lib/gold'
+import { useSavedAi } from '@/hooks/useAi'
+import type { NetWorthReview } from '@/lib/ai/features/types'
 import { epfBalanceLog, epfUpdateStatus } from '@/lib/retirement'
 import { holdingDetail, holdingLogoOf, holdingMono, holdingName, investedOf, shortDay } from './MyAssetsSection'
-import { ActionRow, EYEBROW, Fact, KIND_LABEL, Sheet, SheetHead, kindColor, kindTint, maskWith, pc, rs } from './nwUi'
+import { ActionRow, CARD, EYEBROW, Fact, KIND_LABEL, Sheet, SheetHead, kindColor, kindTint, maskWith, pc, rs } from './nwUi'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { liabilityLogo } from '@/lib/logos'
 
@@ -197,4 +199,33 @@ export function LiabilitySheet({ l, masked, onClose, onEdit, onDelete }: { l: Li
 /** Delete a holding or liability: the app's shared confirm sheet */
 export function DeleteSheet({ title, body, onClose, onConfirm }: { title: string; body: string; onClose: () => void; onConfirm: () => Promise<void> }) {
   return <ConfirmSheet open title={title} message={body} confirmLabel="Delete" busyLabel="Deleting…" onConfirm={onConfirm} onClose={onClose} />
+}
+
+// ── AI net worth review (shown once one has been generated) ───────────────────
+
+export function AiReviewCard() {
+  const { output } = useSavedAi<NetWorthReview>('net_worth_review')
+  const review = output?.data
+  if (!review) return null
+  const at = output?.generatedAt ? new Date(output.generatedAt) : null
+  const daysAgo = at ? Math.floor((Date.now() - new Date(at).setHours(0, 0, 0, 0)) / 864e5) : null
+  const when = daysAgo == null ? '' : daysAgo <= 0 ? 'TODAY' : daysAgo === 1 ? 'YESTERDAY' : format(at!, 'd MMM').toUpperCase()
+  return (
+    <div style={{ ...CARD, boxShadow: 'none', order: 12, padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span style={EYEBROW}>NET WORTH REVIEW</span>
+        <span className="nw-mono" style={{ fontSize: 10, color: 'var(--info-ink)', padding: '3px 8px', borderRadius: 999, background: 'var(--info-soft)' }}>AI{when ? ` · ${when}` : ''}</span>
+      </div>
+      <div style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.45 }}>{review.summary}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {review.points.slice(0, 3).map((p, i) => (
+          <div key={i} style={{ display: 'flex', gap: 10, fontSize: 13, color: 'var(--text-2)', lineHeight: 1.45 }}>
+            <span className="nw-mono" style={{ fontSize: 11, color: 'var(--text-4)', paddingTop: 2 }}>{i + 1}</span>
+            <span>{p.detail || p.title}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>For information only — not investment advice.</div>
+    </div>
+  )
 }

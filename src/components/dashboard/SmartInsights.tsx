@@ -9,10 +9,13 @@ import { differenceInCalendarDays, parseISO, format } from 'date-fns'
 import Link from 'next/link'
 import {
   Sparkles, ArrowDownRight, Zap, TrendingDown, TrendingUp,
-  ShieldCheck, ChevronLeft, ChevronRight,
+  ShieldCheck, ChevronLeft, ChevronRight, RefreshCw,
 } from 'lucide-react'
+import { LOCAL_AI } from '@/lib/ai/local/flag'
+import SmartInsightsLocal from '@/components/ai/SmartInsightsLocal'
+import AiSteps from '@/components/ai/AiSteps'
 
-interface Alert {
+export interface Alert {
   id: string
   sev: 'bad' | 'warn' | 'info'
   title: string
@@ -21,11 +24,31 @@ interface Alert {
   href: string
 }
 
+/** AI mode, supplied on the laptop only (components/ai/SmartInsightsLocal). */
+export interface SmartInsightsAi {
+  on: boolean
+  toggle: () => void
+  loading: boolean            // the saved result is still being read
+  alerts: Alert[] | null      // null: nothing generated yet
+  busy: boolean
+  steps: string[]
+  error: string | null
+  stale: boolean
+  meta: string | null         // "2 hours ago · Opus 5.5"
+  generate: () => void
+}
+
+// Production renders the rule-based card; under `next dev` it gains a Claude AI mode
 export default function SmartInsights() {
+  return LOCAL_AI ? <SmartInsightsLocal Card={SmartInsightsCard} /> : <SmartInsightsCard />
+}
+
+export function SmartInsightsCard({ ai }: { ai?: SmartInsightsAi }) {
   const { transactions, budgets, selectedMonth, emergencyFund, settings, borrowings } = useAppStore()
   const [idx, setIdx] = useState(0)
+  const aiMode = !!ai?.on
 
-  const alerts: Alert[] = useMemo(() => {
+  const ruleAlerts: Alert[] = useMemo(() => {
     const months = getLast6Months()
     const curIdx = months.indexOf(selectedMonth)
     const prevMonth = curIdx > 0 ? months[curIdx - 1] : null
@@ -128,6 +151,10 @@ export default function SmartInsights() {
     return result
   }, [transactions, budgets, selectedMonth, emergencyFund, settings, borrowings])
 
+  const alerts = aiMode ? (ai!.alerts ?? []) : ruleAlerts
+  // AI mode before there's anything to show: loading, working, or not generated yet
+  const aiPanel = aiMode && (ai!.loading || ai!.busy || ai!.alerts === null)
+
   // Clamp index when alerts change
   const safeIdx   = alerts.length > 0 ? Math.min(idx, alerts.length - 1) : 0
   const alert     = alerts[safeIdx]
@@ -177,6 +204,46 @@ export default function SmartInsights() {
           Smart Insights
         </span>
 
+        {/* Laptop only: switch to Claude's insights */}
+        {ai && (
+          <>
+            {aiMode && ai.alerts && !ai.busy && (
+              <button
+                onClick={ai.generate}
+                aria-label="Refresh AI insights"
+                title={ai.stale ? 'Your data changed since — refresh' : 'Refresh'}
+                style={{
+                  width: 26, height: 26, borderRadius: 8, border: 'none', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: ai.stale ? 'var(--warn-soft)' : 'transparent',
+                  color: ai.stale ? 'var(--warn-ink)' : 'var(--text-3)',
+                }}
+              >
+                <RefreshCw size={13} />
+              </button>
+            )}
+            <button
+              onClick={() => { ai.toggle(); setIdx(0) }}
+              role="switch"
+              aria-checked={aiMode}
+              title={aiMode ? 'Showing Claude’s insights' : 'Switch to Claude’s insights'}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer',
+                fontSize: 11.5, fontWeight: 700, padding: '3px 4px 3px 9px', borderRadius: 999,
+                border: `1px solid ${aiMode ? 'transparent' : 'var(--border)'}`,
+                background: aiMode ? 'var(--brand-soft)' : 'var(--surface-2)',
+                color: aiMode ? 'var(--brand-ink)' : 'var(--text-3)',
+                fontFamily: 'inherit', transition: 'background .2s, color .2s',
+              }}
+            >
+              AI
+              <span style={{ width: 26, height: 15, borderRadius: 999, position: 'relative', background: aiMode ? 'var(--brand)' : 'var(--surface-3)', transition: 'background .2s' }}>
+                <span style={{ position: 'absolute', top: 2, left: aiMode ? 13 : 2, width: 11, height: 11, borderRadius: '50%', background: '#fff', transition: 'left .2s cubic-bezier(.22,1,.36,1)', boxShadow: '0 1px 2px rgba(0,0,0,.2)' }} />
+              </span>
+            </button>
+          </>
+        )}
+
         {/* Count pills */}
         {urgentCnt > 0 && (
           <span style={{
@@ -197,7 +264,38 @@ export default function SmartInsights() {
       </div>
 
       {/* ── Main insight card ── */}
-      {alerts.length === 0 ? (
+      {aiPanel ? (
+        <div style={{
+          display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12, flex: 1,
+          padding: '14px 16px', borderRadius: 14, minHeight: 88,
+          background: 'var(--brand-soft)', border: '1px solid color-mix(in oklch, var(--brand) 20%, transparent)',
+        }}>
+          {ai!.busy ? (
+            <AiSteps steps={ai!.steps} />
+          ) : ai!.loading ? (
+            <div style={{ fontSize: 13, color: 'var(--brand-ink)', opacity: 0.7 }}>Loading Claude’s insights…</div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--brand-ink)' }}>Let Claude read your month</div>
+                <div style={{ fontSize: 12.5, color: 'var(--brand-ink)', opacity: 0.75, marginTop: 3, lineHeight: 1.45 }}>
+                  Up to six things worth knowing: budgets at risk, bills before payday, unusual spends and wins.
+                </div>
+              </div>
+              <button
+                onClick={ai!.generate}
+                style={{
+                  flexShrink: 0, padding: '7px 12px', borderRadius: 9, border: 'none', cursor: 'pointer',
+                  background: 'var(--brand)', color: '#fff', fontSize: 12.5, fontWeight: 700, fontFamily: 'inherit',
+                  display: 'flex', alignItems: 'center', gap: 6,
+                }}
+              >
+                <Sparkles size={13} /> Get insights
+              </button>
+            </div>
+          )}
+        </div>
+      ) : alerts.length === 0 ? (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 14, flex: 1,
           padding: '14px 16px', borderRadius: 14,
@@ -245,7 +343,7 @@ export default function SmartInsights() {
           </div>
 
           {/* CTA */}
-          <Link
+          {alert.href && <Link
             href={alert.href}
             style={{
               flexShrink: 0, padding: '6px 12px', borderRadius: 9,
@@ -255,12 +353,19 @@ export default function SmartInsights() {
             }}
           >
             {alert.cta} →
-          </Link>
+          </Link>}
+        </div>
+      )}
+
+      {/* AI mode: where the insights came from, and any problem generating them */}
+      {aiMode && (ai!.error || (ai!.meta && !aiPanel)) && (
+        <div style={{ fontSize: 11.5, lineHeight: 1.45, marginTop: -6, color: ai!.error ? 'var(--bad-ink)' : 'var(--text-4)' }}>
+          {ai!.error ?? <>Claude · {ai!.meta}{ai!.stale && <span style={{ color: 'var(--warn-ink)' }}> · your data changed since</span>}</>}
         </div>
       )}
 
       {/* ── Footer: dots + nav ── */}
-      {alerts.length > 1 && (
+      {!aiPanel && alerts.length > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {/* Dot indicators */}
           <div style={{ display: 'flex', gap: 5, flex: 1 }}>

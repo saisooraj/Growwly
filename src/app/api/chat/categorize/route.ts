@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { GroqProvider } from '@/lib/ai/groqProvider'
+import { FAST_GROQ_MODEL } from '@/lib/ai/chatbotConfig'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/lib/utils'
+import { requireUser, MINUTE, DAY } from '@/lib/apiAuth'
 
 export async function POST(req: NextRequest) {
+  // Signed-in users only. It fires while typing (debounced), so the limits are generous.
+  const guard = await requireUser(req, 'categorize', [
+    { max: 60, windowMs: MINUTE },
+    { max: 1000, windowMs: DAY },
+  ])
+  if ('response' in guard) return guard.response
+
   try {
-    const { notes, type } = await req.json() as { notes: string; type: string }
-    if (!notes?.trim()) return NextResponse.json({ category: null })
+    const body = await req.json() as { notes?: unknown; type?: unknown }
+    const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 300) : ''
+    const type = body.type
+    if (!notes) return NextResponse.json({ category: null })
 
     const key = process.env.GROQ_API_KEY
     if (!key) return NextResponse.json({ category: null })
@@ -14,7 +25,7 @@ export async function POST(req: NextRequest) {
       ? INCOME_CATEGORIES.join(', ')
       : EXPENSE_CATEGORIES.join(', ')
 
-    const provider = new GroqProvider(key, 'llama-3.1-8b-instant')
+    const provider = new GroqProvider(key, FAST_GROQ_MODEL)
     const result = await provider.chat([
       {
         role: 'system',

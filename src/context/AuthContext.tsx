@@ -23,7 +23,8 @@ import {
   User,
   ConfirmationResult,
 } from 'firebase/auth'
-import { auth, googleProvider, db } from '@/lib/firebase'
+import { auth, googleProvider, db, changesAreSaved, clearDeviceData, deviceDataSettled } from '@/lib/firebase'
+import { claimDeviceCache, readDeviceCache } from '@/lib/deviceCache'
 import { doc, setDoc, getDoc } from 'firebase/firestore'
 import { logAuthError } from '@/lib/authErrorLogger'
 import { forgetAccent } from '@/lib/catTheme'
@@ -152,7 +153,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => {
         if (cancelled) return
 
+        let lastUid: string | null = null
         unsubAuthState = onAuthStateChanged(auth, async (u) => {
+          // Someone else's data is on this device, or they just signed out (here, in another tab,
+          // or their session ended): delete it before going on
+          const cache = readDeviceCache()
+          const someoneElses = !!cache && cache.uid !== u?.uid
+          const justLeft = lastUid !== null && lastUid !== u?.uid
+          lastUid = u?.uid ?? null
+          if (someoneElses || justLeft) await clearDeviceData()
+          else await deviceDataSettled()
+          if (cancelled || auth.currentUser?.uid !== u?.uid) return // changed again meanwhile
+
+          if (u) claimDeviceCache(u.uid)
           setUser(u)
           setLoading(false)
 
@@ -306,6 +319,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    // Signing out deletes this device's copy, including changes still waiting to be sent. The admin
+    // pages sign out on their own after inactivity, so they never ask.
+    if (!window.location.pathname.startsWith('/admin') && !(await changesAreSaved())) {
+      const leave = window.confirm('Some changes on this device haven’t been saved to your account yet. Signing out now will lose them. Sign out anyway?')
+      if (!leave) return
+    }
     await signOut(auth)
   }
 

@@ -21,10 +21,11 @@ export async function logAuthError(params: {
   try {
     await addDoc(collection(db, 'adminAlerts'), {
       type: 'auth_error',
-      code: params.code,
-      message: params.message,
-      flow: params.flow,
-      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
+      // Lengths match the caps in firestore.rules (adminAlerts), so a long error never gets rejected
+      code: String(params.code ?? '').slice(0, 100),
+      message: String(params.message ?? '').slice(0, 1000),
+      flow: String(params.flow ?? '').slice(0, 100),
+      userAgent: (typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown').slice(0, 500),
       timestamp: new Date().toISOString(),
       read: false,
     })

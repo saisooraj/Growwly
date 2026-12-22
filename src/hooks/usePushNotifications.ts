@@ -53,11 +53,12 @@ export function usePushNotifications() {
         ) as unknown as ArrayBuffer,
       })
 
-      await fetch('/api/push/subscribe', {
+      const res = await fetch('/api/push/subscribe', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.uid, subscription: sub.toJSON() }),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+        body: JSON.stringify({ subscription: sub.toJSON() }),
       })
+      if (!res.ok) throw new Error(`push/subscribe ${res.status}`)
 
       setState('subscribed')
       return true
@@ -78,8 +79,7 @@ export function usePushNotifications() {
 
       await fetch('/api/push/subscribe', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.uid }),
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
       })
     } catch (err) {
       console.error('Push unsubscribe error:', err)

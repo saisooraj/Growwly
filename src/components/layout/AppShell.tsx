@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { noteVisit } from '@/lib/navHistory'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import MobileNav from './MobileNav'
@@ -33,6 +34,16 @@ import {
   isAnnouncementDue, trackAnnouncementEvent,
 } from '@/lib/announcements'
 import type { Announcement } from '@/types'
+
+// ⌘K command bar on every page, laptop only (`next dev` with the local AI on). Never loaded in production.
+// Not next/dynamic: its shared lazy chunk is rebuilt for whichever pages `next dev` has compiled,
+// so a page compiled later could load a chunk missing modules only those pages had, and crash.
+// The condition is written out (not LOCAL_AI) so webpack sees a constant and drops the require in
+// production builds.
+const AiCommandBar: typeof import('@/components/ai/AiCommandBar').default | null =
+  process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_AI_LOCAL === '1'
+    ? require('@/components/ai/AiCommandBar').default
+    : null
 
 interface Props {
   title?: string
@@ -184,6 +195,10 @@ export default function AppShell({ title, children, fillPage }: Props) {
   const transactions = useAppStore(s => s.transactions)
   const upcomingExpenses  = useAppStore(s => s.upcomingExpenses)
   const upcomingPayments  = useAppStore(s => s.upcomingPayments)
+
+  // Remember the page sequence in this session, so Chat's ← knows if there's a page to go back to
+  const pathname = usePathname()
+  useEffect(() => { noteVisit(pathname) }, [pathname])
 
   // ── Badge celebration queue ─────────────────────────────────────────────────
   const [badgeQueue, setBadgeQueue] = useState<BadgeDef[]>([])
@@ -549,7 +564,9 @@ export default function AppShell({ title, children, fillPage }: Props) {
       <PullToRefreshContext.Provider value={registerRefresh}>
       <div className="app">
         <Sidebar />
-        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: '100dvh' }}>
+        {/* Full-page screens (chat) are capped at the screen height so their own list scrolls,
+            instead of the page growing with every message */}
+        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, ...(fillPage ? { height: '100dvh', overflow: 'hidden' } : { minHeight: '100dvh' }) }}>
           <Header title={title} scrolled={scrolled} onAdd={openAdd} onScan={openScan} />
           <AdminAuthAlertBanner />
           <main
@@ -565,7 +582,7 @@ export default function AppShell({ title, children, fillPage }: Props) {
               overflowX: fillPage ? 'hidden' : 'clip',
               position: 'relative',
               WebkitOverflowScrolling: 'touch' as never,
-              ...(fillPage ? { padding: 0, display: 'flex', flexDirection: 'column' } : {}),
+              ...(fillPage ? { padding: 0, display: 'flex', flexDirection: 'column', minHeight: 0 } : {}),
             }}
             onScroll={onScroll}
           >
@@ -575,7 +592,7 @@ export default function AppShell({ title, children, fillPage }: Props) {
             <div style={{
               transform: pull > 0 ? `translateY(${pull}px)` : undefined,
               transition: pull > 0 ? 'none' : 'transform .32s cubic-bezier(.22,1,.36,1)',
-              minHeight: '100%',
+              minHeight: fillPage ? 0 : '100%',
               ...(fillPage ? { flex: 1, display: 'flex', flexDirection: 'column' } : {}),
             }}>
               {children}
@@ -587,6 +604,7 @@ export default function AppShell({ title, children, fillPage }: Props) {
         </div>
         <MobileNav />
         <FloatingActions />
+        {AiCommandBar && <AiCommandBar />}
 
       {/* Global add-transaction modal — lives outside the scroll/transform tree */}
       <AddTransactionModal open={addOpen} onClose={closeAdd} />
