@@ -235,7 +235,6 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   const [refundAmount, setRefundAmount] = useState('')
   const [refundDate, setRefundDate]     = useState(todayStr())
   const [refundNotes, setRefundNotes]   = useState('')
-  const [addingRefund, setAddingRefund] = useState(false)
   const [showRefundForm, setShowRefundForm] = useState(false)
 
   // Split state
@@ -270,6 +269,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   const amountRef  = useRef<HTMLInputElement>(null)
   const dateRef    = useRef<HTMLInputElement>(null)
   const refundDateRef = useRef<HTMLInputElement>(null)
+  const refundAmountRef = useRef<HTMLInputElement>(null)
   const drag       = useRef<{ y: number; dy: number } | null>(null)
 
   // Unique known people from contacts + borrowings
@@ -376,7 +376,6 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     [editTx, transactions]
   )
   const totalRefunded = existingRefunds.reduce((s, t) => s + t.amount, 0)
-  const remainingRefundable = editTx ? editTx.amount - totalRefunded : 0
 
   const isRepaymentKind = transferKind === 'loan_repayment_received' || transferKind === 'loan_repayment_paid'
   const loanPersonTrimmed = loanPerson.trim()
@@ -838,6 +837,22 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
 
   const showAlloc = isTr && isRepaymentKind && !!loanPersonTrimmed && pendingForPerson.length > 0 && amt > 0 && !editTx
 
+  // A refund being typed against the expense on screen. The main button saves it, so it is never
+  // dropped by pressing Update. Measured against the amount in the form, which may be edited too.
+  const refundOpen = isExp && editTx?.type === 'expense' && cardOpen('refunds') && showRefundForm
+  const refundTyped = refundOpen && (!!refundAmount.trim() || !!refundNotes.trim())
+  const refundAmt = Number(refundAmount) || 0
+  const remainingRefundable = Math.round(((splitOn && splitActive ? myShare : amt) - totalRefunded) * 100) / 100
+  const refundOver = refundOpen && refundAmt > remainingRefundable
+  // Whether the expense itself was edited; if not, logging a refund leaves it alone
+  const expenseChanged = !!editTx && (
+    amt !== editTx.amount || notes !== (editTx.notes ?? '') || date !== editTx.date || category !== editTx.category ||
+    tags.join('\n') !== (editTx.tags ?? []).join('\n') || projectId !== (editTx.projectId ?? '') ||
+    isRecurring !== (editTx.isRecurring ?? false) || settledPerson !== (editTx.settledPerson ?? '') ||
+    (splitOn && splitActive) ||
+    (isFuel && JSON.stringify(fuel) !== JSON.stringify(fuelDraftFrom(editTx, settings)))
+  )
+
   // Why Save is off, in priority order, and the part of the form to point at
   const block: { text: string; target: string } | null = (() => {
     if (amt <= 0) return { text: isRefundEdit ? 'Enter the refund amount' : 'Enter an amount to continue', target: 'amount' }
@@ -847,6 +862,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     if (splitOn && newName.trim()) return { text: `Tap Add to include ${newName.trim()}`, target: 'split' }
     if (splitOn && splitActive && !isBalanced) return { text: splitRemaining > 0 ? `Split is ${R(splitRemaining)} short` : `Split is ${R(-splitRemaining)} over`, target: 'split' }
     if (splitOn && splitActive && myShare <= 0) return { text: 'Your share must be more than ₹0', target: 'split' }
+    if (refundTyped && refundAmt <= 0) return { text: 'Enter the refund amount', target: 'refunds' }
+    if (refundTyped && refundOver) return { text: `Refund can’t exceed ${R(Math.max(0, remainingRefundable))}`, target: 'refunds' }
     if (isTr && !editTx && !loanPersonTrimmed) return { text: 'Choose who this is with', target: 'person' }
     if (showAlloc && allocationTotal > amt + 0.01) return { text: 'Allocation is more than the amount', target: 'alloc' }
     return null
@@ -860,7 +877,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
       else setFocus('amount')
       return
     }
-    const el = body?.querySelector(`[data-card="${target}"]`)
+    if (target === 'refunds') refundAmountRef.current?.focus({ preventScroll: true })
+    const el = target === 'refunds' ? refundAmountRef.current : body?.querySelector(`[data-card="${target}"]`)
     if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
@@ -870,11 +888,15 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     if (saving || !user) return
     if (block) { setAttempted(true); pointAt(block.target); return }
     if (isRefundEdit) return saveRefundEdit()
+    if (refundTyped && !expenseChanged) return saveRefundOnly()
     setFocus(null)
     setSaving(true)
     try {
       const finalParticipants = splitOn ? participants : []
       const effectiveAmount = finalParticipants.length > 0 ? myShare : Number(amount)
+
+      // Checked before the expense is touched, so a refund that doesn't fit stops the whole save
+      if (refundTyped && !(await refundFits(effectiveAmount))) return
 
       // Settlement allocation for this save — capped at the amount that actually
       // leaves the user's pocket (the post-split share).
@@ -994,6 +1016,17 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
             toast.success(`Transaction updated — ${parts.join(', ')}`)
           } else {
             toast.success(`Updated · ${R(effectiveAmount)}${catSuffix}`)
+          }
+
+          if (refundTyped) {
+            // The expense is saved by now, and saving it again would repeat a split or a settlement,
+            // so a refund that fails here is reported and the sheet still closes
+            try {
+              await writeRefund()
+              toast.success(`Refund logged · ${R(refundAmt)}`)
+            } catch {
+              toast.error('Expense updated, but the refund wasn’t logged. Open it and add the refund again.', { duration: 8000 })
+            }
           }
         }
       } else {
@@ -1155,20 +1188,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
       }
 
       await refresh()
-
-      // Recompute project.paid from actual transaction data (avoids incremental drift)
-      if (affectedProjectIds.size > 0) {
-        const { transactions: freshTxs, projects: freshProjs, setProjects } = useAppStore.getState()
-        const paidUpdates: Promise<void>[] = []
-        const paidMap: Record<string, number> = {}
-        for (const pid of Array.from(affectedProjectIds)) {
-          const paid = computeProjectPaid(freshTxs, pid)
-          paidMap[pid] = paid
-          paidUpdates.push(updateProject(pid, { paid }))
-        }
-        await Promise.all(paidUpdates)
-        setProjects(freshProjs.map(p => p.id in paidMap ? { ...p, paid: paidMap[p.id] } : p))
-      }
+      await syncProjectPaid(affectedProjectIds)
 
       // Save & add another: same tab and date, everything else cleared
       if (again && !editTx) {
@@ -1185,46 +1205,82 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     }
   }
 
-  // ── Refunds (logged inline against an existing expense) ────────────────────
+  // Recompute project.paid from actual transaction data (avoids incremental drift)
+  async function syncProjectPaid(ids: Set<string>) {
+    if (ids.size === 0) return
+    const { transactions: freshTxs, projects: freshProjs, setProjects } = useAppStore.getState()
+    const paidUpdates: Promise<void>[] = []
+    const paidMap: Record<string, number> = {}
+    for (const pid of Array.from(ids)) {
+      const paid = computeProjectPaid(freshTxs, pid)
+      paidMap[pid] = paid
+      paidUpdates.push(updateProject(pid, { paid }))
+    }
+    await Promise.all(paidUpdates)
+    setProjects(freshProjs.map(p => p.id in paidMap ? { ...p, paid: paidMap[p.id] } : p))
+  }
 
-  async function logRefund() {
+  // ── Refunds (logged from the expense's own sheet, by the main button) ───────
+
+  // Re-check against a fresh read, not just the locally cached total — the local
+  // copy can be stale (another device, or a refund logged moments ago elsewhere),
+  // which would otherwise let two refunds silently add up to more than the expense.
+  async function refundFits(expenseAmount: number): Promise<boolean> {
+    if (!user || !editTx) return false
+    const refunded = (await getRefundsOf(user.uid, editTx.id))
+      .filter(t => t.type === 'refund')
+      .reduce((s, t) => s + t.amount, 0)
+    const left = Math.round((expenseAmount - refunded) * 100) / 100
+    if (refundAmt <= left) return true
+    toast.error(`Refund can't exceed ${formatCurrencyFull(Math.max(0, left))} remaining`)
+    return false
+  }
+
+  // Follows the expense as it stands in the form: its category and project
+  async function writeRefund() {
     if (!user || !editTx) return
-    const a = Number(refundAmount)
-    if (!a || a <= 0) return
-    setAddingRefund(true)
+    const refundProject = projectId || editTx.projectId
+    await addTransaction(user.uid, {
+      type: 'refund',
+      refundOf: editTx.id,
+      category,
+      amount: refundAmt,
+      date: refundDate,
+      notes: refundNotes,
+      tags: [],
+      isRecurring: false,
+      ...(refundProject ? { projectId: refundProject } : {}),
+    } as Omit<Transaction, 'id' | 'userId' | 'createdAt'>)
+    // Cleared once saved, so pressing the button again can't log it twice
+    clearRefundForm()
+  }
+
+  function clearRefundForm() {
+    setShowRefundForm(false)
+    setRefundAmount('')
+    setRefundDate(todayStr())
+    setRefundNotes('')
+  }
+
+  // The expense wasn't edited: log the refund and leave the expense as it is
+  async function saveRefundOnly() {
+    if (!editTx) return
+    setFocus(null)
+    setSaving(true)
     try {
-      // Re-check against a fresh read, not just the locally cached total — the local
-      // copy can be stale (another device, or a refund logged moments ago elsewhere),
-      // which would otherwise let two refunds silently add up to more than the expense.
-      const fresh = await getRefundsOf(user.uid, editTx.id)
-      const freshRefunded = fresh
-        .filter(t => t.type === 'refund')
-        .reduce((s, t) => s + t.amount, 0)
-      const freshRemaining = editTx.amount - freshRefunded
-      if (a > freshRemaining) {
-        toast.error(`Refund can't exceed ${formatCurrencyFull(Math.max(0, freshRemaining))} remaining`)
-        return
-      }
-      await addTransaction(user.uid, {
-        type: 'refund',
-        refundOf: editTx.id,
-        category: editTx.category,
-        amount: a,
-        date: refundDate,
-        notes: refundNotes,
-        tags: [],
-        isRecurring: false,
-        ...(editTx.projectId ? { projectId: editTx.projectId } : {}),
-      } as Omit<Transaction, 'id' | 'userId' | 'createdAt'>)
-      await refresh()
-      toast.success('Refund logged')
-      setRefundAmount('')
-      setRefundNotes('')
-      setShowRefundForm(false)
+      if (!(await refundFits(editTx.amount))) return
+      await writeRefund()
+      toast.success(`Refund logged · ${R(refundAmt)}`)
+      // Already saved: a failed reload shouldn't read as a failed refund
+      try {
+        await refresh()
+        if (editTx.projectId) await syncProjectPaid(new Set([editTx.projectId]))
+      } catch (e) { console.error(e) }
+      onClose()
     } catch {
-      toast.error('Failed to log refund')
+      toast.error('Couldn’t log the refund')
     } finally {
-      setAddingRefund(false)
+      setSaving(false)
     }
   }
 
@@ -1308,6 +1364,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     if (k === 'settle' && on) setSettledPerson('')
     if (k === 'project' && on) setProjectId('')
     if (k === 'repeat') setIsRecurring(!on)
+    if (k === 'refunds' && on) clearRefundForm()
     if (!on) {
       setFocus(f => (f === 'amount' ? null : f))
       setTimeout(() => bodyRef.current?.querySelector(`[data-card="${k}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60)
@@ -1330,7 +1387,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
     if (personOpen) { setPersonOpen(false); return }
     if (holdingOpen) { setHoldingOpen(false); return }
     if (dateOpen) { setDateOpen(false); return }
-    if (dirty) { setConfirmDiscard(true); return }
+    if (dirty || refundTyped) { setConfirmDiscard(true); return }
     onClose()
   }
 
@@ -1438,6 +1495,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
 
   const saveLabel = saving ? 'Saving…'
     : isRefundEdit ? 'Update refund'
+    : refundTyped ? (expenseChanged ? 'Update & log refund' : 'Log refund')
     : editTx ? 'Update'
     : isExp ? (splitOn && splitActive ? `Save & split (${participants.length + 1} records)` : 'Add expense')
     : isInc ? 'Add income'
@@ -2311,9 +2369,6 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                             )
                           }
                           if (k === 'refunds' && editTx?.type === 'expense' && isExp) {
-                            const rf = Number(refundAmount) || 0
-                            const over = rf > remainingRefundable
-                            const canLog = rf > 0 && !over && !addingRefund
                             return (
                               <SheetCard key={k} card="refunds" icon="undo" title="Refunds" gap={8}
                                 action={!showRefundForm && remainingRefundable > 0 && (
@@ -2338,8 +2393,8 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                                       <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                                         <span style={subLabelStyle}>Amount</span>
-                                        <input value={refundAmount} onChange={e => setRefundAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" autoFocus
-                                          style={field({ background: 'var(--card)', ...(over ? { borderColor: 'var(--bad)' } : {}) })} />
+                                        <input ref={refundAmountRef} value={refundAmount} onKeyDown={onFieldKey} onChange={e => setRefundAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" autoFocus
+                                          style={field({ background: 'var(--card)', ...(refundOver || (attempted && refundTyped && refundAmt <= 0) ? { borderColor: 'var(--bad)' } : {}) })} />
                                       </label>
                                       <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                                         <span style={subLabelStyle}>Date</span>
@@ -2352,15 +2407,10 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                                         </button>
                                       </div>
                                     </div>
-                                    <input value={refundNotes} maxLength={200} onChange={e => setRefundNotes(e.target.value)} placeholder="Notes (optional)"
+                                    <input value={refundNotes} maxLength={200} onKeyDown={onFieldKey} onChange={e => setRefundNotes(e.target.value)} placeholder="Notes (optional)"
                                       style={{ height: 44, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--card)', padding: '0 12px', fontSize: 16, color: 'var(--t1)', outline: 'none' }} />
-                                    {over && <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--bad-ink)' }}>Refunds can’t exceed the {R(remainingRefundable)} left</span>}
                                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                                      <button type="button" onClick={() => { setShowRefundForm(false); setRefundAmount(''); setRefundNotes('') }} style={{ height: 40, padding: '0 14px', borderRadius: 12, border: 0, background: 'transparent', color: 'var(--t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
-                                      <button type="button" onClick={logRefund} disabled={!canLog}
-                                        style={{ height: 40, padding: '0 16px', borderRadius: 12, border: 0, background: canLog ? 'var(--t1)' : 'var(--sunk2)', color: canLog ? 'var(--sheet)' : 'var(--t3)', fontSize: 14, fontWeight: 700, cursor: canLog ? 'pointer' : 'default' }}>
-                                        {addingRefund ? 'Logging…' : 'Log refund'}
-                                      </button>
+                                      <button type="button" onClick={clearRefundForm} style={{ height: 40, padding: '0 14px', borderRadius: 12, border: 0, background: 'transparent', color: 'var(--t2)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
                                     </div>
                                   </div>
                                 )}
@@ -2399,7 +2449,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
                   }}>
                   {saving && <span style={{ width: 18, height: 18, borderRadius: '50%', border: '2.5px solid rgba(255,255,255,.35)', borderTopColor: '#fff', animation: 'gw-spin .7s linear infinite' }} />}
                   <span>{saveLabel}</span>
-                  {!disabled && !saving && <span style={{ fontFamily: MONO, fontWeight: 500, opacity: 0.85 }}>{R(amt)}</span>}
+                  {!disabled && !saving && !(refundTyped && expenseChanged) && <span style={{ fontFamily: MONO, fontWeight: 500, opacity: 0.85 }}>{R(refundTyped ? refundAmt : amt)}</span>}
                 </button>
                 {isDesktop && (
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 14, fontSize: 12, color: 'var(--t3)', fontWeight: 500 }}>
