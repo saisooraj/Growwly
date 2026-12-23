@@ -17,6 +17,14 @@ export interface Change {
 
 export const CHANGELOG: Change[] = [
   {
+    date: '2026-12-23', kind: 'new', title: 'Outfits for the cat',
+    why: 'A streak badge was nice to earn, but there was nothing to do with it afterwards.',
+    what: [
+      'In the Cat theme, each of the 10 streak badges unlocks an outfit, from a leaf sprout at 3 days to a golden laurel at 365.',
+      'Pick one in Settings under Achievements. Badges you already have count, and outfits stay yours if a streak ends.',
+    ],
+  },
+  {
     date: '2026-12-23', kind: 'better', title: 'Look back at any month',
     why: 'The month switcher stopped five months back, so older months were out of reach.',
     what: [

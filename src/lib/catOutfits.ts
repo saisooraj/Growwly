@@ -19,8 +19,8 @@ export const OUTFITS: CatOutfit[] = [
   { id: 'laurel',      name: 'Golden laurel',  threshold: 365 },
 ]
 
-/** Off until all ten pictures are in public/cats/outfits; the wardrobe stays hidden until then */
-export const OUTFITS_READY = false
+/** All ten pictures are in public/cats/outfits; set to false to hide the wardrobe */
+export const OUTFITS_READY = true
 
 /** Once a badge has been earned its outfit stays, even if old entries are later deleted */
 export function isUnlocked(o: CatOutfit, best: number, seenBadges: number[] = []): boolean {
