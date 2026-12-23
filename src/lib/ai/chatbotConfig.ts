@@ -19,8 +19,8 @@ export const FAST_GROQ_MODEL = 'openai/gpt-oss-20b'
 // The chosen model is skipped, so listing all of them means every other model gets a turn.
 export const GROQ_FALLBACK_CHAIN = [
   'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',     // before the small model, which made more mistakes with the user's figures
   'openai/gpt-oss-20b',
-  'qwen/qwen3.8-27b',
 ]
 
 export function isKnownGroqModel(id: unknown): id is string {

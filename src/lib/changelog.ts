@@ -17,6 +17,15 @@ export interface Change {
 
 export const CHANGELOG: Change[] = [
   {
+    date: '2026-12-23', kind: 'better', title: 'AI chat knows what you can really spend',
+    why: 'Asked what you could spend, it only took spending away from income, and missed bills, savings and money left over from earlier months.',
+    what: [
+      'It now answers with the same free cash, bills and budgets you see in the app.',
+      'It knows your last few months, projects, and what is still waiting in Scribbles.',
+      'When it can’t see something, like your investments, it says so and names the page that has it.',
+    ],
+  },
+  {
     date: '2026-12-23', kind: 'fixed', title: 'Bill scanning works again, and reads better',
     why: 'The free service that read your bills shut down, so every scan failed.',
     what: [

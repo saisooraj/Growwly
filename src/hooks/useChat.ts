@@ -252,6 +252,10 @@ export function useChat(engine: ChatEngine = 'groq', cardContext?: string) {
         emergencyFund,
         borrowings,
         settings,
+        projects,
+        upcomingExpenses,
+        upcomingPayments,
+        scribbles,
       })
 
       const apiMessages = [
@@ -287,7 +291,7 @@ export function useChat(engine: ChatEngine = 'groq', cardContext?: string) {
     } finally {
       setLoading(false)
     }
-  }, [user, loading, messages, transactions, budgets, savingsGoals, emergencyFund, borrowings, settings, providerConfig, addMessage, sendLocal, engine])
+  }, [user, loading, messages, transactions, budgets, savingsGoals, emergencyFund, borrowings, settings, projects, upcomingExpenses, upcomingPayments, scribbles, providerConfig, addMessage, sendLocal, engine])
 
   const confirmAction = useCallback(async () => {
     if (!pendingAction || !user?.uid || confirming) return

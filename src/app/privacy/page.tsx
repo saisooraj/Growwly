@@ -110,7 +110,7 @@ export default function PrivacyPage() {
           <Section title="AI features">
             <List>
               <li><b style={STRONG}>Category suggestions</b> are on unless you turn them off. While you add or edit a transaction, or log a scribble, its note may be sent to Groq to suggest a category. Only the note and whether it is income or an expense are sent. If one of your category rules matches, nothing is sent. Turn this off in Settings, under Data &amp; privacy.</li>
-              <li><b style={STRONG}>AI chat</b> runs only when you use it. It sends Groq your question and the earlier messages in that chat, with this and last month&apos;s totals, budgets, goals, emergency fund, open borrowings with names, and up to 90 days of transactions with their notes.</li>
+              <li><b style={STRONG}>AI chat</b> runs only when you use it. It sends Groq your question and the earlier messages in that chat, with your monthly totals for up to six months, free cash, budgets, goals, projects, emergency fund, bills and income due soon, open borrowings with names, how much is waiting in Scribbles, and up to 90 days of transactions with their notes.</li>
               <li><b style={STRONG}>Bill scanning</b> runs only when you use it. It sends the photo to Groq to read it. If Groq is busy, it goes to OpenRouter instead, which passes it to a free AI model. Free models may keep what they receive, so crop out card numbers, account numbers and addresses first.</li>
             </List>
             <P>Some Claude features are being tried on the developer&apos;s own account only. They don&apos;t read anyone else&apos;s data.</P>

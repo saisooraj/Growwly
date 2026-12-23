@@ -131,6 +131,19 @@ export interface PendingAction {
   edited?: boolean   // the user changed the proposal on the confirm card; `preview` no longer matches
 }
 
+/** Where a budget month's cash went, as the app shows it (Pulse and Net cashflow). */
+export interface MonthFlows {
+  savedIn: number         // moved into savings
+  savedOut: number        // taken back out of savings
+  savedInto: Record<string, number>   // savedIn, split by where it went
+  lentNotBack: number     // lent this month and not returned within it
+  repaidToYou: number     // returned to you on loans from earlier months
+  borrowed: number
+  youRepaid: number
+  carryForward: number    // left over from earlier months
+  netCashflow: number     // carry forward included
+}
+
 export interface FinancialSnapshot {
   userId: string
   currency: string
@@ -149,6 +162,7 @@ export interface FinancialSnapshot {
     start: string      // salary-cycle dates this "month" covers (yyyy-MM-dd)
     end: string
     daysLeft: number   // days after today until the cycle ends
+    flows?: MonthFlows // optional, like the other `?` fields: an app version cached on a phone may not send them yet
   }
   lastMonth: {
     income: number
@@ -157,7 +171,17 @@ export interface FinancialSnapshot {
     byCategory: Record<string, number>
     start: string
     end: string
+    flows?: MonthFlows
   }
+  /** Spendable now: net cashflow minus dueTotal, never below 0 (shortBy says by how much it falls short) */
+  freeCash?: { amount: number; shortBy: number; perDay: number; days: number; dueTotal: number }
+  /** Due in the next 30 days or overdue. Only bills and planned savings are part of dueTotal. */
+  due?: Array<{ label: string; kind: 'bill' | 'saving' | 'expected in' | 'loan'; amount: number; date: string; overdue: boolean }>
+  /** Months before last month, newest first */
+  earlierMonths?: Array<{ month: string; income: number; spent: number; saved: number; byCategory: Record<string, number> }>
+  projects?: Array<{ name: string; budget: number; paid: number }>
+  /** Jotted in Scribbles and not logged, so missing from every figure */
+  scribblesWaiting?: { count: number; total: number }
   recentTransactions: Array<{
     id: string
     type: string
@@ -170,7 +194,8 @@ export interface FinancialSnapshot {
     category: string
     month: string
     planned: number
-    spent: number
+    spent: number          // saved so far, for a savings budget
+    saving?: boolean
   }>
   savingsGoals: Array<{
     name: string
