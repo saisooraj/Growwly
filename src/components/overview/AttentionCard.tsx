@@ -7,6 +7,7 @@ import { differenceInCalendarDays, format, parseISO, startOfDay } from 'date-fns
 import { Check, RefreshCw, X } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
 import { buildMonthlySummary, computeCarryForward, getCycleMonth, getLast6Months } from '@/lib/utils'
+import { monthBefore } from '@/hooks/useMonthNav'
 import { getCycleRange } from '@/lib/cycle'
 import { isSavingsPlan } from '@/lib/budgetPlan'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
@@ -79,9 +80,9 @@ function useRuleItems(M: (s: string) => string): Item[] {
     const items: Item[] = []
     const months = getLast6Months()
     const idx = months.indexOf(month)
-    const prevMonth = idx > 0 ? months[idx - 1] : null
+    const prevMonth = monthBefore(month)
     const cur = buildMonthlySummary(transactions, month, settings, borrowings)
-    const prev = prevMonth ? buildMonthlySummary(transactions, prevMonth, settings, borrowings) : null
+    const prev = buildMonthlySummary(transactions, prevMonth, settings, borrowings)
     const carry = idx > 0 ? computeCarryForward(months.slice(0, idx), transactions, settings, borrowings) : 0
     const prevCarry = idx > 1 ? computeCarryForward(months.slice(0, idx - 1), transactions, settings, borrowings) : 0
     // Same surplus and rate as the Month card
@@ -119,8 +120,8 @@ function useRuleItems(M: (s: string) => string): Item[] {
 
     if (moneyIn > 0) {
       const sr = (surplus / moneyIn) * 100
-      const prevIn = prev ? prev.totalIncome + prev.totalBorrowed + prev.repaymentIn + prevCarry : 0
-      const prevSr = prev && prevIn > 0 ? ((prev.cashNet + prevCarry) / prevIn) * 100 : null
+      const prevIn = prev.totalIncome + prev.totalBorrowed + prev.repaymentIn + prevCarry
+      const prevSr = prevIn > 0 ? ((prev.cashNet + prevCarry) / prevIn) * 100 : null
       if (sr >= 20) {
         items.push({
           id: 'savings-good', sev: 'good', icon: '↑', title: `Strong savings rate: ${pct(sr, 1)}`,
@@ -132,7 +133,7 @@ function useRuleItems(M: (s: string) => string): Item[] {
       }
     }
 
-    if (prev && prevMonth && prev.totalExpenses > 0) {
+    if (prev.totalExpenses > 0) {
       const range = getCycleRange(month, settings)
       const today = format(new Date(), 'yyyy-MM-dd')
       const end = today < range.end ? today : range.end

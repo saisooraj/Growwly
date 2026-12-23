@@ -3,23 +3,19 @@
 import Link from 'next/link'
 import { useEffect, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react'
-import { format, parseISO } from 'date-fns'
-import { useAppStore } from '@/store/appStore'
-import { getLast6Months } from '@/lib/utils'
+import { useMonthNav } from '@/hooks/useMonthNav'
+import { MonthButton, shortMonth } from '@/components/layout/MonthPicker'
 import MonthSwitcher from '@/components/layout/MonthSwitcher'
 import { usePrivacy } from '@/store/privacyStore'
 
 /** Phones: ‹ December › · Day 11 of 31 · 30 Nov – 30 Dec, stepping the app-wide month like Overview's header */
 function InlineMonth({ sub }: { sub: string }) {
-  const selectedMonth = useAppStore(s => s.selectedMonth)
-  const setSelectedMonth = useAppStore(s => s.setSelectedMonth)
-  const months = getLast6Months()
-  const i = months.indexOf(selectedMonth)
+  const { selected, canPrev, canNext, prev, next } = useMonthNav()
   const arrow = (dir: -1 | 1) => {
-    const ok = dir < 0 ? i > 0 : i < months.length - 1
+    const ok = dir < 0 ? canPrev : canNext
     const Icon = dir < 0 ? ChevronLeft : ChevronRight
     return (
-      <button type="button" onClick={() => ok && setSelectedMonth(months[i + dir])} disabled={!ok} aria-label={dir < 0 ? 'Previous month' : 'Next month'}
+      <button type="button" onClick={dir < 0 ? prev : next} disabled={!ok} aria-label={dir < 0 ? 'Previous month' : 'Next month'}
         // padding with a matching negative margin: a finger-sized tap area around a small arrow
         style={{ border: 0, background: 'none', padding: 8, margin: -8, color: 'var(--text-2)', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.3, display: 'flex', WebkitTapHighlightColor: 'transparent' }}>
         <Icon size={17} strokeWidth={2.4} />
@@ -29,7 +25,7 @@ function InlineMonth({ sub }: { sub: string }) {
   return (
     <div className="pl-sub-phone" style={{ alignItems: 'center', gap: 8, marginTop: 3, minWidth: 0, whiteSpace: 'nowrap' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none', fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text)' }}>
-        {arrow(-1)}<span>{format(parseISO(`${selectedMonth}-01`), 'MMMM')}</span>{arrow(1)}
+        {arrow(-1)}<MonthButton>{shortMonth(selected)}</MonthButton>{arrow(1)}
       </span>
       <span style={{ fontSize: 12.5, color: 'var(--text-3)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{sub}</span>
     </div>

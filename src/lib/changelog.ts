@@ -17,6 +17,14 @@ export interface Change {
 
 export const CHANGELOG: Change[] = [
   {
+    date: '2026-12-23', kind: 'better', title: 'Look back at any month',
+    why: 'The month switcher stopped five months back, so older months were out of reach.',
+    what: [
+      'Overview, Planning and Transactions now go back to your very first transaction.',
+      'Tap the month’s name to pick one from a list, or jump back to this month.',
+    ],
+  },
+  {
     date: '2026-12-23', kind: 'better', title: 'Your Market watchlist on every device',
     why: 'Stocks and funds you watched were saved in one browser only, so your phone and laptop showed different lists.',
     what: [

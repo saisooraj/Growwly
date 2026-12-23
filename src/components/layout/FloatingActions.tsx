@@ -15,16 +15,23 @@ export default function FloatingActions() {
   return (
     <>
       <style>{`
-        @keyframes gw-ai-glow {
-          0%, 100% { box-shadow: 0 6px 20px -4px var(--brand), 0 0 0 0 color-mix(in oklch, var(--brand) 40%, transparent); }
-          55%       { box-shadow: 0 6px 20px -4px var(--brand), 0 0 0 9px color-mix(in oklch, var(--brand) 0%, transparent); }
+        /* Phones: a plain button, so the nav's + stays the one bright action */
+        .gw-ai-fab {
+          background: var(--surface); color: var(--brand-ink);
+          border: 1px solid var(--border); box-shadow: 0 8px 24px -10px rgba(20,21,26,.35);
         }
-        .gw-ai-fab { animation: gw-ai-glow 3.6s ease-in-out infinite; }
-        .gw-ai-fab:active { transform: scale(0.91) !important; animation: none; }
+        @media (min-width: 1024px) {
+          .gw-ai-fab {
+            background: linear-gradient(150deg, var(--brand-2), var(--brand)); color: #fff;
+            border-color: transparent; background-origin: border-box; box-shadow: 0 6px 20px -4px var(--brand);
+          }
+        }
+        .gw-ai-fab:active { transform: scale(0.91) !important; }
       `}</style>
 
       {/*
-        Mobile : right-3.5 (14px), 100px up (more above a home indicator) — clears the floating nav pill
+        Mobile : right-3.5 (14px), 100px up (more above a home indicator) — clears the floating nav pill.
+                Pages leave --page-foot (globals.css) so their last row scrolls clear of it.
         Desktop: lg:right-6 (24px), lg:bottom-6 (24px)
       */}
       <button
@@ -34,9 +41,6 @@ export default function FloatingActions() {
         style={{
           width: 50, height: 50,
           borderRadius: 16,
-          background: 'linear-gradient(150deg, var(--brand-2), var(--brand))',
-          color: '#fff',
-          border: 'none',
           cursor: 'pointer',
           WebkitTapHighlightColor: 'transparent',
           transition: 'transform .14s cubic-bezier(.2,.8,.2,1)',

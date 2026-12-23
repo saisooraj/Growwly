@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns'
 import { useAppStore } from '@/store/appStore'
 import { usePulse } from '@/hooks/usePulse'
 import { buildMonthlySummary, computeCarryForward, getLast6Months } from '@/lib/utils'
+import { monthBefore } from '@/hooks/useMonthNav'
 import { buildBudgetPlan } from '@/lib/budgetPlan'
 import { Amt, Ring, inr, pct, useIsDesk, useMask, useOverviewActions } from './ui'
 import Cat, { useIsCat } from '@/components/ui/Cat'
@@ -36,14 +37,14 @@ export default function MonthCard({ isNew }: { isNew: boolean }) {
     const idx = months.indexOf(month)
     const summary = buildMonthlySummary(transactions, month, settings, borrowings)
     const carry = idx > 0 ? computeCarryForward(months.slice(0, idx), transactions, settings, borrowings) : 0
-    const prev = idx > 0 ? buildMonthlySummary(transactions, months[idx - 1], settings, borrowings) : null
+    const prev = buildMonthlySummary(transactions, monthBefore(month), settings, borrowings)
     const plan = buildBudgetPlan(transactions, budgets, settings, month, borrowings)
     const moneyIn = summary.totalIncome + summary.totalBorrowed + summary.repaymentIn + carry
     const surplus = summary.cashNet + carry
     return {
       summary, plan, moneyIn, surplus, out: moneyIn - surplus,
       rate: moneyIn > 0 ? (surplus / moneyIn) * 100 : 0,
-      prevSpent: prev?.totalExpenses ?? 0,
+      prevSpent: prev.totalExpenses,
     }
   }, [transactions, settings, budgets, borrowings, month])
 

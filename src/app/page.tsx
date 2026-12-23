@@ -34,6 +34,8 @@ import SmartInsightsLocal from '@/components/ai/SmartInsightsLocal'
 import PulseSheet from '@/components/pulse/PulseSheet'
 import MonthlyRecap from '@/components/dashboard/MonthlyRecap'
 import RecurringPromptModal from '@/components/dashboard/RecurringPromptModal'
+import { useMonthNav } from '@/hooks/useMonthNav'
+import { NoCarryNote } from '@/components/layout/MonthPicker'
 import QuickPaySheet from '@/components/upcoming/QuickPaySheet'
 import { useAddEntry } from '@/store/addEntryStore'
 
@@ -105,6 +107,7 @@ function DashboardPage() {
   useEffect(() => { hydratePrivacy() }, [hydratePrivacy])
 
   const [details, setDetails] = useState<{ open: boolean; focus?: 'cash' }>({ open: false })
+  const { noCarry } = useMonthNav()
   const [recapOpen, setRecapOpen] = useState(false)
   const [recurringOpen, setRecurringOpen] = useState(false)
   const [payId, setPayId] = useState<string | null>(null)
@@ -168,6 +171,7 @@ function DashboardPage() {
           {loading ? <OverviewSkeleton /> : (
             <div className="ov-grid">
               {masked && <div className="ov-in"><PrivacyBar /></div>}
+              {noCarry && <div className="ov-in"><NoCarryNote /></div>}
               <div className="ov-in"><CardErrorBoundary label="Emergency fund payback"><EfPaybackBanner /></CardErrorBoundary></div>
               {layout.map(({ id, span }, i) => (
                 <div

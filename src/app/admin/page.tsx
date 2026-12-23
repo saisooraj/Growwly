@@ -117,7 +117,7 @@ export default function AdminOverviewPage() {
             <StatCard icon={MessageSquare}  label="AI Chat Requests"    value={metrics.totals.chatRequests}                                                                       color="var(--bad)" />
             <StatCard icon={Bell}           label="Push Subscriptions"  value={metrics.totals.pushSubscriptions}                                                                  color="var(--info)" />
             <StatCard icon={Briefcase}      label="Projects"            value={metrics.totals.projects}                                                                           color="var(--brand-2)" />
-            <StatCard icon={CheckSquare}    label="Tasks"               value={metrics.totals.tasks}                                                                              color="var(--text-3)" />
+            <StatCard icon={CheckSquare}    label="Plans"               value={metrics.totals.tasks}                                                                              color="var(--text-3)" />
           </div>
 
           {/* Activity row */}

@@ -317,7 +317,7 @@ export default function GoalsPage() {
           </div>
         </header>
 
-        <main style={{ width: '100%', maxWidth: 1104, margin: '0 auto', boxSizing: 'border-box', padding: `8px ${pad}px 40px`, display: 'flex', flexDirection: 'column', gap: desktop ? 28 : 24, flex: 1 }}>
+        <main style={{ width: '100%', maxWidth: 1104, margin: '0 auto', boxSizing: 'border-box', padding: `8px ${pad}px ${desktop ? 88 : 8}px`, display: 'flex', flexDirection: 'column', gap: desktop ? 28 : 24, flex: 1 }}>
 
           {loading && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }} aria-busy="true">

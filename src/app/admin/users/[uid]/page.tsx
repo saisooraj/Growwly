@@ -178,7 +178,7 @@ export default function UserDetailPage() {
           { label: 'Transactions', value: stats.transactions },
           { label: 'Goals', value: stats.goals },
           { label: 'Borrowings', value: stats.borrowings },
-          { label: 'Tasks', value: stats.tasks },
+          { label: 'Plans', value: stats.tasks },
         ].map(({ label, value }) => (
           <div key={label} style={{
             background: 'var(--surface)', border: '1px solid var(--border)',

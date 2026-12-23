@@ -28,6 +28,8 @@ import { MONO, R, borrowingToViewTx, kindOf, lookOf, matchesQuery, titleOf, useR
 import { usePrivacy } from '@/store/privacyStore'
 import { getPendingSharedImage, clearPendingSharedImage } from '@/lib/shareTargetDb'
 import { useAppStore } from '@/store/appStore'
+import { useMonthNav } from '@/hooks/useMonthNav'
+import { MonthButton, NoCarryNote } from '@/components/layout/MonthPicker'
 import {
   buildMonthlySummary, buildSavingsByVehicle, isSavingsTransfer, EXPENSE_CATEGORIES, INCOME_CATEGORIES,
   getTransactionsForMonth, CATEGORY_COLORS, getLast6Months, computeCarryForward,
@@ -146,8 +148,7 @@ function TransactionsInner() {
   }, [desktop])
 
   // ── Month ───────────────────────────────────────────────────────────────────
-  const months = getLast6Months()
-  const mi = months.indexOf(selectedMonth)
+  const { months, index: mi } = useMonthNav()
   const homeMonth = monthLabel(selectedMonth)
   const today = format(new Date(), 'yyyy-MM-dd')
   const { start, end } = getCycleRange(selectedMonth, settings)
@@ -160,10 +161,12 @@ function TransactionsInner() {
   const dateActive = !!(filters.from || filters.to)
   const showCat = filters.type !== 'savings' && filters.type !== 'transfer'
 
-  function goMonth(i: number) {
-    if (i < 0 || i >= months.length) return
-    setSelectedMonth(months[i])
+  function pickMonth(m: string) {
+    setSelectedMonth(m)
     if (allTime) backToMonth()
+  }
+  function goMonth(i: number) {
+    if (i >= 0 && i < months.length) pickMonth(months[i])
   }
 
   // ── The list ────────────────────────────────────────────────────────────────
@@ -238,9 +241,11 @@ function TransactionsInner() {
 
   // ── Month summary ───────────────────────────────────────────────────────────
   const summary = buildMonthlySummary(transactions, selectedMonth, settings, borrowings)
-  const carryForward = useMemo(() => (mi > 0 ? computeCarryForward(months.slice(0, mi), transactions, settings, borrowings) : 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [transactions, selectedMonth, settings, borrowings])
+  // Counted across the last 6 months only, as on Overview and Planning; months before that have none
+  const carryForward = useMemo(() => {
+    const recent = getLast6Months(), i = recent.indexOf(selectedMonth)
+    return i > 0 ? computeCarryForward(recent.slice(0, i), transactions, settings, borrowings) : 0
+  }, [transactions, selectedMonth, settings, borrowings])
   const monthSummary: MonthSummary = useMemo(() => {
     const inNotes: Note[] = []
     if (summary.totalBorrowed > 0) inNotes.push([`incl. ${R(summary.totalBorrowed)} borrowed`, 'var(--info-ink)'])
@@ -489,11 +494,11 @@ function TransactionsInner() {
           <>
             <DesktopHeader
               headRef={setHeadEl} monthLabel={allTime ? 'All time' : homeMonth} canPrev={mi > 0} canNext={mi < months.length - 1}
-              onPrev={() => goMonth(mi - 1)} onNext={() => goMonth(mi + 1)}
+              onPrev={() => goMonth(mi - 1)} onNext={() => goMonth(mi + 1)} onPickMonth={pickMonth}
               addOpen={pop === 'add'} onAddToggle={() => togglePop('add')} onAddClose={closePop}
               onManual={() => { setPop(null); openAdd() }} onScan={() => { setPop(null); openScan() }}
             />
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 300px', gap: 28, padding: '0 32px 56px', alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 300px', gap: 28, padding: '0 32px 88px', alignItems: 'start' }}>
               <main style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <div style={{ position: 'relative', zIndex: 3, paddingTop: 24 }}>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -579,6 +584,7 @@ function TransactionsInner() {
               </main>
 
               <aside style={{ position: 'sticky', top: 'calc(var(--txn-head) + 24px)', marginTop: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {!allTime && <NoCarryNote />}
                 <MonthCard s={monthSummary} homeMonth={homeMonth} reveal={reveal} onToggle={toggleReveal} loading={loading} />
                 {showInsights && !loading && (topCats.length > 0 || topTags.length > 0) && <TopCard cats={topCats} tags={topTags} reveal={reveal} />}
               </aside>
@@ -594,11 +600,12 @@ function TransactionsInner() {
               <h1 className="page-title" style={{ flex: 1, minWidth: 0 }}>Transactions</h1>
               <div style={{ display: 'flex', alignItems: 'center', height: 44, border: '1px solid var(--border)', borderRadius: 999, background: 'var(--surface)' }}>
                 <button onClick={() => goMonth(mi - 1)} disabled={mi <= 0} aria-label="Previous month" style={{ width: 40, height: 42, border: 0, background: 'transparent', display: 'grid', placeItems: 'center', color: 'var(--t1)', opacity: mi > 0 ? 1 : 0.35 }}><ChevronLeft size={16} /></button>
-                <span style={{ fontSize: 14, fontWeight: 700, minWidth: 66, textAlign: 'center' }}>{allTime ? 'All time' : homeMonth}</span>
+                <MonthButton onPick={pickMonth} style={{ fontSize: 14, fontWeight: 700, minWidth: 66, height: 42, textAlign: 'center' }}>{allTime ? 'All time' : homeMonth}</MonthButton>
                 <button onClick={() => goMonth(mi + 1)} disabled={mi >= months.length - 1} aria-label="Next month" style={{ width: 40, height: 42, border: 0, background: 'transparent', display: 'grid', placeItems: 'center', color: 'var(--t1)', opacity: mi < months.length - 1 ? 1 : 0.35 }}><ChevronRight size={16} /></button>
               </div>
             </div>
 
+            {!allTime && <NoCarryNote style={{ padding: '0 16px 12px' }} />}
             <SummaryPhone s={monthSummary} reveal={reveal} onToggle={toggleReveal} loading={loading} year={selectedMonth.slice(0, 4)} />
 
             <div style={{ position: 'sticky', top: 'env(safe-area-inset-top, 0px)', zIndex: 5, background: 'var(--bg)', padding: '14px 0 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>

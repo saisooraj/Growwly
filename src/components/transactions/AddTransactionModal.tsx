@@ -91,7 +91,8 @@ const LOAN_KINDS: { id: TransferKind; label: string; icon: string }[] = [
   { id: 'loan_repayment_paid',     label: 'Loan repaid',        icon: 'north_east' },
 ]
 
-const DESKTOP_QUERY = '(min-width: 640px)'
+// Bottom sheet below 1024px, centred popup from there: the same switch as the rest of the app
+const DESKTOP_QUERY = '(min-width: 1024px)'
 const R = (n: number) => formatCurrencyFull(n)
 const todayStr = () => format(new Date(), 'yyyy-MM-dd')
 
@@ -848,6 +849,23 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   const splitOn  = canSplit && splitEnabled && isExp
   const showKeypad = mobile && focus === 'amount' && !allCats && !saving
   const kbdOpen = mobile && focus === 'text'
+
+  // A real keyboard (tablet, or a narrow laptop window) types into the amount while the keypad is up
+  const press = useRef(pressKey)
+  press.current = pressKey
+  useEffect(() => {
+    if (!open || !showKeypad) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
+      const k = e.key === 'Backspace' ? 'del' : /^[0-9.]$/.test(e.key) ? e.key : null
+      if (!k) return
+      e.preventDefault()
+      press.current(k)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, showKeypad])
+
   const isScan = !!initialPrefill?.source && !editTx
   const cardOpen = (k: CardKey) => openCards.includes(k)
 
@@ -1530,7 +1548,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
 
   function onPanelKey(e: React.KeyboardEvent) {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(!editTx && !upcomingSaving) ; return }
-    if (!isTyping(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-4]$/.test(e.key) && !isRefundEdit && !allCats && !upcomingSaving) {
+    if (!isTyping(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-4]$/.test(e.key) && !showKeypad && !isRefundEdit && !allCats && !upcomingSaving) {
       e.preventDefault()
       setTab(TYPE_TABS[Number(e.key) - 1].id)
     }
@@ -1641,7 +1659,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
 
   const panelStyle: CSSProperties = isDesktop
     ? { width: 440, maxHeight: 'min(640px, calc(100dvh - 32px))', borderRadius: 24, boxShadow: '0 30px 70px -10px rgba(0,0,0,.3), 0 0 0 1px var(--line)' }
-    : { width: '100%', borderRadius: '26px 26px 0 0', boxShadow: '0 -10px 40px rgba(0,0,0,.18)', ...(kbdOpen ? { height: 'calc(100% - 12px)' } : { maxHeight: '92%' }) }
+    : { width: '100%', maxWidth: 640, borderRadius: '26px 26px 0 0', boxShadow: '0 -10px 40px rgba(0,0,0,.18)', ...(kbdOpen ? { height: 'calc(100% - 12px)' } : { maxHeight: '92%' }) }
 
   const fieldLabel = (text: string, extra?: CSSProperties) => <div style={{ ...labelStyle, ...extra }}>{text}</div>
 
@@ -1665,12 +1683,12 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
         >
           <Transition.Child
             as={Fragment}
-            enter="transition duration-[340ms] ease-[cubic-bezier(.2,.8,.2,1)] sm:duration-[250ms] sm:ease-out"
-            enterFrom="translate-y-[105%] sm:translate-y-[3%] sm:scale-[.97] sm:opacity-0"
-            enterTo="translate-y-0 sm:scale-100 sm:opacity-100"
+            enter="transition duration-[340ms] ease-[cubic-bezier(.2,.8,.2,1)] lg:duration-[250ms] lg:ease-out"
+            enterFrom="translate-y-[105%] lg:translate-y-[3%] lg:scale-[.97] lg:opacity-0"
+            enterTo="translate-y-0 lg:scale-100 lg:opacity-100"
             leave="transition duration-200 ease-out"
-            leaveFrom="translate-y-0 sm:scale-100 sm:opacity-100"
-            leaveTo="translate-y-[105%] sm:translate-y-[3%] sm:scale-[.97] sm:opacity-0"
+            leaveFrom="translate-y-0 lg:scale-100 lg:opacity-100"
+            leaveTo="translate-y-[105%] lg:translate-y-[3%] lg:scale-[.97] lg:opacity-0"
           >
             <Dialog.Panel
               ref={panelRef}

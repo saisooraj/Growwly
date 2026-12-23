@@ -30,7 +30,7 @@ const COLLECTION_LABELS: Record<string, string> = {
   savingsGoals: 'Savings Goals',
   upcoming: 'Upcoming Expenses',
   upcomingPayments: 'Upcoming Payments',
-  tasks: 'Tasks',
+  tasks: 'Plans (tasks)',
   assets: 'Assets',
   liabilities: 'Liabilities',
   healthRoutines: 'Health Routines',

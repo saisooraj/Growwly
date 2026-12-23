@@ -287,8 +287,6 @@ export default function FirePlanner() {
 
       {!isDesk && (
         <>
-          {/* Room for the floating bar */}
-          <div style={{ height: 56 }} />
           <MobileSheet open={sheetOpen} onOpen={() => setSheetOpen(true)} onClose={() => { setSheetOpen(false); setEditKey(null) }}
             mini={mini} barNote={masked ? 'Edit' : `${fmtShort(input.monthlySip)}/mo`} saveState={saveState}>
             {side}

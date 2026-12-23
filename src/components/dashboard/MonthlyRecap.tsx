@@ -1,7 +1,7 @@
 'use client'
 
-import { Fragment, useEffect, useState } from 'react'
-import { Dialog, Transition } from '@headlessui/react'
+import { useEffect, useRef, useState } from 'react'
+import Sheet from '@/components/ui/Sheet'
 import { ChevronLeft, ChevronRight, X, TrendingUp, TrendingDown, Minus, Download } from 'lucide-react'
 import { IconChartBar, IconTrophy, IconPigMoney, IconCoin } from '@tabler/icons-react'
 import { useAppStore } from '@/store/appStore'
@@ -19,20 +19,24 @@ import { CatOr } from '@/components/ui/Cat'
 
 const STORAGE_KEY = 'recap_seen_month'
 
+// Amounts use the app's number font
+const MONO = "'Geist Mono', ui-monospace, monospace"
+
 // Stat tile used in slides
 function StatTile({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <div style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--surface-2)' }}>
-      <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: '0 0 5px' }}>{label}</p>
-      <p style={{ fontSize: 20, fontWeight: 800, color, margin: 0, letterSpacing: '-0.02em' }}>{value}</p>
+    <div style={{ padding: '13px 15px', borderRadius: 18, background: 'var(--surface-2)' }}>
+      <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-3)', margin: '0 0 5px' }}>{label}</p>
+      <p style={{ fontFamily: MONO, fontSize: 20, fontWeight: 600, color, margin: 0, letterSpacing: '-0.02em' }}>{value}</p>
     </div>
   )
 }
 
 // Up/down comparison row (e.g. "+12% vs August (₹52,340 avg)") — for spending,
 // up is bad (red) and down is good (green).
-function TrendRow({ diff, pct, label }: { diff: number; pct: number; label: string }) {
-  const color = diff > 0 ? 'var(--bad-ink)' : diff < 0 ? 'var(--good-ink)' : 'var(--text-3)'
+// On the green hero both directions read in white; the arrow says which way it went.
+function TrendRow({ diff, pct, label, onHero = false }: { diff: number; pct: number; label: string; onHero?: boolean }) {
+  const color = onHero ? 'rgba(255,255,255,.9)' : diff > 0 ? 'var(--bad-ink)' : diff < 0 ? 'var(--good-ink)' : 'var(--text-3)'
   const Icon  = diff > 0 ? TrendingUp : diff < 0 ? TrendingDown : Minus
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12.5, fontWeight: 600 }}>
@@ -122,18 +126,26 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
         </div></CatOr>
       </div>
       <p style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', margin: 0 }}>{prevLabel} recap</p>
-      <div style={{ padding: '14px', borderRadius: 14, background: 'var(--bad-soft)' }}>
-        <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: '0 0 4px' }}>Total Spent</p>
-        <p style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', margin: 0, color: 'var(--bad-ink)' }}>
-          {formatCurrencyFull(prevSummary.totalExpenses)}
-        </p>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {lastMonthPct !== null && (
-          <TrendRow diff={lastMonthDiff} pct={lastMonthPct} label={`vs ${format(parseISO(`${twoMonthsAgo}-01`), 'MMMM')}`} />
-        )}
-        {avgPct !== null && avgExpenses !== null && (
-          <TrendRow diff={avgDiff!} pct={avgPct} label={`vs your ${trailingExpenses.length}-mo avg (${formatCurrencyFull(Math.round(avgExpenses))})`} />
+      <div style={{
+        padding: '20px 18px', borderRadius: 24, color: '#fff', display: 'flex', flexDirection: 'column', gap: 12,
+        background: 'linear-gradient(155deg, var(--brand-deep) 0%, var(--brand) 55%, var(--brand-2) 100%)',
+        boxShadow: '0 16px 40px -16px var(--brand)',
+      }}>
+        <div>
+          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,.72)', margin: '0 0 6px' }}>Total spent</p>
+          <p style={{ fontFamily: MONO, fontSize: 34, fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1.05, margin: 0 }}>
+            {formatCurrencyFull(prevSummary.totalExpenses)}
+          </p>
+        </div>
+        {(lastMonthPct !== null || (avgPct !== null && avgExpenses !== null)) && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,.2)' }}>
+            {lastMonthPct !== null && (
+              <TrendRow onHero diff={lastMonthDiff} pct={lastMonthPct} label={`vs ${format(parseISO(`${twoMonthsAgo}-01`), 'MMMM')}`} />
+            )}
+            {avgPct !== null && avgExpenses !== null && (
+              <TrendRow onHero diff={avgDiff!} pct={avgPct} label={`vs your ${trailingExpenses.length}-mo avg (${formatCurrencyFull(Math.round(avgExpenses))})`} />
+            )}
+          </div>
         )}
       </div>
     </div>,
@@ -147,12 +159,12 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
       </div>
       <p style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', margin: 0 }}>Saved</p>
       <div style={{
-        padding: '14px', borderRadius: 14,
+        padding: '16px', borderRadius: 18,
         background: netSaved >= 0 ? 'var(--good-soft)' : 'var(--bad-soft)',
       }}>
         <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: '0 0 4px' }}>Saved</p>
         <p style={{
-          fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em', margin: '0 0 4px',
+          fontFamily: MONO, fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', margin: '0 0 4px',
           color: netSaved >= 0 ? 'var(--good-ink)' : 'var(--bad-ink)',
         }}>
           {netSaved >= 0 ? '+' : ''}{formatCurrencyFull(netSaved)}
@@ -179,9 +191,9 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
       </div>
       <p style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', margin: 0 }}>Biggest spend</p>
       {topCategory ? (
-        <div style={{ padding: '16px', borderRadius: 14, background: 'var(--warn-soft)' }}>
+        <div style={{ padding: '16px', borderRadius: 18, background: 'var(--warn-soft)' }}>
           <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--warn-ink)', margin: '0 0 4px' }}>{getCategoryDisplayName(topCategory[0])}</p>
-          <p style={{ fontSize: 28, fontWeight: 800, color: 'var(--text)', margin: '0 0 4px', letterSpacing: '-0.02em' }}>{formatCurrencyFull(topCategory[1])}</p>
+          <p style={{ fontFamily: MONO, fontSize: 28, fontWeight: 600, color: 'var(--text)', margin: '0 0 4px', letterSpacing: '-0.03em' }}>{formatCurrencyFull(topCategory[1])}</p>
           {prevSummary.totalExpenses > 0 && (
             <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
               {Math.round((topCategory[1] / prevSummary.totalExpenses) * 100)}% of total spending
@@ -209,8 +221,8 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
         <StatTile label="Debt Settled" value={formatCurrencyFull(prevSummary.repaymentPaid)} color="var(--info-ink)" />
       )}
       {emergencyFund && efPct !== null && (
-        <div style={{ padding: '14px', borderRadius: 14, background: 'var(--surface-2)' }}>
-          <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: '0 0 10px' }}>Emergency Fund</p>
+        <div style={{ padding: '14px 15px', borderRadius: 18, background: 'var(--surface-2)' }}>
+          <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-3)', margin: '0 0 10px' }}>Emergency Fund</p>
           <div style={{ height: 6, background: 'var(--surface-3)', borderRadius: 999, overflow: 'hidden', marginBottom: 8 }}>
             <div style={{
               height: '100%', width: `${Math.min(efPct, 100)}%`, borderRadius: 999,
@@ -219,7 +231,7 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
             }} />
           </div>
           <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', margin: '0 0 2px' }}>{efPct}% of target</p>
-          <p style={{ fontSize: 11.5, color: 'var(--text-3)', margin: 0 }}>
+          <p style={{ fontFamily: MONO, fontSize: 11.5, color: 'var(--text-3)', margin: 0 }}>
             {formatCurrencyFull(emergencyFund.currentBalance)} / {formatCurrencyFull(emergencyFund.targetAmount)}
           </p>
         </div>
@@ -227,125 +239,113 @@ export default function MonthlyRecap({ open, onClose }: { open: boolean; onClose
     </div>,
   ]
 
+  // Phones: swipe left / right on the slide to move between slides
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const onTouchStart = (e: React.TouchEvent) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const t = touch.current; touch.current = null
+    if (!t) return
+    const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    setSlide(s => dx < 0 ? Math.min(s + 1, slides.length - 1) : Math.max(s - 1, 0))
+  }
+
   const btnBase: React.CSSProperties = {
     border: 'none', cursor: 'pointer', fontFamily: 'inherit',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     transition: 'background .15s',
   }
 
+  if (!open) return null
+
   return (
-    <Transition appear show={open} as={Fragment}>
-      <Dialog as="div" style={{ position: 'relative', zIndex: 50 }} onClose={close}>
-        <Transition.Child as={Fragment}
-          enter="ease-out-strong duration-200" enterFrom="opacity-0" enterTo="opacity-100"
-          leave="ease-out-strong duration-150" leaveFrom="opacity-100" leaveTo="opacity-0"
-        >
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(8,6,20,.5)', backdropFilter: 'blur(4px)' }} />
-        </Transition.Child>
-
-        <div style={{ position: 'fixed', inset: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
-          <div style={{ display: 'flex', minHeight: '100%', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-            <Transition.Child as={Fragment}
-              enter="ease-out-strong duration-300" enterFrom="opacity-0 scale-90"
-              enterTo="opacity-100 scale-100"
-              leave="ease-out-strong duration-200" leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-90"
-            >
-              <Dialog.Panel style={{
-                width: '100%', maxWidth: 380,
-                background: 'var(--surface)', border: '1px solid var(--border)',
-                borderRadius: 26, boxShadow: 'var(--elev-lg)', overflow: 'hidden',
-              }}>
-                {/* Header: dots + close */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    {slides.map((_, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setSlide(i)}
-                        style={{
-                          height: 6, borderRadius: 999, border: 'none', cursor: 'pointer',
-                          width: i === slide ? 20 : 6,
-                          background: i === slide ? 'var(--brand)' : 'var(--surface-3)',
-                          transition: 'width .25s cubic-bezier(.22,1,.36,1), background .25s cubic-bezier(.22,1,.36,1)',
-                        }}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    onClick={close}
-                    style={{ ...btnBase, width: 32, height: 32, borderRadius: 10, background: 'var(--surface-2)', color: 'var(--text-2)' }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-3)')}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface-2)')}
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-
-                {/* Slide */}
-                <div style={{ padding: '0 20px', minHeight: 300 }}>
-                  {slides[slide]}
-                </div>
-
-                {/* Nav */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderTop: '1px solid var(--border)' }}>
-                  <button
-                    onClick={() => setSlide(s => Math.max(s - 1, 0))}
-                    disabled={slide === 0}
-                    style={{ ...btnBase, width: 38, height: 38, borderRadius: 12, background: 'var(--surface-2)', color: 'var(--text-2)', opacity: slide === 0 ? 0.3 : 1 }}
-                    onMouseEnter={e => { if (slide > 0) (e.currentTarget.style.background = 'var(--surface-3)') }}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface-2)')}
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-
-                  {slide < slides.length - 1 ? (
-                    <button
-                      onClick={() => setSlide(s => s + 1)}
-                      style={{ ...btnBase, padding: '9px 20px', borderRadius: 12, background: 'var(--brand)', color: '#fff', fontSize: 13, fontWeight: 700, gap: 6 }}
-                      onMouseEnter={e => (e.currentTarget.style.background = 'var(--brand-deep)')}
-                      onMouseLeave={e => (e.currentTarget.style.background = 'var(--brand)')}
-                    >
-                      Next →
-                    </button>
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                      <button
-                        onClick={handleExport}
-                        disabled={exporting}
-                        style={{ ...btnBase, width: 38, height: 38, borderRadius: 12, background: 'var(--surface-2)', color: 'var(--text-2)', flexShrink: 0, opacity: exporting ? 0.6 : 1 }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-3)')}
-                        onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface-2)')}
-                        title="Export full backup as JSON"
-                      >
-                        <Download size={16} />
-                      </button>
-                      <button
-                        onClick={close}
-                        style={{ ...btnBase, padding: '9px 20px', borderRadius: 12, background: 'var(--brand)', color: '#fff', fontSize: 13, fontWeight: 700, flexShrink: 0 }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'var(--brand-deep)')}
-                        onMouseLeave={e => (e.currentTarget.style.background = 'var(--brand)')}
-                      >
-                        Start {format(new Date(), 'MMMM')} fresh
-                      </button>
-                    </div>
-                  )}
-
-                  <button
-                    onClick={() => setSlide(s => Math.min(s + 1, slides.length - 1))}
-                    disabled={slide === slides.length - 1}
-                    style={{ ...btnBase, width: 38, height: 38, borderRadius: 12, background: 'var(--surface-2)', color: 'var(--text-2)', opacity: slide === slides.length - 1 ? 0.3 : 1 }}
-                    onMouseEnter={e => { if (slide < slides.length - 1) (e.currentTarget.style.background = 'var(--surface-3)') }}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface-2)')}
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-                </div>
-              </Dialog.Panel>
-            </Transition.Child>
-          </div>
+    <Sheet onClose={close} label={`${prevLabel} recap`} maxWidth={420}>
+      {/* Header: dots + close */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4 }}>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {slides.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setSlide(i)}
+              style={{
+                height: 6, borderRadius: 999, border: 'none', cursor: 'pointer',
+                width: i === slide ? 20 : 6,
+                background: i === slide ? 'var(--brand)' : 'var(--surface-3)',
+                transition: 'width .25s cubic-bezier(.22,1,.36,1), background .25s cubic-bezier(.22,1,.36,1)',
+              }}
+            />
+          ))}
         </div>
-      </Dialog>
-    </Transition>
+        <button
+          onClick={close}
+          aria-label="Close"
+          style={{ ...btnBase, width: 34, height: 34, borderRadius: '50%', background: 'var(--surface-2)', color: 'var(--text-2)' }}
+          onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-3)')}
+          onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface-2)')}
+        >
+          <X size={15} />
+        </button>
+      </div>
+
+      {/* Slide */}
+      <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ minHeight: 300 }}>
+        {slides[slide]}
+      </div>
+
+      {/* Nav */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+        <button
+          onClick={() => setSlide(s => Math.max(s - 1, 0))}
+          disabled={slide === 0}
+          style={{ ...btnBase, width: 38, height: 38, borderRadius: 12, background: 'var(--surface-2)', color: 'var(--text-2)', opacity: slide === 0 ? 0.3 : 1 }}
+          onMouseEnter={e => { if (slide > 0) (e.currentTarget.style.background = 'var(--surface-3)') }}
+          onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface-2)')}
+        >
+          <ChevronLeft size={18} />
+        </button>
+
+        {slide < slides.length - 1 ? (
+          <button
+            onClick={() => setSlide(s => s + 1)}
+            style={{ ...btnBase, padding: '9px 20px', borderRadius: 12, background: 'var(--brand)', color: '#fff', fontSize: 13, fontWeight: 700, gap: 6 }}
+            onMouseEnter={e => (e.currentTarget.style.background = 'var(--brand-deep)')}
+            onMouseLeave={e => (e.currentTarget.style.background = 'var(--brand)')}
+          >
+            Next →
+          </button>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <button
+              onClick={handleExport}
+              disabled={exporting}
+              style={{ ...btnBase, width: 38, height: 38, borderRadius: 12, background: 'var(--surface-2)', color: 'var(--text-2)', flexShrink: 0, opacity: exporting ? 0.6 : 1 }}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-3)')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface-2)')}
+              title="Export full backup as JSON"
+            >
+              <Download size={16} />
+            </button>
+            <button
+              onClick={close}
+              style={{ ...btnBase, padding: '9px 20px', borderRadius: 12, background: 'var(--brand)', color: '#fff', fontSize: 13, fontWeight: 700, flexShrink: 0 }}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--brand-deep)')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'var(--brand)')}
+            >
+              Start {format(new Date(), 'MMMM')} fresh
+            </button>
+          </div>
+        )}
+
+        <button
+          onClick={() => setSlide(s => Math.min(s + 1, slides.length - 1))}
+          disabled={slide === slides.length - 1}
+          style={{ ...btnBase, width: 38, height: 38, borderRadius: 12, background: 'var(--surface-2)', color: 'var(--text-2)', opacity: slide === slides.length - 1 ? 0.3 : 1 }}
+          onMouseEnter={e => { if (slide < slides.length - 1) (e.currentTarget.style.background = 'var(--surface-3)') }}
+          onMouseLeave={e => (e.currentTarget.style.background = 'var(--surface-2)')}
+        >
+          <ChevronRight size={18} />
+        </button>
+      </div>
+    </Sheet>
   )
 }

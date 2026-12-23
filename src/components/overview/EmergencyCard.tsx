@@ -4,7 +4,8 @@ import { forwardRef, useImperativeHandle, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ShieldCheck } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
-import { buildMonthlySummary, getLast6Months, EMERGENCY_FUND_VEHICLE } from '@/lib/utils'
+import { buildMonthlySummary, EMERGENCY_FUND_VEHICLE } from '@/lib/utils'
+import { monthsLeadingTo } from '@/hooks/useMonthNav'
 import AddTransactionModal from '@/components/transactions/AddTransactionModal'
 import EmergencyFundForm from '@/components/ui/EmergencyFundForm'
 import { Amt, inr, useMask } from './ui'
@@ -28,9 +29,7 @@ const EmergencyCard = forwardRef<EmergencyHandle>(function EmergencyCard(_, ref)
 
   // Runway: months of average spending (last 3 cycles) the balance covers
   const avgSpend = useMemo(() => {
-    const months = getLast6Months()
-    const idx = months.indexOf(month)
-    const spend = months.slice(Math.max(0, idx - 3), idx).map(m => buildMonthlySummary(transactions, m, settings, borrowings).totalExpenses).filter(v => v > 0)
+    const spend = monthsLeadingTo(month, 3).map(m => buildMonthlySummary(transactions, m, settings, borrowings).totalExpenses).filter(v => v > 0)
     return spend.length ? spend.reduce((a, b) => a + b, 0) / spend.length : 0
   }, [transactions, settings, borrowings, month])
   const runway = fund && avgSpend > 0 ? fund.currentBalance / avgSpend : null

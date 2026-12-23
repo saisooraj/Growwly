@@ -217,7 +217,6 @@ export interface UserSettings {
   savingsOpeningBalances?: Record<string, number> // prior balance per vehicle before tracking started
   noSpendDays?: string[]                           // YYYY-MM-DD dates user marked as no-spend (counts for streak)
   showHealthTab?: boolean                         // show Health tab in navigation (default: false)
-  showTasksTab?: boolean                          // no longer used: Tasks became Planning → Plans, always shown
   showScribblesTab?: boolean                      // show Scribbles in navigation and the + menus (default: true)
   scribblePads?: Record<string, ScribblePadMeta>  // per-pad people count and settle-up, keyed by tag
   marketWatch?: { stocks?: MarketWatchList; mf?: MarketWatchList }  // Market's watchlists, the same on every device

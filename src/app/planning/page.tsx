@@ -20,6 +20,7 @@ import { useRefreshData } from '@/hooks/useData'
 import { setBudgetsBatch, type BudgetEntry } from '@/lib/firestore'
 import { buildBudgetPlan, type PlanRow } from '@/lib/budgetPlan'
 import { formatCycleRange } from '@/lib/cycle'
+import { NoCarryNote } from '@/components/layout/MonthPicker'
 
 function toEntry(r: PlanRow, planned: number): BudgetEntry {
   return { category: r.name, planned, ...(r.kind === 'savings' ? { kind: 'savings' as const } : {}) }
@@ -71,6 +72,7 @@ export default function PlanningPage() {
     <AppShell title="Planning">
       <div className="anim-page" style={{ maxWidth: 1120, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <PlanningHeader active="plan" sub={cycleLabel} />
+        <NoCarryNote />
         <div className="pl" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'stretch' }}>
             <PlanHero plan={plan} masked={masked} monthLabel={monthLabel} />

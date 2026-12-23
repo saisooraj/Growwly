@@ -496,7 +496,7 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 
 /* Header */
 .app-header { padding: 18px 28px; }
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .app-header {
     padding: calc(12px + env(safe-area-inset-top, 0px))
              max(16px, env(safe-area-inset-right, 0px))
@@ -505,17 +505,24 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   }
 }
 
+/* Room under every page, so its last row scrolls clear of the AI button (and, on phones, the nav pill).
+   Phones: the button's offset (100px, or 80px above a home indicator) + its 50px + a 10px gap. */
+:root { --page-foot: 88px; }
+@media (max-width: 1023px) {
+  :root { --page-foot: max(160px, calc(env(safe-area-inset-bottom, 0px) + 140px)); }
+}
+
 /* Main content area */
 .main-content {
   padding: 24px 28px;
-  padding-bottom: 40px;
+  padding-bottom: var(--page-foot);
 }
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .main-content {
     padding: 16px;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-bottom: 120px; /* clear FAB nav */
+    padding-bottom: var(--page-foot);
   }
 }
 
@@ -573,9 +580,9 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 }
 
 /* The page runs edge to edge and sets its own gutters and header */
-.txn-page { margin: -24px -28px -40px; }
+.txn-page { margin: -24px -28px calc(var(--page-foot) * -1); }
 /* Same breakpoint as .main-content's phone padding */
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .txn-page { margin: -16px -16px 0; }
 }
 .txn-anim-pop { animation: txn-in .26s cubic-bezier(0.32,0.72,0,1); }
@@ -626,8 +633,8 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .set-press:active { transform: scale(0.985); }
 
 /* The page runs edge to edge and sets its own gutters and header */
-.set-page { margin: -24px -28px -40px; background: var(--bg); }
-@media (max-width: 1024px) {
+.set-page { margin: -24px -28px calc(var(--page-foot) * -1); background: var(--bg); }
+@media (max-width: 1023px) {
   .set-page { margin: -16px -16px 0; }
 }
 
@@ -663,9 +670,9 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .gl-input:focus, .gl-field:focus-within { box-shadow: 0 0 0 2px var(--brand); }
 .gl input[type="date"] { color-scheme: light; }
 .dark .gl input[type="date"] { color-scheme: dark; }
-.gl-page { margin: -24px -28px -40px; background: var(--paper); min-height: 100dvh; }
+.gl-page { margin: -24px -28px calc(var(--page-foot) * -1); background: var(--paper); min-height: 100dvh; }
 /* Same breakpoint as .main-content's phone padding */
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .gl-page { margin: -16px -16px 0; }
 }
 @media (hover: hover) {
@@ -721,9 +728,9 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 .up input::placeholder, .up textarea::placeholder { color: var(--text-4); }
 .up a { color: var(--brand-ink); text-decoration: none; }
 .up a:hover { color: var(--brand); }
-.up-page { margin: -24px -28px -40px; }
+.up-page { margin: -24px -28px calc(var(--page-foot) * -1); }
 /* Same breakpoint as .main-content's phone padding */
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .up-page { margin: -16px -16px 0; }
 }
 @media (hover: hover) {
@@ -811,11 +818,11 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   --hero-a: oklch(0.46 0.11 152); --hero-b: oklch(0.31 0.075 162); --hero-glow: oklch(0.78 0.14 140 / .32);
   --hero-sh: 0 22px 50px -22px oklch(0.3 0.1 152 / .9);
 }
-@media (min-width: 1025px) {
+@media (min-width: 1024px) {
   .mkt {
     --deskF: flex; --deskB: block; --deskI: inline; --phoneF: none; --phoneB: none; --phoneI: none;
-    --gap: 20px; --h1: 30px; --pad: 28px 32px 36px;
-    --headPad: 28px 32px 20px; --bodyPad: 0 32px 36px;
+    --gap: 20px; --h1: 30px; --pad: 28px 32px 88px;
+    --headPad: 28px 32px 20px; --bodyPad: 0 32px 88px;
     --heroPad: 26px 28px 24px; --heroNum: 46px; --statCols: repeat(3, minmax(0,1fr));
     --rowCols: 36px minmax(0,1fr) 76px 116px 112px 16px; --rowPad: 12px 20px; --detailPad: 6px 20px 18px 68px; --hit: 32px;
     --sheetPos: relative; --sheetMaxH: none; --panelM: 0 20px 14px; --panelR: 14px; --panelBg: var(--surface-2);
@@ -837,11 +844,11 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
   .mkt .mkt-hov:hover .mkt-dot-ring { background: var(--surface-2) !important; }
   .mkt .mkt-res:hover { background: var(--surface-3) !important; }
 }
-.mkt-page { margin: -24px -28px -40px; }
+.mkt-page { margin: -24px -28px calc(var(--page-foot) * -1); }
 /* Header sticks to the top like every other page; it carries the notch padding */
 .mkt-head { position: sticky; top: 0; z-index: 6; background: var(--bg); padding: var(--headPad); }
 /* Same breakpoint as .main-content's phone padding */
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .mkt-page { margin: -16px -16px 0; }
 }
 /* The status pill sits beside the title on desktop and on its own line on phones */
@@ -851,10 +858,10 @@ body[data-density="comfy"]   { --pad: 28px; --row-gap: 22px; }
 /* News topics: one swipeable row on phones, wrapped on desktop where sideways scrolling is awkward */
 .mkt-news-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 var(--cx); }
 .mkt-news-chips::-webkit-scrollbar { display: none; }
-@media (min-width: 1025px) { .mkt-news-chips { flex-wrap: wrap; overflow-x: visible; } }
+@media (min-width: 1024px) { .mkt-news-chips { flex-wrap: wrap; overflow-x: visible; } }
 @keyframes mkt-sheet { from { transform: translateY(100%) } to { transform: none } }
 @keyframes mkt-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
-@media (max-width: 1024px) { .mkt-sheet { animation: mkt-sheet .32s cubic-bezier(0.32,0.72,0,1); } }
+@media (max-width: 1023px) { .mkt-sheet { animation: mkt-sheet .32s cubic-bezier(0.32,0.72,0,1); } }
 .mkt-skel { animation: mkt-pulse 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mkt-sheet, .mkt-skel { animation: none; } }
 
@@ -966,8 +973,8 @@ select.nw-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
 .pl-sub-phone { display: none; }
 @media (max-width: 639px) { .pl-tabs { max-width: none; } .pl-ms-row { display: none; } .pl-sub-desk { display: none; } .pl-sub-phone { display: flex; } }
 /* Plans on phones fills at least the whole screen: in the iPhone home-screen app, a page shorter than the
-   screen gets its fixed items (nav pill, AI button, capture bar) lifted. 136px is <main>'s phone padding. */
-@media (max-width: 639px) { .pl-fill { min-height: calc(100dvh + env(safe-area-inset-top, 0px) - 136px); } }
+   screen gets its fixed items (nav pill, AI button, capture bar) lifted. 16px + --page-foot is <main>'s phone padding. */
+@media (max-width: 639px) { .pl-fill { min-height: calc(100dvh + env(safe-area-inset-top, 0px) - 16px - var(--page-foot)); } }
 /* Inside Planning's content, cards drop the hairline and take Overview's corner and shadow */
 .pl { --radius-xl: 24px; --radius-lg: 24px; --elev: 0 1px 2px rgba(28,27,24,0.05), 0 12px 32px -14px rgba(28,27,24,0.14); }
 .dark .pl { --elev: 0 0 0 1px rgba(255,255,255,0.04), 0 12px 32px -14px rgba(0,0,0,0.7); }
@@ -985,7 +992,7 @@ select.nw-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
 }
 /* Breakdown: donut (narrow) beside the category table (wide) */
 .spend-grid-rev { grid-template-columns: 1fr 1.5fr; }
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .spend-grid { grid-template-columns: 1fr; }
 }
 /* Breakdown sections: a small title over a stack of cards */
@@ -1775,7 +1782,7 @@ button, a, [role="button"] {
 }
 /* Sticky bar under the app header: full-bleed across the main padding */
 .fire-sticky { position: sticky; top: var(--wealth-head, 0px); z-index: 6; background: var(--bg); border-bottom: 1px solid var(--border); margin: 0 -16px; padding: 8px 16px; }
-@media (min-width: 1025px) { .fire-sticky { margin: 0 -28px; padding: 10px 28px; } }
+@media (min-width: 1024px) { .fire-sticky { margin: 0 -28px; padding: 10px 28px; } }
 .fire-chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 .fire-chips::-webkit-scrollbar { display: none; }
 .fire-navbtn { border: 0; background: transparent; color: var(--text-2); font-family: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 12px; border-radius: 8px; cursor: pointer; }
@@ -1916,16 +1923,16 @@ button, a, [role="button"] {
 .bw[data-device=phone] {
   --hit: 44px; --field-h: 48px; --ov-align: flex-end; --sh-r: 24px 24px 0 0; --sh-max: 94%; --grab: flex; --pad: 16px;
   --sum-cols: minmax(0,1fr) minmax(0,1fr); --net-span: 1 / -1; --att-flex: 0 0 248px; --att-wrap: nowrap;
-  --ld-cols: minmax(0,1fr); --btn-flex: 1 1 0; --toast-b: 164px; --list-pb: 64px; --sab: env(safe-area-inset-bottom, 0px);
+  --ld-cols: minmax(0,1fr); --btn-flex: 1 1 0; --toast-b: 164px; --list-pb: 24px; --sab: env(safe-area-inset-bottom, 0px);
 }
 .bw[data-device=desktop] {
   --hit: 38px; --field-h: 46px; --ov-align: center; --sh-r: 24px; --sh-max: 88%; --grab: none; --pad: 32px;
   --sum-cols: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr); --net-span: auto; --att-flex: 1 1 220px; --att-wrap: wrap;
-  --ld-cols: minmax(0,400px) minmax(0,1fr); --btn-flex: 0 0 auto; --toast-b: 28px; --list-pb: 40px; --sab: 0px;
+  --ld-cols: minmax(0,400px) minmax(0,1fr); --btn-flex: 0 0 auto; --toast-b: 28px; --list-pb: 88px; --sab: 0px;
 }
-.bw-page { margin: -24px -28px -40px; min-height: 100%; background: var(--paper); }
+.bw-page { margin: -24px -28px calc(var(--page-foot) * -1); min-height: 100%; background: var(--paper); }
 /* Same breakpoint as .main-content's phone padding */
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .bw-page { margin: -16px -16px 0; }
 }
 /* Sits beside the AI button, above the nav pill */

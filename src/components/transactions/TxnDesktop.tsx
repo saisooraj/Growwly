@@ -1,5 +1,6 @@
 'use client'
 
+import { MonthButton } from '@/components/layout/MonthPicker'
 import type { CSSProperties, ReactNode } from 'react'
 import {
   ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, Eye, EyeOff,
@@ -12,8 +13,8 @@ import Cat, { CatOr } from '@/components/ui/Cat'
 
 // ── Page header ───────────────────────────────────────────────────────────────
 
-export function DesktopHeader({ headRef, monthLabel, canPrev, canNext, onPrev, onNext, addOpen, onAddToggle, onAddClose, onManual, onScan }: {
-  headRef: (el: HTMLElement | null) => void; monthLabel: string; canPrev: boolean; canNext: boolean; onPrev: () => void; onNext: () => void
+export function DesktopHeader({ headRef, monthLabel, canPrev, canNext, onPrev, onNext, onPickMonth, addOpen, onAddToggle, onAddClose, onManual, onScan }: {
+  headRef: (el: HTMLElement | null) => void; monthLabel: string; canPrev: boolean; canNext: boolean; onPrev: () => void; onNext: () => void; onPickMonth: (m: string) => void
   addOpen: boolean; onAddToggle: () => void; onAddClose: () => void; onManual: () => void; onScan: () => void
 }) {
   const navBtn = (on: boolean): CSSProperties => ({ width: 36, height: 38, border: 0, background: 'transparent', display: 'grid', placeItems: 'center', color: 'var(--t1)', opacity: on ? 1 : 0.35 })
@@ -26,7 +27,7 @@ export function DesktopHeader({ headRef, monthLabel, canPrev, canNext, onPrev, o
       </div>
       <div style={{ display: 'flex', alignItems: 'center', height: 40, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)' }}>
         <button onClick={onPrev} disabled={!canPrev} aria-label="Previous month" style={navBtn(canPrev)}><ChevronLeft size={16} /></button>
-        <div style={{ minWidth: 84, textAlign: 'center', fontSize: 14, fontWeight: 600 }}>{monthLabel}</div>
+        <MonthButton onPick={onPickMonth} style={{ minWidth: 84, height: 38, textAlign: 'center', fontSize: 14, fontWeight: 600 }}>{monthLabel}</MonthButton>
         <button onClick={onNext} disabled={!canNext} aria-label="Next month" style={navBtn(canNext)}><ChevronRight size={16} /></button>
       </div>
       <Popover open={addOpen} onClose={onAddClose} align="right" width={240} top={48} padding={6} radius={14} anchor={

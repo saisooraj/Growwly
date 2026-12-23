@@ -50,7 +50,7 @@ const INDEX: [string, SectionKey, string][] = [
   ['Daily reminders', 'notif', 'push notification time'],
   ['Theme', 'appear', 'dark light system'],
   ['Accent colour', 'appear', 'color forest violet ember rose ocean mono'],
-  ['Navigation tabs', 'appear', 'health tasks'],
+  ['Navigation tabs', 'appear', 'health scribbles'],
   ['Overview layout', 'appear', 'dashboard order blocks reorder hide'],
   ['iPhone Quick Add', 'short', 'shortcut back tap token ios'],
   ...(LOCAL_AI ? [['AI hub', 'short', 'claude chatbot'] as [string, SectionKey, string]] : []),

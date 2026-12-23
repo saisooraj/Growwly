@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { format, parseISO } from 'date-fns'
 import { useAppStore } from '@/store/appStore'
-import { buildMonthlySummary, getLast6Months, getMonthLabel } from '@/lib/utils'
+import { buildMonthlySummary, getMonthLabel } from '@/lib/utils'
+import { useMonthNav } from '@/hooks/useMonthNav'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { Amt, Pill, Seg, inr, sixMonthsTo, useIsDesk } from './ui'
 import Cat from '@/components/ui/Cat'
@@ -103,7 +104,7 @@ export default function TrendsCard() {
   const share = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0)
   const shown = active !== null ? cats[active] : null
   const totalStr = inr(total)
-  const months = getLast6Months()
+  const { months } = useMonthNav()
 
   const donut = (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px 32px', alignItems: 'center', flex: desk ? '1.3 1 420px' : undefined, minWidth: 0 }}>
@@ -168,7 +169,7 @@ export default function TrendsCard() {
           value={chartMonth} onChange={e => setChartMonth(e.target.value)} aria-label="Month"
           style={{ fontSize: 12, fontWeight: 700, padding: '5px 10px', borderRadius: 10, background: 'var(--surface2)', color: 'var(--ink)', border: 'none', fontFamily: 'inherit', cursor: 'pointer' }}
         >
-          {months.map(m => <option key={m} value={m}>{format(parseISO(`${m}-01`), 'MMM')}</option>)}
+          {months.map(m => <option key={m} value={m}>{format(parseISO(`${m}-01`), m.slice(0, 4) === String(new Date().getFullYear()) ? 'MMM' : 'MMM yyyy')}</option>)}
           <option value="all">All time</option>
         </select>
       </div>

@@ -638,7 +638,7 @@ export default function UpcomingPage() {
           </div>
         </div>
 
-        <div style={{ maxWidth: 1160, margin: '0 auto', padding: phone ? '16px 16px 40px' : '24px 32px 56px', boxSizing: 'border-box' }}>
+        <div style={{ maxWidth: 1160, margin: '0 auto', padding: phone ? '16px 16px 8px' : '24px 32px 88px', boxSizing: 'border-box' }}>
           {loading && (
             <div className="up-pulse" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div style={{ height: phone ? 220 : 190, borderRadius: 'var(--radius-xl)', background: 'var(--surface-2)' }} />

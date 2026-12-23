@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { usePrivacy } from '@/store/privacyStore'
 import { useCountUp } from '@/hooks/useCountUp'
-import { getLast6Months } from '@/lib/utils'
+import { monthBefore } from '@/hooks/useMonthNav'
 
 export const MASK = '₹ ••••'
 
@@ -62,12 +62,11 @@ export function Amt({ value, sign, countUp, style, className }: {
   )
 }
 
-// The 6 months ending at the selected one. getLast6Months() also holds next month (so the
-// switcher can step into the coming cycle), which charts shouldn't show as an empty bar.
+// The 6 months ending at the selected one, however far back that is
 export function sixMonthsTo(selected: string): string[] {
-  const all = getLast6Months()
-  const i = all.indexOf(selected)
-  return i < 0 ? all.slice(-6) : all.slice(Math.max(0, i - 5), i + 1)
+  const out = [selected]
+  while (out.length < 6) out.unshift(monthBefore(out[0]))
+  return out
 }
 
 export function useMediaQuery(query: string): boolean {

@@ -7,7 +7,8 @@ import { useAppStore } from '@/store/appStore'
 import { useAuth } from '@/context/AuthContext'
 import { AddEntryMenu } from '@/components/transactions/AddEntryMenu'
 import { useAddEntry } from '@/store/addEntryStore'
-import { getLast6Months } from '@/lib/utils'
+import { useMonthNav } from '@/hooks/useMonthNav'
+import { MonthButton, shortMonth } from './MonthPicker'
 import { getCycleRange } from '@/lib/cycle'
 import { usePathname, useRouter } from 'next/navigation'
 import { LOCAL_AI } from '@/lib/ai/local/flag'
@@ -106,16 +107,15 @@ function PrivacyButton({ round }: { round?: boolean }) {
 // Phone header on the home screen: who, which cycle, and the privacy eye
 function HomePhoneHeader({ firstName, greeting }: { firstName: string; greeting: string }) {
   const { user } = useAuth()
-  const { selectedMonth, setSelectedMonth, settings, transactions } = useAppStore()
-  const months = getLast6Months()
-  const idx = months.indexOf(selectedMonth)
+  const { settings, transactions } = useAppStore()
+  const { selected: selectedMonth, canPrev, canNext, prev, next } = useMonthNav()
   const { start, end } = getCycleRange(selectedMonth, settings)
   const initial = (user?.displayName || user?.email || '?').trim().charAt(0).toUpperCase()
   const arrow = (dir: -1 | 1) => {
-    const ok = dir < 0 ? idx > 0 : idx < months.length - 1
+    const ok = dir < 0 ? canPrev : canNext
     return (
       <button
-        onClick={() => ok && setSelectedMonth(months[idx + dir])} disabled={!ok}
+        onClick={dir < 0 ? prev : next} disabled={!ok}
         aria-label={dir < 0 ? 'Previous month' : 'Next month'}
         style={{ border: 'none', background: 'none', padding: '0 2px', font: 'inherit', color: 'inherit', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.3 }}
       >{dir < 0 ? '‹' : '›'}</button>
@@ -129,7 +129,7 @@ function HomePhoneHeader({ firstName, greeting }: { firstName: string; greeting:
           {transactions.length === 0 ? `Welcome to Growwly, ${firstName}` : `${greeting} ${firstName}`}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
-          <span>{arrow(-1)} {format(parseISO(`${selectedMonth}-01`), 'MMMM')} {arrow(1)}</span>
+          <span>{arrow(-1)} <MonthButton>{shortMonth(selectedMonth)}</MonthButton> {arrow(1)}</span>
           <span style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--ink3)', letterSpacing: 0 }}>{format(parseISO(start), 'd MMM')} – {format(parseISO(end), 'd MMM')}</span>
         </div>
       </div>

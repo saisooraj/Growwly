@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { X, TrendingDown, TrendingUp, Minus, Calendar, AlertCircle, Zap, ChevronDown, Pencil } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { X, TrendingDown, TrendingUp, Minus, Calendar, AlertCircle, ChevronDown, Pencil } from 'lucide-react'
+import Sheet from '@/components/ui/Sheet'
 import { format, parseISO } from 'date-fns'
 import type { FinancialPulse } from '@/types'
 // ₹ figures here follow the app-wide "Hide amounts" switch
@@ -29,13 +29,16 @@ const ALLOC_COLOR: Record<string, string> = {
   repayment:     'var(--bad)',
 }
 
+// Amounts use the app's number font, with digits lined up
+const NUM: React.CSSProperties = { fontFamily: "'Geist Mono', ui-monospace, monospace", fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }
+
 // ── Tiny sub-components ──────────────────────────────────────────────────────
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--text-3)', marginBottom: 12 }}>
+    <h3 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--text)' }}>
       {children}
-    </div>
+    </h3>
   )
 }
 
@@ -50,7 +53,7 @@ function MiniBar({ pct, color = 'var(--brand)', max = 100 }: { pct: number; colo
 
 // ── Section: Health Score ────────────────────────────────────────────────────
 
-function HealthSection({ health }: { health: FinancialPulse['health'] }) {
+function HealthSection({ health, headline }: { health: FinancialPulse['health']; headline: string }) {
   const c = HEALTH_COLOR[health.label]
   const dims = [
     { key: 'spendingControl',  label: 'Spending',    max: HEALTH_MAX.spendingControl },
@@ -69,7 +72,7 @@ function HealthSection({ health }: { health: FinancialPulse['health'] }) {
           background: c.bg, color: c.ink,
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         }}>
-          <span style={{ fontSize: 22, fontWeight: 700, lineHeight: 1 }}>{health.score}</span>
+          <span style={{ ...NUM, fontSize: 22, fontWeight: 700, lineHeight: 1 }}>{health.score}</span>
           <span style={{ fontSize: 10, fontWeight: 500, opacity: 0.8 }}>/ 100</span>
         </div>
         <div>
@@ -86,6 +89,11 @@ function HealthSection({ health }: { health: FinancialPulse['health'] }) {
         </div>
       </div>
 
+      {/* This month in a sentence */}
+      <div style={{ padding: '11px 14px', borderRadius: 12, background: c.bg, color: c.ink, fontSize: 13, fontWeight: 500, lineHeight: 1.45 }}>
+        {headline}
+      </div>
+
       {/* Breakdown */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {dims.map(d => {
@@ -99,7 +107,7 @@ function HealthSection({ health }: { health: FinancialPulse['health'] }) {
                 <div style={{ flex: 1 }}>
                   <MiniBar pct={val} color={bar} max={d.max} />
                 </div>
-                <span style={{ fontSize: 11.5, color: 'var(--text-3)', width: 36, textAlign: 'right', flexShrink: 0 }}>
+                <span style={{ ...NUM, fontSize: 11.5, color: 'var(--text-3)', width: 36, textAlign: 'right', flexShrink: 0 }}>
                   {val}/{d.max}
                 </span>
               </div>
@@ -131,7 +139,7 @@ function Row({ label, sub, value, color, indent = false }: {
         <span style={{ fontSize: indent ? 12 : 13, color: indent ? 'var(--text-4)' : 'var(--text-2)' }}>{label}</span>
         {sub && <div style={{ fontSize: 11, color: 'var(--info-ink)', fontStyle: 'italic', marginTop: 1 }}>{sub}</div>}
       </div>
-      <span style={{ fontSize: indent ? 12 : 13, fontWeight: indent ? 500 : 600, color, flexShrink: 0 }}>{value}</span>
+      <span style={{ ...NUM, fontSize: indent ? 12 : 13, fontWeight: indent ? 500 : 600, color, flexShrink: 0 }}>{value}</span>
     </div>
   )
 }
@@ -151,7 +159,7 @@ function CashSection({ cash }: { cash: FinancialPulse['cashPosition'] }) {
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--good)', display: 'inline-block', flexShrink: 0 }} />
           <span style={{ fontSize: 13, color: 'var(--text-2)' }}>In</span>
         </div>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{formatCurrencyFull(totalIn)}</span>
+        <span style={{ ...NUM, fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{formatCurrencyFull(totalIn)}</span>
       </div>
       {/* In sub-rows */}
       <Row label="↑ income" value={`+ ${formatCurrencyFull(cash.monthIncome)}`} color="var(--text-3)"
@@ -169,7 +177,7 @@ function CashSection({ cash }: { cash: FinancialPulse['cashPosition'] }) {
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--surface-3)', display: 'inline-block', flexShrink: 0 }} />
           <span style={{ fontSize: 13, color: 'var(--text-2)' }}>Out</span>
         </div>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{formatCurrencyFull(totalOut)}</span>
+        <span style={{ ...NUM, fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{formatCurrencyFull(totalOut)}</span>
       </div>
       {/* Out sub-rows */}
       <Row label="spent" value={`− ${formatCurrencyFull(cash.monthExpenses)}`} color="var(--bad-ink)" indent />
@@ -197,7 +205,7 @@ function CashSection({ cash }: { cash: FinancialPulse['cashPosition'] }) {
       {/* ── SURPLUS ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0' }}>
         <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>Surplus</span>
-        <span style={{ fontSize: 18, fontWeight: 700, color: positive ? 'var(--good-ink)' : 'var(--bad-ink)' }}>
+        <span style={{ ...NUM, fontSize: 18, fontWeight: 700, color: positive ? 'var(--good-ink)' : 'var(--bad-ink)' }}>
           {positive ? '+' : '−'}{formatCurrencyFull(Math.abs(cash.surplusNet))}
         </span>
       </div>
@@ -258,7 +266,7 @@ function UpcomingSection({ items }: { items: FinancialPulse['upcoming'] }) {
                 {' · '}{format(parseISO(item.dueDate), 'MMM d')}
               </div>
             </div>
-            <span style={{ fontSize: 14, fontWeight: 600, color: overdue ? accentInk : 'var(--text)', flexShrink: 0 }}>
+            <span style={{ ...NUM, fontSize: 14, fontWeight: 600, color: overdue ? accentInk : 'var(--text)', flexShrink: 0 }}>
               {formatCurrency(item.amount)}
             </span>
           </div>
@@ -319,7 +327,7 @@ function AllocRow({ label, reason, amount, type, freeCash, isEditing, editVal, o
             </>
           ) : (
             <>
-              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{formatCurrencyFull(amount)}</span>
+              <span style={{ ...NUM, fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{formatCurrencyFull(amount)}</span>
               {onEditStart && (
                 <button onClick={onEditStart} title="Edit amount" style={ib}>
                   <Pencil size={11} />
@@ -578,7 +586,7 @@ function SpendSection({ items }: { items: FinancialPulse['spendAnalysis'] }) {
                 </div>
               )}
             </div>
-            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', flexShrink: 0 }}>
+            <span style={{ ...NUM, fontSize: 14, fontWeight: 600, color: 'var(--text)', flexShrink: 0 }}>
               {formatCurrencyFull(item.amount)}
             </span>
           </div>
@@ -609,7 +617,7 @@ function GoalsSection({ goals }: { goals: FinancialPulse['goals'] }) {
                 </span>
               )}
             </div>
-            <span style={{ fontSize: 12, color: 'var(--text-3)', flexShrink: 0 }}>
+            <span style={{ ...NUM, fontSize: 12, color: 'var(--text-3)', flexShrink: 0 }}>
               {g.pct.toFixed(0)}% · {formatCurrency(g.current)} / {formatCurrency(g.target)}
             </span>
           </div>
@@ -649,7 +657,7 @@ function BorrowingsToSettleSection({ alerts }: { alerts: FinancialPulse['borrowi
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <span style={{ fontSize: 14, fontWeight: 600, color: overdueCount > 0 ? 'var(--bad-ink)' : 'var(--text)' }}>
+          <span style={{ ...NUM, fontSize: 14, fontWeight: 600, color: overdueCount > 0 ? 'var(--bad-ink)' : 'var(--text)' }}>
             {formatCurrencyFull(total)}
           </span>
           <ChevronDown
@@ -681,7 +689,7 @@ function BorrowingsToSettleSection({ alerts }: { alerts: FinancialPulse['borrowi
                     : a.dueDate ? `Due ${format(parseISO(a.dueDate), 'MMM d')}` : 'No due date'}
                 </div>
               </div>
-              <span style={{ fontSize: 14, fontWeight: 600, color: a.isOverdue ? 'var(--bad-ink)' : 'var(--text)', flexShrink: 0 }}>
+              <span style={{ ...NUM, fontSize: 14, fontWeight: 600, color: a.isOverdue ? 'var(--bad-ink)' : 'var(--text)', flexShrink: 0 }}>
                 {formatCurrencyFull(a.outstanding)}
               </span>
             </div>
@@ -711,7 +719,6 @@ function LentSection({ alerts }: { alerts: FinancialPulse['borrowingAlerts'] }) 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-      <SectionTitle>Lent to Others</SectionTitle>
       {/* Accordion header */}
       <button
         onClick={() => setExpanded(v => !v)}
@@ -726,7 +733,7 @@ function LentSection({ alerts }: { alerts: FinancialPulse['borrowingAlerts'] }) 
           {peopleCount} {peopleCount === 1 ? 'person owes' : 'people owe'} you
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--good-ink)' }}>
+          <span style={{ ...NUM, fontSize: 14, fontWeight: 600, color: 'var(--good-ink)' }}>
             {formatCurrencyFull(total)}
           </span>
           <ChevronDown
@@ -758,7 +765,7 @@ function LentSection({ alerts }: { alerts: FinancialPulse['borrowingAlerts'] }) 
                   </div>
                 )}
               </div>
-              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', flexShrink: 0 }}>
+              <span style={{ ...NUM, fontSize: 14, fontWeight: 600, color: 'var(--text)', flexShrink: 0 }}>
                 {formatCurrencyFull(personTotal)}
               </span>
             </div>
@@ -779,166 +786,137 @@ interface Props {
   focus?: 'cash'
 }
 
+// A section of the sheet: a white rounded card, with an anchor the jump chips scroll to
+function Card({ id, title, scrollMargin, children }: { id: string; title?: string; scrollMargin: number; children: ReactNode }) {
+  return (
+    <section id={id} style={{
+      scrollMarginTop: scrollMargin, background: 'var(--surface)', borderRadius: 20, padding: '16px 16px 18px',
+      boxShadow: '0 1px 2px rgba(28,27,24,0.05), 0 12px 32px -14px rgba(28,27,24,0.14)', minWidth: 0,
+    }}>
+      {title && <SectionTitle>{title}</SectionTitle>}
+      {children}
+    </section>
+  )
+}
+
 export default function PulseSheet({ open, onClose, pulse, focus }: Props) {
-  const [mounted, setMounted] = useState(false)
   // Redraw when the "Hide amounts" switch flips: every ₹ figure here is masked while it's on
   usePrivacy(s => s.masked)
-
-  useEffect(() => { setMounted(true) }, [])
-
+  // Height of the pinned header, so a jump lands the section just below it
+  const headRef = useRef<HTMLDivElement>(null)
+  const [headH, setHeadH] = useState(120)
   useEffect(() => {
-    if (!open || !mounted || focus !== 'cash') return
-    const t = setTimeout(() => document.getElementById('pulse-cash')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120)
-    return () => clearTimeout(t)
-  }, [open, mounted, focus])
-
-  useEffect(() => {
-    if (!open) return
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [open, onClose])
-
-  useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
+    const el = headRef.current
+    if (!open || !el) return
+    const ro = new ResizeObserver(() => setHeadH(el.offsetHeight + 8))
+    ro.observe(el)
+    return () => ro.disconnect()
   }, [open])
 
-  if (!open || !mounted) return null
+  // Opened from the Month card's figures: go straight to the In/Out breakdown
+  useEffect(() => {
+    if (!open || focus !== 'cash') return
+    const t = setTimeout(() => document.getElementById('pulse-cash')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120)
+    return () => clearTimeout(t)
+  }, [open, focus])
 
-  const monthLabel        = format(parseISO(`${pulse.month}-01`), 'MMMM yyyy')
-  const colors            = HEALTH_COLOR[pulse.health.label]
-  const genTime           = format(new Date(pulse.generatedAt), 'h:mm a')
+  if (!open) return null
+
+  const monthName          = format(parseISO(`${pulse.month}-01`), 'MMMM')
+  const colors             = HEALTH_COLOR[pulse.health.label]
   const borrowingsToSettle = pulse.borrowingAlerts.filter(a => a.type === 'borrowed')
   const lentAlerts         = pulse.borrowingAlerts.filter(a => a.type === 'lent')
+  const hasBorrowings      = borrowingsToSettle.length > 0 || lentAlerts.length > 0
 
-  const sheet = (
-    <div
-      style={{
-        position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 500,
-        background: 'rgba(0,0,0,0.55)',
-        backdropFilter: 'blur(4px)',
-        WebkitBackdropFilter: 'blur(4px)',
-        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-      }}
-      onClick={onClose}
-    >
-      <div
-        className="pulse-sheet-enter"
-        style={{
-          width: '100%', maxWidth: 620,
-          maxHeight: '92dvh',
-          background: 'var(--surface)',
-          borderRadius: '20px 20px 0 0',
-          display: 'flex', flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Drag handle */}
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 2px', flexShrink: 0 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 99, background: 'var(--border)' }} />
-        </div>
+  const sections: { id: string; label: string }[] = [
+    { id: 'pulse-health', label: 'Health' },
+    { id: 'pulse-cash', label: 'Cash' },
+    { id: 'pulse-upcoming', label: 'Next 30 days' },
+    ...(pulse.allocations.length > 0 ? [{ id: 'pulse-free', label: 'Free cash' }] : []),
+    ...(pulse.spendAnalysis.length > 0 ? [{ id: 'pulse-spend', label: 'Spending' }] : []),
+    { id: 'pulse-goals', label: 'Goals' },
+    ...(hasBorrowings ? [{ id: 'pulse-borrowings', label: 'Borrowings' }] : []),
+  ]
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  const chip: React.CSSProperties = {
+    flex: 'none', height: 32, padding: '0 12px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface)',
+    color: 'var(--text-2)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+    WebkitTapHighlightColor: 'transparent',
+  }
 
-        {/* Header */}
-        <div style={{
-          padding: '10px 20px 14px',
-          borderBottom: '1px solid var(--border)',
-          flexShrink: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 5 }}><Zap size={14} /> {monthLabel} Pulse</span>
-              <span style={{
-                fontSize: 11.5, fontWeight: 600, padding: '2px 8px', borderRadius: 999,
-                background: colors.bg, color: colors.ink,
-              }}>
-                {pulse.health.score} · {pulse.health.label.charAt(0).toUpperCase() + pulse.health.label.slice(1)}
-              </span>
-            </div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 3 }}>Generated at {genTime}</div>
+  // followKeyboard: the free-cash amounts can be typed in, so keep the sheet above the phone keyboard
+  return (
+    <Sheet onClose={onClose} label={`${monthName} details`} maxWidth={620} zIndex={500} background="var(--bg)" followKeyboard>
+      {/* Pinned: title, score, close, and chips that jump to each section */}
+      <div ref={headRef} style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--bg)', margin: '-10px -20px 0', padding: '12px 20px 10px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text)', whiteSpace: 'nowrap' }}>{monthName} details</h2>
+            <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 9px', borderRadius: 999, background: colors.bg, color: colors.ink, whiteSpace: 'nowrap' }}>
+              {pulse.health.score} · {pulse.health.label.charAt(0).toUpperCase() + pulse.health.label.slice(1)}
+            </span>
           </div>
-          <button
-            onClick={onClose}
-            style={{
-              width: 30, height: 30, borderRadius: 8, flexShrink: 0,
-              background: 'var(--surface-2)', border: 'none', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--text-3)',
-            }}
-          >
-            <X size={15} />
+          <button type="button" onClick={onClose} aria-label="Close" className="pressable"
+            style={{ width: 34, height: 34, borderRadius: '50%', flexShrink: 0, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <X size={16} />
           </button>
         </div>
+        <nav aria-label="Sections" className="txn-noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
+          {sections.map(x => <button key={x.id} type="button" onClick={() => jump(x.id)} style={chip}>{x.label}</button>)}
+        </nav>
+      </div>
 
-        {/* Scrollable body */}
-        <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', flex: 1 }}>
-          <div style={{
-            margin: 16, padding: '12px 16px', borderRadius: 12,
-            background: colors.bg, color: colors.ink,
-            fontSize: 13, fontWeight: 500, lineHeight: 1.4,
-          }}>
-            {pulse.headline}
-          </div>
+      <Card id="pulse-health" scrollMargin={headH}>
+        <HealthSection health={pulse.health} headline={pulse.headline} />
+      </Card>
 
-          <div style={{ padding: '0 20px 48px', display: 'flex', flexDirection: 'column', gap: 28 }}>
+      <Card id="pulse-cash" title="Cash this month" scrollMargin={headH}>
+        <CashSection cash={pulse.cashPosition} />
+      </Card>
 
-            <div>
-              <SectionTitle>Financial Health</SectionTitle>
-              <HealthSection health={pulse.health} />
-            </div>
+      <Card id="pulse-upcoming" title="Next 30 days" scrollMargin={headH}>
+        <UpcomingSection items={pulse.upcoming} />
+      </Card>
 
-            <div id="pulse-cash" style={{ scrollMarginTop: 12 }}>
-              <SectionTitle>Cash This Month</SectionTitle>
-              <CashSection cash={pulse.cashPosition} />
-            </div>
+      {pulse.allocations.length > 0 && (
+        <Card id="pulse-free" title="How to use your free cash" scrollMargin={headH}>
+          <AllocationsSection
+            allocations={pulse.allocations}
+            freeCash={pulse.cashPosition.freeCash}
+            savingsNet={pulse.cashPosition.savingsContributed - pulse.cashPosition.savingsWithdrawn}
+            upcomingIncome={pulse.cashPosition.upcomingIncome}
+          />
+        </Card>
+      )}
 
-            <div>
-              <SectionTitle>Upcoming · Next 30 Days</SectionTitle>
-              <UpcomingSection items={pulse.upcoming} />
-            </div>
+      {pulse.spendAnalysis.length > 0 && (
+        <Card id="pulse-spend" title="Where you spent" scrollMargin={headH}>
+          <SpendSection items={pulse.spendAnalysis} />
+        </Card>
+      )}
 
-            {pulse.allocations.length > 0 && (
-              <div>
-                <SectionTitle>How to Allocate Free Cash</SectionTitle>
-                <AllocationsSection
-                  allocations={pulse.allocations}
-                  freeCash={pulse.cashPosition.freeCash}
-                  savingsNet={pulse.cashPosition.savingsContributed - pulse.cashPosition.savingsWithdrawn}
-                  upcomingIncome={pulse.cashPosition.upcomingIncome}
-                />
-              </div>
-            )}
+      <Card id="pulse-goals" title="Goals" scrollMargin={headH}>
+        <GoalsSection goals={pulse.goals} />
+      </Card>
 
-            {pulse.spendAnalysis.length > 0 && (
-              <div>
-                <SectionTitle>Where You Spent</SectionTitle>
-                <SpendSection items={pulse.spendAnalysis} />
-              </div>
-            )}
-
-            <div>
-              <SectionTitle>Goals Progress</SectionTitle>
-              <GoalsSection goals={pulse.goals} />
-            </div>
-
+      {hasBorrowings && (
+        <Card id="pulse-borrowings" title="Borrowings" scrollMargin={headH}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {borrowingsToSettle.length > 0 && (
               <div>
-                <SectionTitle>Borrowings to Settle</SectionTitle>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-3)', marginBottom: 8 }}>You owe</div>
                 <BorrowingsToSettleSection alerts={borrowingsToSettle} />
               </div>
             )}
-
             {lentAlerts.length > 0 && (
-              <LentSection alerts={lentAlerts} />
+              <div>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-3)', marginBottom: 8 }}>Lent to others</div>
+                <LentSection alerts={lentAlerts} />
+              </div>
             )}
-
           </div>
-        </div>
-      </div>
-    </div>
+        </Card>
+      )}
+    </Sheet>
   )
-
-  return createPortal(sheet, document.body)
 }

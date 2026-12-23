@@ -131,7 +131,7 @@ export default function AheadScreen() {
   return (
     <div className="txn-sheet ahead" data-masked={masked || undefined}
       // The extra bottom room clears the capture bar. (The page fills the screen on phones: .pl-fill.)
-      style={{ width: '100%', maxWidth: 640, paddingBottom: showBar ? 64 : 8 }}>
+      style={{ width: '100%', maxWidth: 640, paddingBottom: showBar ? 24 : 8 }}>
       {plan ? (
         <PlanDetail key={plan.id} item={plan} ctx={ctx} on={today} onBack={back} onOpen={openPlan} />
       ) : view === 'inbox' ? (

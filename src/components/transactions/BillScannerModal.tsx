@@ -178,20 +178,20 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
           </Transition.Child>
 
           <div style={{ position: 'fixed', inset: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
-            <div style={{ display: 'flex', minHeight: '100%', alignItems: 'flex-end', justifyContent: 'center' }} className="sm:items-center sm:p-4">
+            <div style={{ display: 'flex', minHeight: '100%', justifyContent: 'center' }} className="items-end lg:items-center lg:p-4">
               <Transition.Child
                 as={Fragment}
                 enter="ease-drawer duration-300"
-                enterFrom="opacity-0 translate-y-full sm:translate-y-4 sm:opacity-0"
+                enterFrom="opacity-0 translate-y-full lg:translate-y-4 lg:opacity-0"
                 enterTo="opacity-100 translate-y-0"
                 leave="ease-out-strong duration-200"
                 leaveFrom="opacity-100 translate-y-0"
-                leaveTo="opacity-0 translate-y-full sm:translate-y-4 sm:opacity-0"
+                leaveTo="opacity-0 translate-y-full lg:translate-y-4 lg:opacity-0"
               >
                 <Dialog.Panel
-                  className="rounded-t-3xl sm:rounded-3xl"
+                  className="rounded-t-3xl lg:rounded-3xl max-w-[420px] sm:max-w-[640px] lg:max-w-[420px]"
                   style={{
-                    width: '100%', maxWidth: 420,
+                    width: '100%',
                     background: 'var(--surface)',
                     border: '1px solid var(--border)',
                     boxShadow: 'var(--shadow-lg)',
@@ -200,7 +200,7 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
                     maxHeight: '92dvh',
                   }}
                 >
-                  <div className="sm:hidden" style={{ display: 'flex', justifyContent: 'center', paddingTop: 10, paddingBottom: 4, flexShrink: 0 }}>
+                  <div className="lg:hidden" style={{ display: 'flex', justifyContent: 'center', paddingTop: 10, paddingBottom: 4, flexShrink: 0 }}>
                     <div style={{ width: 36, height: 4, borderRadius: 999, background: 'var(--border-strong)', opacity: 0.6 }} />
                   </div>
 
