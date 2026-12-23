@@ -17,6 +17,16 @@ export interface Change {
 
 export const CHANGELOG: Change[] = [
   {
+    date: '2026-12-23', kind: 'new', title: 'The cat pays attention',
+    why: 'In the Cat theme the cat mostly sat there looking nice. Now it notices things and celebrates with you.',
+    what: [
+      'Overview gets a “The cat noticed” card, with things like a category running lower than last month or a goal that’s nearly there. You can hide it in Settings under Appearance.',
+      'The streak card now opens a calendar with a paw on every day you logged, and tapping the cat makes it purr.',
+      'It celebrates when money owed is fully paid back, a goal is reached, or a month ends under budget.',
+      'Make a picture of your streak, savings or budget to share. It never shows amounts.',
+    ],
+  },
+  {
     date: '2026-12-23', kind: 'new', title: 'Outfits for the cat',
     why: 'A streak badge was nice to earn, but there was nothing to do with it afterwards.',
     what: [

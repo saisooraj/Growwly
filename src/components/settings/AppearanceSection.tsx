@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/appStore'
 import { setUserSettings } from '@/lib/firestore'
 import { loadCatFonts } from '@/lib/catTheme'
 import { useRefreshData } from '@/hooks/useData'
+import { useIsCat } from '@/components/ui/Cat'
 import { DEFAULT_CARD_ORDER, CARD_LABELS, resolveCardOrder } from '@/lib/dashboardConstants'
 import {
   Sym, MONO, card, CardHead, hint, rowTitle, sub, SavedChip, Segmented, Switch, btnPrimary, useSavedFlash,
@@ -194,6 +195,7 @@ const OV_META: Record<string, { name: string; sub?: string; h: number; w: 1 | 0.
 }
 const metaOf = (id: string) => OV_META[id] ?? { name: CARD_LABELS[id] ?? id, h: 28, w: 1 as const }
 const TRAY = 'tray'
+const NOTICED = 'noticed'   // the Cat theme's fact card, always under Month
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 
 function OverviewCard({ compact }: { compact?: boolean }) {
@@ -243,6 +245,8 @@ function OverviewCard({ compact }: { compact?: boolean }) {
   }
 
   const trayHidden = hidden.includes(TRAY)
+  const isCat = useIsCat()
+  const noticedHidden = hidden.includes(NOTICED)
   const dropLine = (soft: boolean) => (
     <div style={{ position: 'absolute', left: 4, right: 4, top: -5, height: 3, borderRadius: 2, background: 'var(--acc)', boxShadow: soft ? '0 0 0 3px var(--acc-soft)' : undefined }} />
   )
@@ -320,6 +324,14 @@ function OverviewCard({ compact }: { compact?: boolean }) {
               {eyeBtn(trayHidden, trayHidden ? 'Show More you can track' : 'Hide More you can track', () => toggleHidden(TRAY))}
             </div>
           </div>
+          {isCat && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px 7px 6px', borderRadius: 14, border: '1px dashed var(--line2)' }}>
+              <Sym name="pets" size={19} style={{ color: 'var(--mut)', width: 50, textAlign: 'center' }} />
+              <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 500, opacity: noticedHidden ? 0.45 : 1, textDecoration: noticedHidden ? 'line-through' : 'none' }}>The cat noticed</div>
+              <span style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 9px', borderRadius: 999, background: 'var(--sf2)', border: '1px solid var(--line)', color: 'var(--mut)', fontSize: 11.5, fontWeight: 500, whiteSpace: 'nowrap' }}>Under Month</span>
+              {eyeBtn(noticedHidden, noticedHidden ? 'Show The cat noticed' : 'Hide The cat noticed', () => toggleHidden(NOTICED))}
+            </div>
+          )}
         </div>
 
         {!compact && (

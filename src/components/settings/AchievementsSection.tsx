@@ -5,9 +5,11 @@ import { format, parseISO } from 'date-fns'
 import { useAppStore } from '@/store/appStore'
 import { computeLongestMoneyStreak } from '@/lib/utils'
 import { BADGES, getBadgeEarnedDate, type BadgeDef } from '@/lib/badges'
-import { Sym, MONO, SERIF, card, Modal } from './ui'
+import { Sym, MONO, SERIF, btnOutline, card, Modal } from './ui'
 import Cat, { useIsCat } from '@/components/ui/Cat'
-import DressedCat, { useWearOutfit } from '@/components/ui/DressedCat'
+import { useWearOutfit } from '@/components/ui/DressedCat'
+import TapCat from '@/components/ui/TapCat'
+import CatShareSheet from '@/components/ui/CatShareSheet'
 import { OUTFITS, OUTFITS_READY, isUnlocked } from '@/lib/catOutfits'
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`
@@ -113,6 +115,8 @@ export default function AchievementsSection() {
   const best = computeLongestMoneyStreak(transactions, settings?.noSpendDays ?? [])
   const next = BADGES.find(b => b.threshold > best)
   const [open, setOpen] = useState<BadgeDef | null>(null)
+  const isCat = useIsCat()
+  const [sharing, setSharing] = useState(false)
 
   return (
     <div style={card}>
@@ -121,7 +125,7 @@ export default function AchievementsSection() {
           <span style={{ fontFamily: SERIF, fontSize: 56, lineHeight: 0.9, letterSpacing: '-0.02em' }}>{best}</span>
           <span style={{ fontSize: 13.5, lineHeight: 1.3, color: 'var(--mut)' }}>Longest streak:<br />{days(best)}</span>
         </div>
-        {best === 0 ? <Cat mood="sleeping" size={76} /> : <DressedCat mood={next ? 'relaxed' : 'celebrate'} size={76} />}
+        {best === 0 ? <TapCat mood="sleeping" size={76} place="right" /> : <TapCat mood={next ? 'relaxed' : 'celebrate'} dressed size={76} place="right" />}
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           {next ? (
             <>
@@ -138,6 +142,7 @@ export default function AchievementsSection() {
             <div style={{ fontSize: 13.5, color: 'var(--mut)' }}>Every badge earned. Keep the streak going.</div>
           )}
         </div>
+        {isCat && best > 0 && <button onClick={() => setSharing(true)} style={btnOutline(38, 12, 14)}>Share a card</button>}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(136px, 1fr))', gap: 10, padding: '18px 24px 24px' }}>
@@ -169,6 +174,7 @@ export default function AchievementsSection() {
 
       <Wardrobe best={best} />
 
+      {isCat && sharing && <CatShareSheet onClose={() => setSharing(false)} />}
       <BadgeDialog badge={open} best={best} onClose={() => setOpen(null)} />
     </div>
   )

@@ -8,8 +8,10 @@ import { useRefreshData } from '@/hooks/useData'
 import { setUserSettings } from '@/lib/firestore'
 import { useCountUp } from '@/hooks/useCountUp'
 import { computeStreak, lastSevenDays, restorableDays } from './streak'
-import Cat from '@/components/ui/Cat'
-import DressedCat from '@/components/ui/DressedCat'
+import { useIsCat } from '@/components/ui/Cat'
+import TapCat from '@/components/ui/TapCat'
+import CatShareSheet from '@/components/ui/CatShareSheet'
+import StreakCalendar from './StreakCalendar'
 
 export const RESTORE_EVENT = 'ov:restore-streak'
 
@@ -21,6 +23,8 @@ export default function StreakCard({ isNew }: { isNew: boolean }) {
   const [restoring, setRestoring] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
+  const isCat = useIsCat()
+  const [sheet, setSheet] = useState<'calendar' | 'share' | null>(null)
 
   const noSpend = useMemo(() => new Set(settings?.noSpendDays ?? []), [settings])
   const streak = useMemo(() => computeStreak(transactions, noSpend), [transactions, noSpend])
@@ -63,8 +67,8 @@ export default function StreakCard({ isNew }: { isNew: boolean }) {
             <div className="ov-mono" style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1 }}>{isNew ? 0 : count}</div>
             <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2 }}>{isNew ? 'Log today to start a streak' : 'day streak'}</div>
             {isNew || streak === 0
-              ? <Cat mood="sleeping" size={56} style={{ marginLeft: 'auto' }} />
-              : <DressedCat mood="relaxed" size={56} style={{ marginLeft: 'auto' }} />}
+              ? <TapCat mood="sleeping" size={56} style={{ marginLeft: 'auto' }} />
+              : <TapCat mood="relaxed" dressed size={56} style={{ marginLeft: 'auto' }} />}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4 }}>
             {week.map(d => (
@@ -78,8 +82,9 @@ export default function StreakCard({ isNew }: { isNew: boolean }) {
               </div>
             ))}
           </div>
-          <div style={{ fontSize: 12.5, fontWeight: 600 }}>
-            {isNew ? 'Any log counts, including "no spend today"' : `${onTrack}/7 days on track this week`}
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, fontSize: 12.5, fontWeight: 600 }}>
+            <span>{isNew ? 'Any log counts, including "no spend today"' : `${onTrack}/7 days on track this week`}</span>
+            {isCat && !isNew && <button onClick={() => setSheet('calendar')} className="ov-btn" style={{ padding: '6px 0', margin: '-6px 0', background: 'none', color: 'inherit', fontSize: 'inherit', fontWeight: 800, whiteSpace: 'nowrap' }}>Calendar →</button>}
           </div>
           {gap.length > 0 && !isNew && (
             <button onClick={() => setRestoring(true)} className="ov-btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px', borderRadius: 14, background: 'var(--surface)', color: 'var(--warn-ink)', textAlign: 'left' }}>
@@ -120,6 +125,8 @@ export default function StreakCard({ isNew }: { isNew: boolean }) {
           </div>
         </>
       )}
+      {isCat && sheet === 'calendar' && <StreakCalendar onClose={() => setSheet(null)} onShare={() => setSheet('share')} />}
+      {isCat && sheet === 'share' && <CatShareSheet start="streak" onClose={() => setSheet(null)} />}
     </div>
   )
 }

@@ -11,6 +11,7 @@ import type { Project } from '@/types'
 import { GOAL_GLYPHS, ICON_LABELS, MON, digits, fmtD, inr, monthYear, type GoalView } from './goalsModel'
 import { PILL, barColorOf, goalMeta, hasMarkerOf } from './GoalsCards'
 import { CloseButton, FIELD, FIELD_LABEL, GoalGlyph, MONO, SERIF, Seg, Tile, btn, useEntered, useGoals, type MenuItem } from './goalsUi'
+import { CatOr } from '@/components/ui/Cat'
 
 const pad = (desktop: boolean) => (desktop ? '24px 28px 24px' : '14px 18px 22px')
 const FONT = (w: number, s: number) => `${w} ${s}px var(--font-sans)`
@@ -258,9 +259,11 @@ export function Celebrate({ g, onNewGoal, onClose }: { g: GoalView; onNewGoal: (
             }} />
           )
         })}
-        <div style={{ width: 96, height: 96, borderRadius: 32, background: 'var(--good-soft)', color: 'var(--good-ink)', display: 'grid', placeItems: 'center', transform: on ? 'scale(1)' : 'scale(.4)', transition: 'transform 600ms cubic-bezier(.34,1.56,.64,1)' }}>
-          <IconTrophy size={48} stroke={2} />
-        </div>
+        <CatOr mood="celebrate" size={128}>
+          <div style={{ width: 96, height: 96, borderRadius: 32, background: 'var(--good-soft)', color: 'var(--good-ink)', display: 'grid', placeItems: 'center', transform: on ? 'scale(1)' : 'scale(.4)', transition: 'transform 600ms cubic-bezier(.34,1.56,.64,1)' }}>
+            <IconTrophy size={48} stroke={2} />
+          </div>
+        </CatOr>
       </div>
       <div style={{ fontFamily: SERIF, fontSize: 44, lineHeight: 1, letterSpacing: '-0.01em' }}>Goal reached!</div>
       <div style={{ fontSize: 15, color: 'var(--ink2)', maxWidth: 320, textWrap: 'pretty', overflowWrap: 'anywhere' } as React.CSSProperties}>

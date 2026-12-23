@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { useAppStore } from '@/store/appStore'
 import { usePulse } from '@/hooks/usePulse'
@@ -9,7 +9,7 @@ import { monthBefore } from '@/hooks/useMonthNav'
 import { buildBudgetPlan } from '@/lib/budgetPlan'
 import { Amt, Ring, inr, pct, useIsDesk, useMask, useOverviewActions } from './ui'
 import Cat, { useIsCat } from '@/components/ui/Cat'
-import DressedCat from '@/components/ui/DressedCat'
+import TapCat from '@/components/ui/TapCat'
 import { catLine, type CatMood } from '@/lib/catMood'
 import type { PulseHealthScore } from '@/types'
 
@@ -29,6 +29,7 @@ export default function MonthCard({ isNew }: { isNew: boolean }) {
   const pulse = usePulse()
   const desk = useIsDesk()
   const isCat = useIsCat()
+  const [said, setSaid] = useState<string | null>(null)   // what the cat says when tapped
   const { masked, M } = useMask()
   const { openDetails, openAdd, setupEmergency } = useOverviewActions()
 
@@ -192,9 +193,9 @@ export default function MonthCard({ isNew }: { isNew: boolean }) {
           {isCat && (
             // Desktop stacks the words over the cat, so the headline keeps its width
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, minWidth: 0, ...(catStack ? { flex: '1 1 0' } : { flex: 'none', width: 120, flexDirection: 'column', textAlign: 'center' }) }}>
-              <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.25, padding: '7px 11px', borderRadius: catStack ? '14px 14px 4px 14px' : 14, background: white(0.18), minWidth: 0 }}>{catLine(mood)}</span>
+              <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.25, padding: '7px 11px', borderRadius: catStack ? '14px 14px 4px 14px' : 14, background: white(0.18), minWidth: 0 }}>{said ?? catLine(mood)}</span>
               {/* Dressed up only when calm: a worried cat has to look worried */}
-              {mood === 'relaxed' ? <DressedCat mood={mood} size={desk ? 104 : 84} sticker /> : <Cat mood={mood} size={desk ? 104 : 84} sticker />}
+              <TapCat mood={mood} dressed={mood === 'relaxed'} size={desk ? 104 : 84} sticker onSay={setSaid} />
             </div>
           )}
         </div>

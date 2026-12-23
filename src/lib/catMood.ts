@@ -23,6 +23,14 @@ export function catLine(mood: CatMood): string | null {
   return lines[(d.getMonth() * 31 + d.getDate()) % lines.length]
 }
 
+// What the cat says when it's tapped (components/ui/TapCat)
+const TAPS = [
+  'Mrrp?', 'A bit to the left. Perfect.', 'I was guarding your wallet.', 'Five more minutes.', 'You may continue.',
+  'That’s the spot.', 'I accept payment in naps.', 'Boop received.', 'Is it dinner yet?',
+]
+const tapStart = Math.floor(Math.random() * TAPS.length)
+export const tapLine = (n: number) => TAPS[(tapStart + n) % TAPS.length]
+
 /** Two marks on the user's own spending: `mid` is worth a look, `big` is among their largest */
 export function spendMarks(recent: number[]): { mid: number; big: number } {
   // Too little history to know what's normal for them

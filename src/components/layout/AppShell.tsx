@@ -7,6 +7,7 @@ import Sidebar from './Sidebar'
 import Header from './Header'
 import MobileNav from './MobileNav'
 import FloatingActions from './FloatingActions'
+import CatCheers from './CatCheers'
 import AuthGuard from '@/components/ui/AuthGuard'
 import AddTransactionModal from '@/components/transactions/AddTransactionModal'
 import BillScannerModal from '@/components/transactions/BillScannerModal'
@@ -622,6 +623,8 @@ export default function AppShell({ title, children, fillPage }: Props) {
         queueLength={badgeQueue.length}
         onClose={dismissBadge}
       />
+
+      <CatCheers hold={!!activeBadge || !!activeAnnouncement} />
 
       {/* Admin-authored announcements — onboarding tours & feature spotlights */}
       <OnboardingTourModal

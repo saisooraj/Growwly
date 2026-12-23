@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import LandingPage from '@/components/LandingPage'
 import LoadingScreen from '@/components/ui/LoadingScreen'
@@ -26,6 +26,7 @@ import LoansCard, { useLoans } from '@/components/overview/LoansCard'
 import GoalsCard from '@/components/overview/GoalsCard'
 import TrendsCard from '@/components/overview/TrendsCard'
 import NewsCard from '@/components/overview/NewsCard'
+import CatNoticed from '@/components/overview/CatNoticed'
 import { OverviewSkeleton, PrivacyBar, SetupTray, type TrayChip } from '@/components/overview/Extras'
 import { OverviewCtx, scrollToBlock, useMediaQuery, type OverviewActions } from '@/components/overview/ui'
 
@@ -163,6 +164,16 @@ function DashboardPage() {
   const visible = order.filter(id => BLOCKS[id] && has[id] && !hidden.has(id))
   // Phones stack every block full width in the saved order
   const layout = mid ? packRows(visible.map(id => ({ id, span: SPAN[id][wide ? 0 : 1] }))) : visible.map(id => ({ id, span: 12 }))
+  // Cat theme's fact goes full width under the Month card's row (first, if Month is hidden)
+  let noticedAfter = -1
+  for (let i = 0, used = 0, seen = false; i < layout.length && noticedAfter < 0; i++) {
+    used += layout[i].span
+    seen = seen || layout[i].id === 'month'
+    if (used % 12 === 0 && seen) noticedAfter = i
+  }
+  const noticed = !isNew && !hidden.has('noticed') && (
+    <div className="ov-in"><CardErrorBoundary label="The cat noticed"><CatNoticed /></CardErrorBoundary></div>
+  )
 
   return (
     <AppShell title="Overview">
@@ -173,13 +184,17 @@ function DashboardPage() {
               {masked && <div className="ov-in"><PrivacyBar /></div>}
               {noCarry && <div className="ov-in"><NoCarryNote /></div>}
               <div className="ov-in"><CardErrorBoundary label="Emergency fund payback"><EfPaybackBanner /></CardErrorBoundary></div>
+              {noticedAfter < 0 && noticed}
               {layout.map(({ id, span }, i) => (
-                <div
-                  key={id} id={`ov-${id}`}
-                  className="ov-in" style={{ gridColumn: `span ${span}`, animationDelay: `${(i + 1) * 40}ms`, scrollMarginTop: 96 }}
-                >
-                  <CardErrorBoundary label={NAME[id]}>{BLOCKS[id]}</CardErrorBoundary>
-                </div>
+                <Fragment key={id}>
+                  <div
+                    id={`ov-${id}`}
+                    className="ov-in" style={{ gridColumn: `span ${span}`, animationDelay: `${(i + 1) * 40}ms`, scrollMarginTop: 96 }}
+                  >
+                    <CardErrorBoundary label={NAME[id]}>{BLOCKS[id]}</CardErrorBoundary>
+                  </div>
+                  {i === noticedAfter && noticed}
+                </Fragment>
               ))}
               {chips.length > 0 && !hidden.has('tray') && (
                 <div className="ov-in" style={{ animationDelay: `${(visible.length + 1) * 40}ms` }}><SetupTray chips={chips} /></div>

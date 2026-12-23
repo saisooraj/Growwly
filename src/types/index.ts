@@ -222,6 +222,7 @@ export interface UserSettings {
   marketWatch?: { stocks?: MarketWatchList; mf?: MarketWatchList }  // Market's watchlists, the same on every device
   accentColor?: 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black' | 'cat'  // brand accent (default: green); cat also swaps surfaces and fonts
   seenBadges?: number[]                            // badge thresholds the user has already seen (cross-device)
+  cheeredMonth?: string                            // Cat theme: YYYY-MM of the last month celebrated for ending under budget
   catOutfit?: string                               // Cat theme: outfit worn, an id from lib/catOutfits ('' = none)
   seenAnnouncements?: string[]                     // announcement ids already shown — "id:platform" when the announcement is oncePerPlatform, else just "id" (cross-device)
   featureUsage?: Record<string, { useCount: number; lastUsedAt: string }>  // per-feature usage counters, used to trigger nudges for unused features
