@@ -34,8 +34,8 @@ export function Amt({ value, sign, countUp, style, className }: {
 }) {
   const masked = usePrivacy(s => s.masked)
   const [peek, setPeek] = useState(false)
-  const press = useRef<ReturnType<typeof setTimeout>>()
-  const hide = useRef<ReturnType<typeof setTimeout>>()
+  const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const hide = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const animated = useCountUp(Math.round(Math.abs(value)), 600)
   useEffect(() => () => { clearTimeout(press.current); clearTimeout(hide.current) }, [])
 

@@ -67,8 +67,8 @@ export default function GoalsPage() {
 
   // ── Press and hold to peek at one card's amounts while privacy is on ────────────
   const [revealed, setRevealed] = useState<string | null>(null)
-  const lpTimer = useRef<ReturnType<typeof setTimeout>>()
-  const rvTimer = useRef<ReturnType<typeof setTimeout>>()
+  const lpTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const rvTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lpFired = useRef(false)
   useEffect(() => () => { clearTimeout(lpTimer.current); clearTimeout(rvTimer.current) }, [])
   const lp = useCallback((id: string): LongPress => {

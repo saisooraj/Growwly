@@ -44,10 +44,8 @@ function Glow({ size, right, top }: { size: number; right: number; top: number }
 
 /** The accent identity card. Tapping the name five times opens the admin console (admin only). */
 export function IdentityHero() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const router = useRouter()
-  const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL
-  const isAdmin = !!adminEmail && user?.email === adminEmail
   const taps = useRef(0)
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (tapTimer.current) clearTimeout(tapTimer.current) }, [])

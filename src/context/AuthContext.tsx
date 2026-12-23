@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 import {
   onAuthStateChanged,
+  onIdTokenChanged,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -32,6 +33,8 @@ import { forgetAccent } from '@/lib/catTheme'
 export interface AuthContextType {
   user: User | null
   loading: boolean
+  /** The app owner's account. null while still checking. Decides what is shown; the server checks for itself. */
+  isAdmin: boolean | null
 
   // Google — resolves once the popup settles or the redirect starts
   signInWithGoogle: () => Promise<void>
@@ -202,6 +205,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // The admin role travels inside the sign-in token, so look again whenever the token changes
+  const [role, setRole] = useState<{ uid: string; admin: boolean } | null>(null)
+  useEffect(() => {
+    if (!auth) return
+    return onIdTokenChanged(auth, (u: User | null) => {
+      if (!u) { setRole(null); return }
+      u.getIdTokenResult()
+        .then(t => setRole({ uid: u.uid, admin: t.claims.admin === true }))
+        .catch(() => setRole(r => (r?.uid === u.uid ? r : { uid: u.uid, admin: false }))) // offline
+    })
+  }, [])
+  const isAdmin = !user ? (loading ? null : false) : role?.uid === user.uid ? role.admin : null
+
   // ── Google ──────────────────────────────────────────────────────────────────
 
   async function signInWithGoogle() {
@@ -329,7 +345,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const value: AuthContextType = {
-    user, loading,
+    user, loading, isAdmin,
     signInWithGoogle,
     signInWithEmail, signUpWithEmail, getSignInMethodsForEmail, sendPasswordReset,
     sendPhoneOTP, confirmPhoneOTP,

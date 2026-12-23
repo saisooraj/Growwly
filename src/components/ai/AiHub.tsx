@@ -7,7 +7,6 @@ import AppShell from '@/components/layout/AppShell'
 import CardErrorBoundary from '@/components/ui/CardErrorBoundary'
 import ClaudeConnectorCard from '@/components/settings/ClaudeConnectorCard'
 import { useAuth } from '@/context/AuthContext'
-import { isOwner } from '@/lib/ai/owner'
 import { fetchMemory } from '@/lib/ai/local/memoryClient'
 import { loadChatbotSettings } from '@/lib/ai/chatbotSettings'
 import { claudeModelLabel } from '@/lib/ai/local/models'
@@ -56,7 +55,7 @@ function greeting(): string {
 // menu item only exists under `next dev`). One ask box up top, then the cards in tabs so only a
 // few are on screen at a time. Every tab stays mounted, so switching never loses a result.
 export default function AiHub() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const router = useRouter()
   const [tab, setTab] = useState<TabId>('today')
   const [ask, setAsk] = useState('')
@@ -193,7 +192,7 @@ export default function AiHub() {
           {card('About you', <AiProfileCard />)}
           {card('Memory', <AiMemoryCard />)}
           {card('Claude connector', <ClaudeConnectorCard />)}
-          {isOwner(user) && card('Feedback triage', <AiFeedbackTriage />)}
+          {isAdmin && card('Feedback triage', <AiFeedbackTriage />)}
         </TabPanel>
       </div>
 

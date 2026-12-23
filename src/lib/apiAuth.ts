@@ -33,7 +33,7 @@ export async function requireUser(
   }
 
   for (const { max, windowMs } of limits) {
-    if (rateLimit(`${scope}:${uid}:${windowMs}`, max, windowMs).limited) {
+    if ((await rateLimit(`${scope}:${uid}:${windowMs}`, max, windowMs)).limited) {
       return { response: json('Too many requests. Please try again in a little while.', 429) }
     }
   }

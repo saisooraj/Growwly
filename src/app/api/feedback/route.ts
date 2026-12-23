@@ -6,7 +6,7 @@ import type { FeedbackType } from '@/types'
 const VALID_TYPES: FeedbackType[] = ['bug', 'feature_request', 'other']
 
 export async function POST(req: NextRequest) {
-  const { limited } = rateLimit(`feedback:post:${getIp(req)}`, 10, 60_000)
+  const { limited } = await rateLimit(`feedback:post:${getIp(req)}`, 10, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
     const uid = await verifyUserToken(req.headers.get('Authorization'))
@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error'
     const status = msg === 'Unauthorized' ? 401 : 500
-    return NextResponse.json({ error: msg }, { status })
+    if (status === 500) console.error('[api]', msg)
+    return NextResponse.json({ error: status === 401 ? msg : 'Something went wrong' }, { status })
   }
 }

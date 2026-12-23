@@ -120,6 +120,7 @@ export default function PrivacyPage() {
             <List>
               <li><b style={STRONG}>Prices:</b> fund codes, stock symbols and the words you type when searching for a fund or stock go to mfapi.in, npsnav.in and Yahoo Finance. Your name and amounts are never sent.</li>
               <li><b style={STRONG}>News:</b> the For you headlines search Google News for the stocks and fund houses you hold, and for topics such as EPF or gold if you have them. Amounts are never sent. Overview shows these headlines too, unless you hide the News card or pick another topic.</li>
+              <li><b style={STRONG}>Upstash:</b> counts how often our server is called, to block abuse such as guessing a PIN. It gets scrambled codes, never your name, email or address.</li>
               <li><b style={STRONG}>Google:</b> handles sign-in, and your browser loads the app&apos;s fonts from Google.</li>
               <li><b style={STRONG}>Notifications:</b> daily reminders go through your browser&apos;s notification service. They never include amounts.</li>
               <li><b style={STRONG}>WhatsApp:</b> opens with a ready-made message only when you tap Remind on a borrowing. You decide whether to send it.</li>

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 
   const since = req.nextUrl.searchParams.get('since')
   const history = req.nextUrl.searchParams.get('history') === '1'
-  const schemeList = codes.split(',').map(s => s.trim()).filter(Boolean).slice(0, 20)
+  const schemeList = codes.split(',').map(s => s.trim()).filter(s => /^\d{1,8}$/.test(s)).slice(0, 20) // AMFI codes are numbers
 
   try {
     const results = await Promise.allSettled(

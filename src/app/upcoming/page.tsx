@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react'
 import { Calendar, Check, ChevronDown, ChevronLeft, EyeOff, Folder, Plus, Repeat, Search, SlidersHorizontal } from 'lucide-react'
 import toast from 'react-hot-toast'
 import AppShell from '@/components/layout/AppShell'
@@ -86,7 +86,7 @@ export default function UpcomingPage() {
   const [sheetKey, setSheetKey] = useState(0)
   const [saving, setSaving] = useState(false)
   const [toastState, setToastState] = useState<Toast | null>(null)
-  const toastTimer = useRef<ReturnType<typeof setTimeout>>()
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const notify = useCallback((msg: string, action?: Toast['action']) => {
     clearTimeout(toastTimer.current)
     setToastState({ msg, action })

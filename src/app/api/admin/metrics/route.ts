@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
+import { adminDb, verifyAdminRequest } from '@/lib/firebaseAdmin'
 import { rateLimit, getIp } from '@/lib/rateLimit'
 
 export async function GET(req: NextRequest) {
-  const { limited } = rateLimit(`admin:metrics:${getIp(req)}`, 20, 60_000)
+  const { limited } = await rateLimit(`admin:metrics:${getIp(req)}`, 20, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
 
     const now = new Date()
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()

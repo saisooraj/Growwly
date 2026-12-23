@@ -8,7 +8,7 @@ import { rateLimit, getIp } from '@/lib/rateLimit'
 // announcements (feedback replies) are filtered out here — never sent to anyone
 // but the intended recipient.
 export async function GET(req: NextRequest) {
-  const { limited } = rateLimit(`announcements:active:${getIp(req)}`, 30, 60_000)
+  const { limited } = await rateLimit(`announcements:active:${getIp(req)}`, 30, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
     const uid = await verifyUserToken(req.headers.get('Authorization'))
@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error'
     const status = msg === 'Unauthorized' ? 401 : 500
-    return NextResponse.json({ error: msg }, { status })
+    if (status === 500) console.error('[api]', msg)
+    return NextResponse.json({ error: status === 401 ? msg : 'Something went wrong' }, { status })
   }
 }

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
+import { adminDb, verifyAdminRequest } from '@/lib/firebaseAdmin'
 import { rateLimit, getIp } from '@/lib/rateLimit'
 
 export async function GET(req: NextRequest) {
-  const { limited } = rateLimit(`admin:audit:${getIp(req)}`, 20, 60_000)
+  const { limited } = await rateLimit(`admin:audit:${getIp(req)}`, 20, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
 
     const url = new URL(req.url)
     const limitParam = parseInt(url.searchParams.get('limit') ?? '100', 10)
@@ -28,10 +28,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const { limited } = rateLimit(`admin:audit:post:${getIp(req)}`, 20, 60_000)
+  const { limited } = await rateLimit(`admin:audit:post:${getIp(req)}`, 20, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const body = await req.json() as {
       action: string
       targetUid?: string

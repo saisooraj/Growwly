@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
+import { adminDb, verifyAdminRequest } from '@/lib/firebaseAdmin'
 import { rateLimit, getIp } from '@/lib/rateLimit'
 import type { Announcement } from '@/types'
 
 export async function GET(req: NextRequest) {
-  const { limited } = rateLimit(`admin:announcements:${getIp(req)}`, 30, 60_000)
+  const { limited } = await rateLimit(`admin:announcements:${getIp(req)}`, 30, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const snap = await adminDb.collection('announcements').orderBy('createdAt', 'desc').get()
     const announcements = snap.docs.map((d: FirebaseFirestore.QueryDocumentSnapshot) => ({ id: d.id, ...d.data() }))
     return NextResponse.json({ announcements })
@@ -19,10 +19,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const { limited } = rateLimit(`admin:announcements:post:${getIp(req)}`, 10, 60_000)
+  const { limited } = await rateLimit(`admin:announcements:post:${getIp(req)}`, 10, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const body = await req.json() as Partial<Announcement> & { id?: string }
 
     if (!body.type || !body.status) {
@@ -76,10 +76,10 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const { limited } = rateLimit(`admin:announcements:del:${getIp(req)}`, 10, 60_000)
+  const { limited } = await rateLimit(`admin:announcements:del:${getIp(req)}`, 10, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const { id } = await req.json() as { id: string }
     if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
 

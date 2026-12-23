@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
+import { adminDb, verifyAdminRequest } from '@/lib/firebaseAdmin'
 import { rateLimit, getIp } from '@/lib/rateLimit'
 
 export async function GET(req: NextRequest) {
-  const { limited } = rateLimit(`admin:flags:${getIp(req)}`, 30, 60_000)
+  const { limited } = await rateLimit(`admin:flags:${getIp(req)}`, 30, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const snap = await adminDb.collection('admin_feature_flags').orderBy('createdAt', 'desc').get()
     const flags = snap.docs.map((d: FirebaseFirestore.QueryDocumentSnapshot) => ({ id: d.id, ...d.data() }))
     return NextResponse.json({ flags })
@@ -18,10 +18,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const { limited } = rateLimit(`admin:flags:post:${getIp(req)}`, 10, 60_000)
+  const { limited } = await rateLimit(`admin:flags:post:${getIp(req)}`, 10, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const body = await req.json() as {
       id?: string
       key: string
@@ -73,10 +73,10 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const { limited } = rateLimit(`admin:flags:del:${getIp(req)}`, 10, 60_000)
+  const { limited } = await rateLimit(`admin:flags:del:${getIp(req)}`, 10, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const { id } = await req.json() as { id: string }
     if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
 

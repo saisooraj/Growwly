@@ -393,6 +393,9 @@ export async function POST(req: NextRequest) {
       const when = wait ? `in about ${Math.ceil(Number(wait[1]))} seconds` : 'in a minute'
       return NextResponse.json({ error: `the AI service is rate-limited right now. Please try again ${when}.` }, { status: 429 })
     }
-    return NextResponse.json({ error: message }, { status: 500 })
+    // Groq's own error text carries account details, so it stays in the server log
+    const plain = (err as { status?: number }).status === 401 ? 'the AI service refused the API key.'
+      : /not configured/.test(message) ? message : 'the AI service had a problem. Please try again.'
+    return NextResponse.json({ error: plain }, { status: 500 })
   }
 }

@@ -1,7 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 
-export const runtime = 'edge'
 
 // Same artwork as public/icon.svg
 const SVG = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
@@ -18,8 +17,9 @@ const SVG = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox=
   </g>
 </svg>`)
 
-export async function GET(_: NextRequest, { params }: { params: { size: string } }) {
-  const size = parseInt(params.size) || 192
+export async function GET(_: NextRequest, { params }: { params: Promise<{ size: string }> }) {
+  // Capped: drawing a huge icon on request would be an easy way to run up the server's time
+  const size = Math.min(Math.max(parseInt((await params).size) || 192, 16), 1024)
 
   return new ImageResponse(
     // eslint-disable-next-line @next/next/no-img-element

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
+import { adminDb, verifyAdminRequest } from '@/lib/firebaseAdmin'
 import { rateLimit, getIp } from '@/lib/rateLimit'
 
 interface Counts { impression: number; click: number; complete: number; dismiss: number }
@@ -7,10 +7,10 @@ interface Counts { impression: number; click: number; complete: number; dismiss:
 // Aggregate impression/click/dismiss/complete counts per announcement, from the
 // announcement_events log. Counts only — no per-user identity is returned here.
 export async function GET(req: NextRequest) {
-  const { limited } = rateLimit(`admin:announcements:analytics:${getIp(req)}`, 30, 60_000)
+  const { limited } = await rateLimit(`admin:announcements:analytics:${getIp(req)}`, 30, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
 
     const snap = await adminDb
       .collection('announcement_events')

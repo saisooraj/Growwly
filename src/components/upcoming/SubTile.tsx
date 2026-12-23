@@ -1,5 +1,6 @@
 'use client'
 
+import type { JSX } from 'react'
 import {
   IconBrandAdobe, IconBrandAmazon, IconBrandApple, IconBrandAudible, IconBrandBumble, IconBrandDiscord,
   IconBrandDropbox, IconBrandGithub, IconBrandGoogle, IconBrandGrammarly, IconBrandLinkedin, IconBrandMedium,

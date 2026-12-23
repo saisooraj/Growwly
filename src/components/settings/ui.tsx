@@ -40,7 +40,7 @@ export const digits = (v: string) => v.replace(/\D/g, '')
 /** A quiet "Saved" chip after a change lands: `flash('budget')`, then `saved === 'budget'` for 1.8s */
 export function useSavedFlash(): [string | null, (key: string) => void] {
   const [saved, setSaved] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>()
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   const flash = useCallback((key: string) => {
     setSaved(key)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type JSX } from 'react'
 import { Check, Link2, Pencil, RotateCcw, Search, Sparkles, Unlink } from 'lucide-react'
 import CategoryPicker from '@/components/transactions/CategoryPicker'
 import {

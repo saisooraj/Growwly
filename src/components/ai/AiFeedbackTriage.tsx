@@ -26,7 +26,8 @@ export default function AiFeedbackTriage() {
     try {
       list = (await adminFetch<{ feedback: Feedback[] }>('/api/admin/feedback')).feedback
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Could not load the feedback')
+      const why = e instanceof Error ? e.message : ''
+      setLoadError(why === 'Unauthorized' ? 'Open the admin console and enter your PIN first, then try again.' : why || 'Could not load the feedback')
       return
     }
     setItems(list)

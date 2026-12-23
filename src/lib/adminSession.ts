@@ -1,4 +1,4 @@
-// Works in both Node.js (API routes) and Edge Runtime (middleware).
+// Used by the admin API routes and by proxy.ts.
 // Uses Web Crypto API — no external dependencies.
 
 export const SESSION_COOKIE = '__admin_sess'
@@ -31,17 +31,18 @@ function fromBase64url(s: string): Uint8Array {
 }
 
 interface SessionPayload {
-  email: string
+  uid: string
+  use: 'admin-session' // the same secret signs other things; this one may only open the admin pages
   iat: number
   exp: number
 }
 
-export async function signSession(email: string): Promise<string> {
+export async function signSession(uid: string): Promise<string> {
   const secret = process.env.ADMIN_SESSION_SECRET
   if (!secret) throw new Error('ADMIN_SESSION_SECRET not set')
 
   const now = Math.floor(Date.now() / 1000)
-  const payload: SessionPayload = { email, iat: now, exp: now + SESSION_MAX_AGE }
+  const payload: SessionPayload = { uid, use: 'admin-session', iat: now, exp: now + SESSION_MAX_AGE }
   const payloadB64 = toBase64url(enc.encode(JSON.stringify(payload)).buffer as ArrayBuffer)
 
   const key = await getKey(secret)
@@ -73,7 +74,8 @@ export async function verifySession(cookie: string): Promise<SessionPayload | nu
       new TextDecoder().decode(fromBase64url(payloadB64))
     ) as SessionPayload
 
-    if (payload.exp < Math.floor(Date.now() / 1000)) return null
+    if (payload.use !== 'admin-session' || typeof payload.uid !== 'string' || !payload.uid) return null
+    if (!(payload.exp > Math.floor(Date.now() / 1000))) return null
 
     return payload
   } catch {

@@ -5,7 +5,6 @@ import { format, parseISO } from 'date-fns'
 import toast from 'react-hot-toast'
 import { Sparkles, KeyRound, Copy, Check, Trash2 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
-import { isOwner } from '@/lib/ai/owner'
 
 // Claude reaches the connector from Anthropic's cloud, never from this device, so the link must
 // use the public address even when generated on localhost. Local and production share one
@@ -21,7 +20,7 @@ interface Status {
 // Settings card for the Claude phone connector: log transactions by talking to Claude in the
 // Claude app. The connector URL carries a secret token, shown once, like the iPhone shortcut's.
 export default function ClaudeConnectorCard() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const [status, setStatus] = useState<Status | null>(null)
   const [url, setUrl]       = useState<string | null>(null)   // shown once, right after generating
   const [busy, setBusy]     = useState(false)
@@ -37,10 +36,10 @@ export default function ClaudeConnectorCard() {
   }
 
   useEffect(() => {
-    if (!isOwner(user)) return
+    if (!isAdmin) return
     call('GET').then(setStatus).catch(() => setStatus({ active: false }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user])
+  }, [user, isAdmin])
 
   async function generate(rotate: boolean) {
     setBusy(true)
@@ -78,7 +77,7 @@ export default function ClaudeConnectorCard() {
   }
 
   const active = !!status?.active
-  if (!isOwner(user)) return null
+  if (!isAdmin) return null
 
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

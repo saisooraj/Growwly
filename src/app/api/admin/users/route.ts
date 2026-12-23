@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminAuth, adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
+import { adminAuth, adminDb, verifyAdminRequest } from '@/lib/firebaseAdmin'
 import { rateLimit, getIp } from '@/lib/rateLimit'
 
 export async function GET(req: NextRequest) {
-  const { limited } = rateLimit(`admin:users:${getIp(req)}`, 30, 60_000)
+  const { limited } = await rateLimit(`admin:users:${getIp(req)}`, 30, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
 
     const listResult = await adminAuth.listUsers(1000)
     const profileSnaps = await adminDb.collection('userProfiles').get()
@@ -35,10 +35,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const { limited } = rateLimit(`admin:users:post:${getIp(req)}`, 10, 60_000)
+  const { limited } = await rateLimit(`admin:users:post:${getIp(req)}`, 10, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const { uid, action } = await req.json() as { uid: string; action: 'disable' | 'enable' }
 
     if (!uid || !['disable', 'enable'].includes(action)) {

@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid or revoked token' }, { status: 401 })
   }
 
-  const rl = rateLimit(`ios-tx:${resolved.tokenHash}`, 60, 60 * 1000)
+  const rl = await rateLimit(`ios-tx:${resolved.tokenHash}`, 60, 60 * 1000)
   if (rl.limited) {
     return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 })
   }

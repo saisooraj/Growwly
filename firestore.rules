@@ -7,6 +7,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Helper: the app owner's account. The role is given once with scripts/set-admin.mjs and only
+    // the server's key can grant it. Never compare emails here: password sign-up takes any address.
+    function isAdmin() {
+      return isAuth() && request.auth.token.get('admin', false) == true;
+    }
+
     // Helper: requesting user owns the doc
     function isOwner(userId) {
       return isAuth() && request.auth.uid == userId;
@@ -62,7 +68,7 @@ service cloud.firestore {
 
     // AI results generated locally with Claude, shown read-only in production
     // (doc id = userId_feature, one current result per feature, at most 8 per user).
-    // Only the owner can generate them; that check lives in the app (ADMIN_EMAIL), not here.
+    // Only the owner can generate them; that check lives in the app, not here.
     match /aiOutputs/{docId} {
       allow read, delete: if isAuth() && resource.data.userId == request.auth.uid;
       allow create, update: if isAuth()
@@ -160,7 +166,7 @@ service cloud.firestore {
         && request.resource.data.flow is string && request.resource.data.flow.size() <= 100
         && request.resource.data.userAgent is string && request.resource.data.userAgent.size() <= 500
         && request.resource.data.timestamp is string && request.resource.data.timestamp.size() <= 40;
-      allow read, update: if isAuth() && request.auth.token.email == 'saisoorajpnair@gmail.com'
+      allow read, update: if isAdmin()
         && (request.method != 'update'
             || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']));
     }
@@ -169,7 +175,7 @@ service cloud.firestore {
     // Users can only log events for themselves; only admin can read the analytics.
     match /announcement_events/{docId} {
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow read: if isAuth() && request.auth.token.email == 'saisoorajpnair@gmail.com';
+      allow read: if isAdmin();
     }
 
     // Tasks

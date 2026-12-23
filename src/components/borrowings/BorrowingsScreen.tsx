@@ -122,7 +122,7 @@ export default function BorrowingsScreen() {
   const patch = (p: Partial<UI>) => () => update(p)
   const [busy, setBusy] = useState(false)
   const [toastText, setToastText] = useState<string | null>(null)
-  const toastTimer = useRef<ReturnType<typeof setTimeout>>()
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const showToast = (t: string) => { clearTimeout(toastTimer.current); setToastText(t); toastTimer.current = setTimeout(() => setToastText(null), 2600) }
   useEffect(() => () => clearTimeout(toastTimer.current), [])
   const [mounted, setMounted] = useState(false)

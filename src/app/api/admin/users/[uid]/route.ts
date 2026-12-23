@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminAuth, adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
+import { adminAuth, adminDb, verifyAdminRequest } from '@/lib/firebaseAdmin'
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { uid: string } }
+  { params }: { params: Promise<{ uid: string }> }
 ) {
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
-    const { uid } = params
+    await verifyAdminRequest(req)
+    const { uid } = await params
 
     // Counts only — this admin panel is for understanding app load and usage,
     // not a user's actual financial data. Never fetch transaction content

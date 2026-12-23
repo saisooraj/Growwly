@@ -1,5 +1,7 @@
+import type { NextRequest } from 'next/server'
+import { SESSION_COOKIE, verifySession } from './adminSession'
 import { initializeApp, getApps, cert, type App } from 'firebase-admin/app'
-import { getAuth, type Auth } from 'firebase-admin/auth'
+import { getAuth, type Auth, type DecodedIdToken } from 'firebase-admin/auth'
 import { getFirestore, FieldValue, type Firestore } from 'firebase-admin/firestore'
 
 const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
@@ -70,21 +72,39 @@ export const adminDb = new Proxy({} as Firestore, {
 
 export { FieldValue }
 
-export const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'saisoorajpnair@gmail.com'
-
+// Who is the admin: the account whose sign-in carries the `admin` role, given once with
+// scripts/set-admin.mjs. Only the server's key can grant it. It used to be an email match, but an
+// email on a sign-in isn't proof of owning it: password sign-up takes any address, unverified.
 export async function verifyAdminToken(authHeader: string | null): Promise<string> {
-  if (!authHeader?.startsWith('Bearer ')) throw new Error('Unauthorized')
-  const token = authHeader.slice(7)
-  const decoded = await requireAuth().verifyIdToken(token)
-  if (decoded.email !== ADMIN_EMAIL) throw new Error('Forbidden')
+  // checkRevoked: signing out everywhere or disabling the account ends admin access at once,
+  // instead of when the token runs out up to an hour later
+  const decoded = await verifyToken(authHeader, true)
+  if (decoded.admin !== true) throw new Error('Forbidden')
   return decoded.uid
 }
 
-// Same shape as verifyAdminToken but for any signed-in user — used by endpoints
-// that serve admin-authored content (e.g. active announcements) to the regular app.
+/** For /api/admin/*: the admin's sign-in AND the session their PIN opened, for the same account. */
+export async function verifyAdminRequest(req: NextRequest): Promise<string> {
+  const uid = await verifyAdminToken(req.headers.get('Authorization'))
+  const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value ?? '')
+  if (session?.uid !== uid) throw new Error('Unauthorized')
+  return uid
+}
+
+// Any signed-in user — used by endpoints that serve the regular app.
 export async function verifyUserToken(authHeader: string | null): Promise<string> {
+  return (await verifyToken(authHeader)).uid
+}
+
+async function verifyToken(authHeader: string | null, checkRevoked = false): Promise<DecodedIdToken> {
   if (!authHeader?.startsWith('Bearer ')) throw new Error('Unauthorized')
-  const token = authHeader.slice(7)
-  const decoded = await requireAuth().verifyIdToken(token)
-  return decoded.uid
+  const auth = requireAuth()
+  try {
+    return await auth.verifyIdToken(authHeader.slice(7), checkRevoked)
+  } catch (err) {
+    // Expired, forged or revoked: one plain answer. Callers used to pass Firebase's own wording on.
+    const code = (err as { code?: string }).code ?? ''
+    if (!/^auth\/(argument-error|id-token|invalid-|user-)/.test(code)) console.error('[auth] token check failed:', code || err)
+    throw new Error('Unauthorized')
+  }
 }

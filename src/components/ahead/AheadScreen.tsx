@@ -164,7 +164,7 @@ export default function AheadScreen() {
 }
 
 /** Desktop capture: type and press Enter to send it to the inbox; the button opens the full form */
-function QuickCapture({ inputRef, onMore }: { inputRef: React.RefObject<HTMLInputElement>; onMore: (title: string) => void }) {
+function QuickCapture({ inputRef, onMore }: { inputRef: React.RefObject<HTMLInputElement | null>; onMore: (title: string) => void }) {
   const { user } = useAuth()
   const [v, setV] = useState('')
   async function send() {

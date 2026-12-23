@@ -1,13 +1,13 @@
+// Must stay in src/, beside app/. In the project root Next.js ignores it without a word, which is
+// how the admin PIN went unchecked until December 2026.
 import { NextRequest, NextResponse } from 'next/server'
 import { SESSION_COOKIE, verifySession } from '@/lib/adminSession'
-
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'saisoorajpnair@gmail.com'
 
 // Routes that are allowed without a valid admin session
 const PUBLIC_ADMIN_PATHS = new Set(['/admin/login'])
 const PUBLIC_API_PATHS = new Set(['/api/admin/session'])
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
   const isAdminPage = pathname.startsWith('/admin')
@@ -23,8 +23,9 @@ export async function middleware(req: NextRequest) {
   const sessionCookie = req.cookies.get(SESSION_COOKIE)?.value ?? ''
   const session = sessionCookie ? await verifySession(sessionCookie) : null
 
-  // Double-check email even though it's already in the signed payload
-  if (!session || session.email !== ADMIN_EMAIL) {
+  // Only signed for the admin account (see /api/admin/session). Every admin API route checks
+  // this again along with the caller's own sign-in (verifyAdminRequest), so neither is enough alone.
+  if (!session) {
     if (isAdminApi) {
       return NextResponse.json(
         { error: 'Unauthorized' },
@@ -42,9 +43,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
-  // Attach email to a read-only header so route handlers can use it
   const res = NextResponse.next()
-  res.headers.set('x-admin-email', session.email)
   res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate')
   return res
 }

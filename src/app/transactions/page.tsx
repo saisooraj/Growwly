@@ -108,7 +108,7 @@ function TransactionsInner() {
   const openAdd = useAddEntry(s => s.openAdd)
   const openScan = useAddEntry(s => s.openScan)
   const [toastState, setToastState] = useState<{ text: string; undo?: () => void } | null>(null)
-  const toastTimer = useRef<ReturnType<typeof setTimeout>>()
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const notify: Notify = useCallback((text, undo) => {
     clearTimeout(toastTimer.current)
     setToastState({ text, undo })

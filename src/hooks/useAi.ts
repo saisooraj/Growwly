@@ -7,7 +7,6 @@ import { getAiOutput, saveAiOutput, dataFingerprint, type AiOutput } from '@/lib
 import { runAiFeature, type FeatureRun } from '@/lib/ai/local/runFeature'
 import type { SessionUsage } from '@/lib/ai/local/events'
 import type { AiFeatureId, SavedAiFeature } from '@/lib/ai/features/types'
-import { isOwner } from '@/lib/ai/owner'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong')
 
@@ -28,7 +27,7 @@ const sessionCache = new Map<string, AiOutput<unknown> | null>()
  * read-only in production. `stale` means the user's data changed since it was generated.
  */
 export function useSavedAi<T>(feature: SavedAiFeature) {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const key = user ? `${user.uid}_${feature}` : null
   const [output, setOutput] = useState<AiOutput<T> | null | undefined>(() =>
     key && sessionCache.has(key) ? (sessionCache.get(key) as AiOutput<T> | null) : undefined)
@@ -49,9 +48,9 @@ export function useSavedAi<T>(feature: SavedAiFeature) {
   )
 
   useEffect(() => {
-    if (!user || !key) return
+    if (!user || !key || isAdmin === null) return
     // Only the owner has saved results; for anyone else, skip the read entirely
-    if (!isOwner(user)) { setOutput(null); return }
+    if (!isAdmin) { setOutput(null); return }
     if (sessionCache.has(key)) {
       setOutput(sessionCache.get(key) as AiOutput<T> | null)
       return
@@ -61,7 +60,7 @@ export function useSavedAi<T>(feature: SavedAiFeature) {
       .then(o => { sessionCache.set(key, o); if (!cancelled) setOutput(o) })
       .catch(() => { if (!cancelled) setOutput(null) })
     return () => { cancelled = true }
-  }, [user, key, feature])
+  }, [user, isAdmin, key, feature])
 
   const generate = useCallback(async (input: Record<string, unknown> = {}) => {
     if (!user || !key) return

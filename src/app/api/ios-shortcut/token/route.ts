@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const rl = rateLimit(`ios-token:${uid}`, 10, 60 * 60 * 1000)
+  const rl = await rateLimit(`ios-token:${uid}`, 10, 60 * 60 * 1000)
   if (rl.limited) {
     return NextResponse.json({ error: 'Too many attempts, try again later' }, { status: 429 })
   }

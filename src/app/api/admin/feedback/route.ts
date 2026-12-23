@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb, verifyAdminToken } from '@/lib/firebaseAdmin'
+import { adminDb, verifyAdminRequest } from '@/lib/firebaseAdmin'
 import { rateLimit, getIp } from '@/lib/rateLimit'
 import type { FeedbackStatus } from '@/types'
 
 export async function GET(req: NextRequest) {
-  const { limited } = rateLimit(`admin:feedback:${getIp(req)}`, 30, 60_000)
+  const { limited } = await rateLimit(`admin:feedback:${getIp(req)}`, 30, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const snap = await adminDb.collection('feedback').orderBy('createdAt', 'desc').get()
     const feedback = snap.docs.map((d: FirebaseFirestore.QueryDocumentSnapshot) => ({ id: d.id, ...d.data() }))
     return NextResponse.json({ feedback })
@@ -20,10 +20,10 @@ export async function GET(req: NextRequest) {
 
 // Update status and/or admin note on an existing feedback item.
 export async function POST(req: NextRequest) {
-  const { limited } = rateLimit(`admin:feedback:post:${getIp(req)}`, 20, 60_000)
+  const { limited } = await rateLimit(`admin:feedback:post:${getIp(req)}`, 20, 60_000)
   if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   try {
-    await verifyAdminToken(req.headers.get('Authorization'))
+    await verifyAdminRequest(req)
     const body = await req.json() as { id: string; status?: FeedbackStatus; adminNote?: string }
     if (!body.id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
 

@@ -10,7 +10,6 @@ import {
   Menu, X,
 } from 'lucide-react'
 
-const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? 'saisoorajpnair@gmail.com'
 // Auto-logout after 60 minutes of no mouse/keyboard activity
 const INACTIVITY_MS = 60 * 60 * 1000
 
@@ -28,7 +27,7 @@ const NAV = [
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, loading, logout } = useAuth()
+  const { user, loading, isAdmin, logout } = useAuth()
   const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
@@ -58,17 +57,17 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     }
   }, [resetTimer])
 
-  // Client-side guard — defense in depth (middleware is the primary gate)
+  // Client-side guard — defense in depth (proxy.ts is the primary gate)
   useEffect(() => {
-    if (!loading && (!user || user.email !== ADMIN_EMAIL)) {
+    if (!loading && isAdmin === false) {
       router.replace('/admin/login')
     }
-  }, [user, loading, router])
+  }, [isAdmin, loading, router])
 
   // Login page must NOT be wrapped in the shell (would create a redirect loop)
   if (pathname === '/admin/login') return <>{children}</>
 
-  if (loading || !user || user.email !== ADMIN_EMAIL) {
+  if (loading || !user || !isAdmin) {
     return (
       <div style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center',

@@ -3,12 +3,6 @@ import webpush from 'web-push'
 import { adminDb } from '@/lib/firebaseAdmin'
 import { catReminder } from '@/lib/catReminder'
 
-webpush.setVapidDetails(
-  process.env.VAPID_EMAIL!,
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-  process.env.VAPID_PRIVATE_KEY!
-)
-
 /** Something dated today is already in, so there's nothing to remind about */
 async function loggedToday(userId: string, today: string, noSpendDays: string[] = []): Promise<boolean> {
   if (noSpendDays.includes(today)) return true
@@ -31,6 +25,12 @@ export async function GET(req: NextRequest) {
   if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+
+  const { VAPID_EMAIL, NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env
+  if (!VAPID_EMAIL || !NEXT_PUBLIC_VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+    return NextResponse.json({ error: 'Push keys not configured' }, { status: 500 })
+  }
+  webpush.setVapidDetails(VAPID_EMAIL, NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)
 
   const currentUtcHour = new Date().getUTCHours()
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())

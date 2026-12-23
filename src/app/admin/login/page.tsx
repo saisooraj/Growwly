@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { Shield, Loader2 } from 'lucide-react'
 
-const ADMIN_EMAIL = 'saisoorajpnair@gmail.com'
 const PIN_LENGTH = 6
 
 type Step = 'sign-in' | 'pin' | 'verifying'
@@ -13,7 +12,9 @@ type Step = 'sign-in' | 'pin' | 'verifying'
 function AdminLoginContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const next = searchParams.get('next') ?? '/admin'
+  // Only ever on to an admin page: the address bar can hold anything, including another site
+  const wanted = searchParams.get('next') ?? ''
+  const next = /^\/admin(\/[\w-]+)*$/.test(wanted) ? wanted : '/admin'
   const { user, loading, signInWithGoogle, logout } = useAuth()
 
   const [step, setStep] = useState<Step>('sign-in')
@@ -21,23 +22,28 @@ function AdminLoginContent() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+  const logoutRef = useRef(logout)
+  logoutRef.current = logout
 
   // Move to pin step once correct user is signed in
   useEffect(() => {
-    if (!loading && user) {
-      if (user.email === ADMIN_EMAIL) {
+    if (loading) return
+    if (!user) { setStep(s => (s === 'pin' ? 'sign-in' : s)); return }
+    let cancelled = false
+    // A fresh token, so an admin role given since the last sign-in is seen straight away
+    user.getIdTokenResult(true).then(t => {
+      if (cancelled) return
+      if (t.claims.admin === true) {
         setStep('pin')
         setTimeout(() => inputRefs.current[0]?.focus(), 100)
       } else {
         // Wrong account — sign them out silently
-        logout()
+        logoutRef.current()
         setError('This Google account is not authorized.')
       }
-    }
-    if (!loading && !user && step === 'pin') {
-      setStep('sign-in')
-    }
-  }, [user, loading, step, logout])
+    }).catch(() => { if (!cancelled) setError('Couldn’t check this account. Check your connection and reload.') })
+    return () => { cancelled = true }
+  }, [user, loading])
 
   function handlePinKey(index: number, value: string) {
     if (!/^\d?$/.test(value)) return

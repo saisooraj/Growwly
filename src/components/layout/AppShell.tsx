@@ -53,18 +53,16 @@ interface Props {
 // ── Admin auth alert banner ───────────────────────────────────────────────────
 // Shown at the top of the app when the admin has unread sign-in failure alerts.
 function AdminAuthAlertBanner() {
-  const { user } = useAuth()
+  const { isAdmin } = useAuth()
   const [alerts, setAlerts] = useState<AuthAlertRecord[]>([])
   const [dismissed, setDismissed] = useState(false)
 
-  const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL
-
   useEffect(() => {
-    if (!adminEmail || user?.email !== adminEmail) return
+    if (!isAdmin) return
     getUnreadAuthAlerts().then(setAlerts).catch(() => {})
-  }, [user?.email, adminEmail])
+  }, [isAdmin])
 
-  if (!adminEmail || user?.email !== adminEmail || dismissed || alerts.length === 0) return null
+  if (!isAdmin || dismissed || alerts.length === 0) return null
 
   async function handleDismiss() {
     await markAllAlertsRead()
