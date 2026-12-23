@@ -20,6 +20,13 @@ const STOP = new Set([
 export const rulesOf = (settings: Pick<UserSettings, 'categoryRules'> | null | undefined): CategoryRule[] =>
   settings?.categoryRules ?? []
 
+/**
+ * May a note be sent to the AI for a category? On unless switched off in Settings → Data & privacy.
+ * Until the settings have loaded the choice isn't known, so nothing is sent.
+ */
+export const mayAskAi = (loaded: boolean, settings: Pick<UserSettings, 'aiSuggestions'> | null | undefined): boolean =>
+  loaded && settings?.aiSuggestions !== false
+
 export function normaliseMatch(s: string): string {
   return s.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, MAX_MATCH)
 }

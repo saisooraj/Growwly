@@ -1,13 +1,15 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { useAuth } from '@/context/AuthContext'
-import { exportAllUserData, importAllUserData, deleteAllUserData } from '@/lib/firestore'
+import { exportAllUserData, importAllUserData, deleteAllUserData, setUserSettings, LOGIN_NOT_DELETED } from '@/lib/firestore'
+import { useAppStore } from '@/store/appStore'
 import { useRefreshData } from '@/hooks/useData'
 import { downloadJSON } from '@/lib/utils'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
-import { Sym, MONO, card, rowTitle, sub, SavedChip, Note, Modal, btnOutline, btnGhostBad, field, useSavedFlash } from './ui'
+import { Sym, MONO, card, rowTitle, sub, SavedChip, Note, Modal, Switch, btnOutline, btnGhostBad, field, useSavedFlash } from './ui'
 
 const backupName = () => `growwly-backup-${new Date().toISOString().split('T')[0]}.json`
 
@@ -26,9 +28,9 @@ function DeleteAccountDialog({ open, onClose, onExport }: { open: boolean; onClo
       // Auth account is now deleted — sign out cleans up local state
       await logout()
     } catch (err: unknown) {
-      const code = (err as { code?: string }).code
-      if (code === 'auth/requires-recent-login') toast.error('Please sign out and sign back in, then try again.')
-      else toast.error('Failed to delete account. Please try again.')
+      if (err instanceof Error && err.message === LOGIN_NOT_DELETED) {
+        toast.error('Your data is deleted, but your login isn’t yet. Delete the account once more to finish.', { duration: 8000 })
+      } else toast.error('Couldn’t delete everything. Please try again.')
     } finally {
       setDeleting(false)
       setText('')
@@ -51,10 +53,12 @@ function DeleteAccountDialog({ open, onClose, onExport }: { open: boolean; onClo
       </Note>
       <div style={{ alignSelf: 'stretch', padding: '14px 16px', borderRadius: 18, background: 'var(--sf2)', border: '1px solid var(--line)', fontSize: 13, lineHeight: 1.7, color: 'var(--mut)' }}>
         <div style={{ fontWeight: 600, color: 'var(--ink)', marginBottom: 2 }}>Everything goes:</div>
-        <div>All transactions and income records</div>
-        <div>Savings goals, projects and borrowings</div>
+        <div>All transactions, bills and budgets</div>
+        <div>Goals, projects, plans and scribbles</div>
+        <div>Borrowings and saved contacts</div>
         <div>Net worth assets and liabilities</div>
-        <div>Emergency fund, settings and badges</div>
+        <div>Emergency fund, health log, settings and badges</div>
+        <div>Your login</div>
       </div>
       <label style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={{ fontSize: 13.5, color: 'var(--mut)' }}>Type <b style={{ color: 'var(--bad)', fontFamily: MONO }}>delete</b> to confirm</span>
@@ -74,6 +78,38 @@ function DeleteAccountDialog({ open, onClose, onExport }: { open: boolean; onClo
         </button>
       </div>
     </Modal>
+  )
+}
+
+/** The off switch for sending notes to the AI for a category */
+function AiSuggestionsCard() {
+  const { user } = useAuth()
+  const settings = useAppStore(s => s.settings)
+  const loaded = useAppStore(s => s.initialized)
+  const [busy, setBusy] = useState(false)
+  const on = settings?.aiSuggestions !== false
+
+  async function toggle() {
+    if (!user || !loaded || busy) return
+    setBusy(true)
+    try { await setUserSettings(user.uid, { aiSuggestions: !on }) }
+    catch { toast.error('Failed to save') }
+    finally { setBusy(false) }
+  }
+
+  return (
+    <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '20px 24px' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={rowTitle}>AI category suggestions</div>
+        <div style={sub}>
+          {on
+            ? 'The note you type on a transaction is sent to Groq, an AI service, to suggest a category.'
+            : 'Notes aren’t sent to any AI for a category. Suggestions come from your own rules and shop names Growwly knows.'}
+          {' '}<Link href="/privacy" style={{ color: 'var(--acc-txt)' }}>What’s shared</Link>
+        </div>
+      </div>
+      <Switch on={on} onClick={toggle} disabled={!loaded || busy} label="AI category suggestions" />
+    </div>
   )
 }
 
@@ -134,6 +170,8 @@ export default function DataSection() {
   }
 
   return (
+    <>
+    <AiSuggestionsCard />
     <div style={card}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: '20px 24px' }}>
         <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--acc-soft)', color: 'var(--acc-txt)', display: 'grid', placeItems: 'center', flex: 'none' }}><Sym name="download" size={22} /></div>
@@ -180,5 +218,6 @@ export default function DataSection() {
       />
       <DeleteAccountDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onExport={handleExport} />
     </div>
+    </>
   )
 }

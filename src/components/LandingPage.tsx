@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Bot, LayoutDashboard, ArrowLeftRight, BarChart2, TrendingUp,
@@ -251,7 +252,7 @@ interface Tile {
 
 const TILES: Tile[] = [
   { Icon: Bot,        bg: 'oklch(0.94 0.05 158)', fg: 'oklch(0.4 0.13 160)',  title: 'AI Finance Assistant', desc: 'Ask questions, get insights, log transactions by chat.' },
-  { Icon: Lock,       bg: 'oklch(0.94 0.04 245)', fg: 'oklch(0.4 0.1 245)',   title: 'Fully Private',        desc: 'Your data lives in your account, never shared.' },
+  { Icon: Lock,       bg: 'oklch(0.94 0.04 245)', fg: 'oklch(0.4 0.1 245)',   title: 'Your Data Is Yours',   desc: 'Never sold, no ads. Export or delete it any time.' },
   { Icon: Smartphone, bg: 'oklch(0.95 0.04 286)', fg: 'oklch(0.42 0.12 286)', title: 'Mobile First',         desc: 'Designed for phone, works perfectly on desktop too.' },
   { Icon: Zap,        bg: 'oklch(0.95 0.06 82)',  fg: 'oklch(0.45 0.1 70)',   title: 'Instant Sync',         desc: 'Changes reflect everywhere in real time.' },
   { Icon: Moon,       bg: 'oklch(0.93 0.02 286)', fg: 'oklch(0.35 0.02 286)', title: 'Dark Mode',            desc: 'Easy on the eyes, day or night.' },
@@ -501,6 +502,9 @@ const LP_CSS = `
 }
 .lp-footer-logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; color: var(--lp-text); }
 .lp-footer-tag { font-size: 13px; color: var(--lp-text-3); margin-top: 2px; }
+.lp-footer-links { display: flex; gap: 18px; font-size: 13.5px; font-weight: 600; }
+.lp-footer-links a { color: var(--lp-text-2); text-decoration: none; padding: 8px 0; }
+.lp-footer-links a:hover { color: var(--lp-text); text-decoration: underline; }
 .lp-footer-made {
   font-size: 13.5px; color: var(--lp-text-3); font-weight: 600;
   display: flex; align-items: center; gap: 5px;
@@ -773,6 +777,10 @@ export default function LandingPage() {
             </div>
             <div className="lp-footer-made">
               Built with <Heart size={13} style={{ color: 'var(--lp-bad)' }} /> for personal finance
+            </div>
+            <div className="lp-footer-links">
+              <Link href="/changelog">What&apos;s new</Link>
+              <Link href="/privacy">Privacy policy</Link>
             </div>
           </div>
         </footer>

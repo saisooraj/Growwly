@@ -739,10 +739,13 @@ export async function deleteLiability(id: string): Promise<void> {
 
 // ── Account deletion ──────────────────────────────────────────────────────────
 
+/** Thrown by deleteAllUserData when the data is gone but removing the login failed */
+export const LOGIN_NOT_DELETED = 'login-not-deleted'
+
 /**
  * Deletes all Firestore data for the given user across every collection,
- * then deletes the Firebase Auth account itself.
- * Throws if Auth deletion requires re-authentication (caller should sign out).
+ * then the login itself. Works however long ago the user signed in.
+ * Throws LOGIN_NOT_DELETED if only the last step failed; running it again finishes the job.
  */
 export async function deleteAllUserData(userId: string, firebaseUser: import('firebase/auth').User): Promise<void> {
   // First the data only the server can reach (shortcut / connector tokens, feedback…).
@@ -776,7 +779,11 @@ export async function deleteAllUserData(userId: string, firebaseUser: import('fi
     deleteDoc(doc(db, 'userProfiles', userId)).catch(() => {}),
   ])
 
-  // Delete Firebase Auth account last (may throw auth/requires-recent-login)
-  const { deleteUser } = await import('firebase/auth')
-  await deleteUser(firebaseUser)
+  // The login goes last, from the server: the browser may only remove it right after signing in,
+  // and refusing at this point would leave an empty account behind. Trying again is safe.
+  const last = await fetch('/api/account?step=login', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${await firebaseUser.getIdToken()}` },
+  }).catch(() => null)
+  if (!last?.ok) throw new Error(LOGIN_NOT_DELETED)
 }

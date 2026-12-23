@@ -15,7 +15,7 @@ import {
   type ConvertKind, type SplitMode,
 } from '@/lib/scribbles'
 import { formatCurrencyFull } from '@/lib/utils'
-import { findRule, rulesOf } from '@/lib/categoryRules'
+import { findRule, mayAskAi, rulesOf } from '@/lib/categoryRules'
 import type { Scribble } from '@/types'
 import { Avatar, GroupChips, PayerChips, eyebrow, useIsPhone } from './parts'
 
@@ -66,8 +66,10 @@ export default function ConvertSheet({ scribble: s, onClose }: { scribble: Scrib
   const [archiving, setArchiving] = useState(false)
   const [tried, setTried] = useState(false)
 
-  // No local guess: ask the same categoriser the transaction form uses
+  // No local guess: ask the same categoriser the transaction form uses, unless that's switched off
   useEffect(() => {
+    const { initialized, settings } = useAppStore.getState()
+    if (!mayAskAi(initialized, settings)) return
     if (guess || s.note.trim().length < 3 || !user) return
     let live = true
     ;(async () => {

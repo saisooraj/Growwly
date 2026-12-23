@@ -224,6 +224,7 @@ export interface UserSettings {
   vehicles?: Vehicle[]                             // for fuel fill-ups
   defaultVehicleId?: string                        // preselected on the next fill-up — the last one used
   dismissedSubscriptions?: string[]                // keys of spotted subscriptions the user said aren't subscriptions
+  aiSuggestions?: boolean                          // false = notes are never sent to Groq for a category; missing means on
   categoryRules?: CategoryRule[]                   // "notes containing X always get category Y" — see lib/categoryRules
   dateOfBirth?: string                             // YYYY-MM-DD, used by the FIRE planner for ages
   fire?: FireSettings                              // FIRE planner assumptions and overrides

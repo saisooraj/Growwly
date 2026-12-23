@@ -1,7 +1,7 @@
 import { db } from './firebase'
 import { collection, addDoc } from 'firebase/firestore'
 import {
-  LayoutDashboard, ArrowLeftRight, CalendarClock, Target, Sparkles, Megaphone,
+  LayoutDashboard, ArrowLeftRight, CalendarClock, Target, Sparkles, Megaphone, ShieldCheck,
   type LucideIcon,
 } from 'lucide-react'
 import type { Announcement } from '@/types'
@@ -40,6 +40,7 @@ export const ANNOUNCEMENT_ICONS: Record<string, LucideIcon> = {
   target: Target,
   sparkles: Sparkles,
   megaphone: Megaphone,
+  shield: ShieldCheck,
 }
 
 export function resolveIcon(iconKey?: string): LucideIcon {
@@ -113,6 +114,27 @@ export const FALLBACK_TOUR: Announcement = {
       body: 'Stuck on a number or want a quick summary of your spending? The AI Assistant tab can answer questions about your own data.',
     },
   ],
+  createdAt: '',
+  updatedAt: '',
+}
+
+// The privacy policy promises an in-app notice when it changes in a way that matters. Shown once to
+// people who joined before the change; anyone newer agreed to the current policy when signing up.
+// For the next change: a new id, date and body.
+export const PRIVACY_UPDATED_AT = '2026-12-22T00:00:00+05:30'
+export const PRIVACY_NOTICE: Announcement = {
+  id: 'privacy-policy-2026-12',
+  type: 'feature_spotlight',
+  status: 'active',
+  priority: 100,
+  platforms: [],
+  audience: 'all',
+  oncePerPlatform: false,
+  iconKey: 'shield',
+  title: 'Our privacy policy is clearer now',
+  body: 'It now lists everything Growwly keeps and every outside service it uses. One to know about: the notes you type can be sent to an AI service to suggest a category. You can switch that off in Settings, under Data & privacy.',
+  ctaLabel: 'Read the policy',
+  ctaHref: '/privacy',
   createdAt: '',
   updatedAt: '',
 }

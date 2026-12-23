@@ -29,7 +29,7 @@ function errCode(err: unknown) {
 const FEATURES = [
   { Icon: ChartIcon,  title: 'Visual charts', long: 'See where every rupee goes, month by month.', short: 'See every rupee' },
   { Icon: PieIcon,    title: 'Budget plans',  long: 'Plan around salary day, rent and EMIs.',      short: 'Plan each month' },
-  { Icon: ShieldIcon, title: 'Secure data',   long: 'Secured with Firebase. Never sold, never shared.', short: 'Never shared' },
+  { Icon: ShieldIcon, title: 'Secure data',   long: 'Stored with Firebase. Never sold, no ads.', short: 'Never sold' },
 ]
 
 export function BrandPanel() {
@@ -147,7 +147,7 @@ export function WelcomeView({ banner, onDismissBanner, onEmail, onPhone, gLoadin
       </p>
       <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 500, color: 'var(--text-2)' }}>
         <LockIcon size={15} stroke={2.2} style={{ color: 'var(--brand-ink)' }} />
-        <span>Data secured with Firebase · Never shared</span>
+        <span>Data secured with Firebase · Never sold</span>
       </div>
       <p className="auth-mobile-only" style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: "'Instrument Serif', serif", fontStyle: 'italic', fontSize: 16, color: 'var(--text-2)' }}>
         Built for people who want to grow their wealth
@@ -417,7 +417,7 @@ export function EmailView({ mode, setMode, email, setEmail, gLoading, onGoogle, 
                   )}
                 </span>
                 <span style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--text-2)' }}>
-                  I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. My financial data is stored securely and only the developer can access it — solely for technical support.
+                  I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. It says how my data is stored, which outside services it goes to and when the developer can see it.
                 </span>
               </label>
               {attn && <FieldMsg id="auth-agree-err" warn>Tick the box to agree before creating your account.</FieldMsg>}

@@ -4,7 +4,8 @@ import { Fragment, useState, useEffect, useCallback, useMemo, useRef, type CSSPr
 import { Dialog, Transition } from '@headlessui/react'
 import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
 import { addTransaction, updateTransaction, deleteTransaction, updateProject, updateSavingsGoal, addBorrowing, updateBorrowing, setUserSettings, setEmergencyFund, getRefundsOf, getUserAssets, updateAsset, setTransactionsCategory } from '@/lib/firestore'
-import { findRule, normaliseMatch, pastMatches, pastMoveIds, rulesOf, suggestMatch, upsertRule } from '@/lib/categoryRules'
+import { findRule, mayAskAi, normaliseMatch, pastMatches, pastMoveIds, rulesOf, suggestMatch, upsertRule } from '@/lib/categoryRules'
+import { suggestCategoryFromText } from '@/lib/ocr/categoryKeywordMap'
 import { useAuth } from '@/context/AuthContext'
 import { useRefreshData } from '@/hooks/useData'
 import { buildEfPayback } from '@/lib/efPayback'
@@ -186,7 +187,7 @@ function dateLabel(d: string) {
 export default function AddTransactionModal({ open, onClose, editTx, initialTab, initialSavingsVehicle, initialPrefill, onViewOriginal, scanImage, onRescan, initialHoldingId, upcomingSaving }: Props) {
   const { user } = useAuth()
   const refresh = useRefreshData()
-  const { projects, budgets, transactions, borrowings, contacts, settings, emergencyFund, savingsGoals, setSavingsGoals, assets } = useAppStore()
+  const { initialized, projects, budgets, transactions, borrowings, contacts, settings, emergencyFund, savingsGoals, setSavingsGoals, assets } = useAppStore()
   const isDesktop = useIsDesktop()
   const mobile = !isDesktop
   const vv = useVisualViewport(open && mobile)
@@ -572,6 +573,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
   }, [category, txType]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Auto-categorization from notes (debounced 600ms) ───────────────────────
+  const askAi = mayAskAi(initialized, settings)
   useEffect(() => {
     if (activeTab === 'savings' || txType === 'transfer' || isRefundEdit) { setThinking(false); setRuleHit(null); return }
     if (notes.trim().length < 3) { setSuggestedCat(null); setThinking(false); setRuleHit(null); return }
@@ -585,6 +587,16 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
       setOfferedCat(hit.category)
       if (!editTx && !catPicked.current) { setCategory(hit.category); setSuggestedCat(null) }
       else setSuggestedCat(hit.category !== category ? hit.category : null)
+      return
+    }
+
+    // AI suggestions switched off: guess from known shop names on this device instead
+    if (!askAi) {
+      const guess = suggestCategoryFromText(null, notes, txType)
+      const found = guess !== 'Other' && guess !== 'Other Income' ? guess : null
+      setThinking(false)
+      setOfferedCat(found)
+      setSuggestedCat(found !== category ? found : null)
       return
     }
 
@@ -608,7 +620,7 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
       }
     }, 600)
     return () => { live = false; clearTimeout(timer) }
-  }, [notes, txType, activeTab, settings?.categoryRules]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [notes, txType, activeTab, settings?.categoryRules, askAi]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Split calculations ──────────────────────────────────────────────────────
 

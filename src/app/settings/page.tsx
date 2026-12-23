@@ -55,10 +55,12 @@ const INDEX: [string, SectionKey, string][] = [
   ['iPhone Quick Add', 'short', 'shortcut back tap token ios'],
   ...(LOCAL_AI ? [['AI hub', 'short', 'claude chatbot'] as [string, SectionKey, string]] : []),
   ['Streak badges', 'ach', 'streak achievements'],
+  ['AI category suggestions', 'data', 'privacy groq notes off'],
   ['Export backup', 'data', 'json download'],
   ['Restore from backup', 'data', 'import json'],
   ['Delete account', 'data', 'remove leave close'],
   ['Send feedback', 'help', 'bug feature'],
+  ['What’s new', 'help', 'whats new changelog updates changes'],
   ['About Growwly', 'help', 'version privacy'],
 ]
 
@@ -372,7 +374,7 @@ function PhoneRoot({ open, pushOn }: { open: (k: SectionKey) => void; pushOn: bo
             <Sym name="logout" size={19} />Sign out
           </button>
           <div style={{ textAlign: 'center', fontFamily: MONO, fontSize: 12, color: 'var(--mut)' }}>
-            Growwly {APP_VERSION} · <Link href="/privacy" style={{ color: 'var(--mut)' }}>Privacy policy</Link>
+            Growwly {APP_VERSION} · <Link href="/changelog" style={{ color: 'var(--mut)' }}>What&apos;s new</Link> · <Link href="/privacy" style={{ color: 'var(--mut)' }}>Privacy policy</Link>
           </div>
         </>
       )}

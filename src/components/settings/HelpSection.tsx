@@ -109,6 +109,7 @@ function About() {
       </div>
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontFamily: MONO, fontSize: 12.5, color: 'var(--mut)' }}>
         <span>Version {APP_VERSION}</span>
+        <Link href="/changelog" style={{ color: 'var(--acc-txt)', textDecoration: 'none' }}>What&apos;s new</Link>
         <Link href="/privacy" style={{ color: 'var(--acc-txt)', textDecoration: 'none' }}>Privacy policy</Link>
         <span>Times in IST</span>
       </div>

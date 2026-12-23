@@ -30,7 +30,7 @@ import { setUserSettings } from '@/lib/firestore'
 import { ACCENT_KEY, loadCatFonts } from '@/lib/catTheme'
 import { CatOr } from '@/components/ui/Cat'
 import {
-  FALLBACK_TOUR, FALLBACK_SALARY_CYCLE_TIP, fetchActiveAnnouncements, getPlatform,
+  FALLBACK_TOUR, FALLBACK_SALARY_CYCLE_TIP, PRIVACY_NOTICE, PRIVACY_UPDATED_AT, fetchActiveAnnouncements, getPlatform,
   isAnnouncementDue, trackAnnouncementEvent,
 } from '@/lib/announcements'
 import type { Announcement } from '@/types'
@@ -274,12 +274,15 @@ export default function AppShell({ title, children, fillPage }: Props) {
     if (!initialized || announcementsChecked.current || !settings || !user) return
     announcementsChecked.current = true
     const ctx = announcementContext()
+    // The policy notice is built in, so it shows even if the list below can't be fetched
+    const joined = user.metadata?.creationTime
+    const builtIn = joined && new Date(joined) < new Date(PRIVACY_UPDATED_AT) ? [PRIVACY_NOTICE] : []
 
     user.getIdToken()
       .then(fetchActiveAnnouncements)
       .then(list => {
         // Nobody's created a real onboarding tour / salary-cycle tip yet — keep the built-ins alive.
-        const pool = [...list]
+        const pool = [...builtIn, ...list]
         if (!pool.some(a => a.type === 'onboarding_tour')) pool.push(FALLBACK_TOUR)
         if (!pool.some(a => a.triggerPoint === 'salary_logged' && a.featureKey === 'salary_cycle')) pool.push(FALLBACK_SALARY_CYCLE_TIP)
         announcementPool.current = pool
@@ -291,8 +294,8 @@ export default function AppShell({ title, children, fillPage }: Props) {
       })
       .catch(() => {
         // API unreachable — fall back to the built-in tour/tip so nothing here breaks.
-        announcementPool.current = [FALLBACK_TOUR, FALLBACK_SALARY_CYCLE_TIP]
-        if (isAnnouncementDue(FALLBACK_TOUR, ctx)) setAnnouncementQueue([FALLBACK_TOUR])
+        announcementPool.current = [...builtIn, FALLBACK_TOUR, FALLBACK_SALARY_CYCLE_TIP]
+        setAnnouncementQueue([...builtIn, FALLBACK_TOUR].filter(a => isAnnouncementDue(a, ctx)))
       })
   }, [initialized, settings, user]) // eslint-disable-line react-hooks/exhaustive-deps
 

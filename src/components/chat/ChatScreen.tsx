@@ -49,7 +49,7 @@ const QUICK_PROMPTS = [
 ]
 
 // ── Welcome / empty state ─────────────────────────────────────────────────────
-function WelcomeScreen({ onQuickPrompt }: { onQuickPrompt: (text: string) => void }) {
+function WelcomeScreen({ engine, onQuickPrompt }: { engine: ChatEngine; onQuickPrompt: (text: string) => void }) {
   return (
     <div style={{
       flex: 1, display: 'flex', flexDirection: 'column',
@@ -107,7 +107,8 @@ function WelcomeScreen({ onQuickPrompt }: { onQuickPrompt: (text: string) => voi
       </div>
 
       <div style={{ fontSize: 11.5, color: 'var(--text-4)', maxWidth: 280, lineHeight: 1.6 }}>
-        Your financial data is private and only visible to you.
+        {engine === 'groq' ? 'To answer, your question and a summary of your finances are sent to Groq, an AI service.' : 'To answer, your question and your Growwly data are sent to Claude.'}{' '}
+        <Link href="/privacy" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}>What&apos;s shared</Link>
       </div>
     </div>
   )
@@ -325,7 +326,7 @@ export default function ChatScreen({ engine }: { engine: ChatEngine }) {
           gap: 14,
         }}>
           {!hasMessages && !loading && restored && (
-            <WelcomeScreen onQuickPrompt={text => sendMessage(text)} />
+            <WelcomeScreen engine={engine} onQuickPrompt={text => sendMessage(text)} />
           )}
 
           {kept && hasMessages && <SavedLocallyLabel restoredFrom={restoredFrom} />}
