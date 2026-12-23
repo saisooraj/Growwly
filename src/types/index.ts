@@ -187,6 +187,12 @@ export interface CategoryRule {
   createdAt: string
 }
 
+/** A stock (Yahoo symbol) or fund (scheme code) on a Market card */
+export interface WatchItem { key: string; name: string }
+
+/** One Market card's list: items watched without owning them, and holdings taken off the card */
+export interface MarketWatchList { extra?: WatchItem[]; hidden?: string[] }
+
 export interface UserSettings {
   id: string
   userId: string
@@ -214,6 +220,7 @@ export interface UserSettings {
   showTasksTab?: boolean                          // no longer used: Tasks became Planning → Plans, always shown
   showScribblesTab?: boolean                      // show Scribbles in navigation and the + menus (default: true)
   scribblePads?: Record<string, ScribblePadMeta>  // per-pad people count and settle-up, keyed by tag
+  marketWatch?: { stocks?: MarketWatchList; mf?: MarketWatchList }  // Market's watchlists, the same on every device
   accentColor?: 'green' | 'purple' | 'orange' | 'pink' | 'blue' | 'black' | 'cat'  // brand accent (default: green); cat also swaps surfaces and fonts
   seenBadges?: number[]                            // badge thresholds the user has already seen (cross-device)
   catOutfit?: string                               // Cat theme: outfit worn, an id from lib/catOutfits ('' = none)

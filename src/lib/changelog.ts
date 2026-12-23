@@ -17,6 +17,14 @@ export interface Change {
 
 export const CHANGELOG: Change[] = [
   {
+    date: '2026-12-23', kind: 'better', title: 'Your Market watchlist on every device',
+    why: 'Stocks and funds you watched were saved in one browser only, so your phone and laptop showed different lists.',
+    what: [
+      'Add, remove or hide something on Market and your other devices follow.',
+      'The lists you already have on each device are joined together, so nothing is lost.',
+    ],
+  },
+  {
     date: '2026-12-23', kind: 'better', title: 'AI chat knows what you can really spend',
     why: 'Asked what you could spend, it only took spending away from income, and missed bills, savings and money left over from earlier months.',
     what: [

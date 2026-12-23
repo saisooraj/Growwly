@@ -67,7 +67,7 @@ export default function PrivacyPage() {
           </div>
           <h1 className="page-title">Privacy Policy</h1>
         </div>
-        <p style={{ margin: '0 0 24px', fontSize: 13, color: 'var(--text-3)', fontWeight: 500 }}>Last updated: 22 December 2026</p>
+        <p style={{ margin: '0 0 24px', fontSize: 13, color: 'var(--text-3)', fontWeight: 500 }}>Last updated: 23 December 2026</p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 14, lineHeight: 1.6, color: 'var(--text-2)' }}>
 
@@ -84,7 +84,7 @@ export default function PrivacyPage() {
             <List>
               <li><b style={STRONG}>Your money:</b> transactions and their notes, budgets, goals, projects, borrowings, bills, subscriptions, investments, loans, plans and scribbles.</li>
               <li><b style={STRONG}>People you add:</b> names and phone numbers you save as contacts, and names on borrowings, splits and scribbles.</li>
-              <li><b style={STRONG}>Other details you choose to add:</b> health routines and logs, vehicles and odometer readings, and your date of birth in the FIRE planner.</li>
+              <li><b style={STRONG}>Other details you choose to add:</b> health routines and logs, vehicles and odometer readings, your date of birth in the FIRE planner, and the stocks and funds you watch or hide on Market.</li>
               <li><b style={STRONG}>Your account:</b> your email or phone number, the name and photo from your Google account if you use one, when you joined and when you last opened the app.</li>
               <li><b style={STRONG}>Feedback you send,</b> with your name and email so we can reply.</li>
               <li><b style={STRONG}>How you use in-app announcements:</b> which ones you saw, tapped or closed.</li>

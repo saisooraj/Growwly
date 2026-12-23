@@ -45,7 +45,14 @@ export default function MarketHero({ state, total, boxes, split, masked, goldLef
               {masked && <span style={{ fontSize: 11.5, fontWeight: 600, padding: '3px 8px', borderRadius: 999, background: 'rgba(255,255,255,.16)' }}>Amounts hidden</span>}
               <Cat mood={(boxes.find(b => b.label === 'Today')?.dir ?? 0) < 0 ? 'alert' : 'market'} size={64} sticker />
             </div>
-            <div style={{ fontSize: 'var(--heroNum)', fontWeight: 650, letterSpacing: '-0.035em', lineHeight: 1.05, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{total}</div>
+            {/* The same holdings as on the Wealth page: the total opens them there */}
+            <Link href="/networth" aria-label="See these holdings in Wealth" className="pressable" style={{ display: 'block', color: 'inherit', textDecoration: 'none', marginTop: 8, borderRadius: 12, WebkitTapHighlightColor: 'transparent' }}>
+              <span style={{ display: 'block', fontSize: 'var(--heroNum)', fontWeight: 650, letterSpacing: '-0.035em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{total}</span>
+              <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 10px', marginTop: 8, fontSize: 13, lineHeight: 1.4 }}>
+                <span style={{ color: 'rgba(255,255,255,.85)' }}>Part of your net worth</span>
+                <span style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>See in Wealth →</span>
+              </span>
+            </Link>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10, marginTop: 18 }}>
               {boxes.map(b => (
                 <div key={b.label} style={{ background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.18)', borderRadius: 14, padding: '11px 14px', minWidth: 0 }}>

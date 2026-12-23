@@ -14,9 +14,12 @@ import {
   startAfter,
   writeBatch,
   deleteField,
+  arrayUnion,
+  arrayRemove,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { isEmptyChange, type WatchChange, type WatchKind } from './marketWatch'
 import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 import type {
   Transaction,
@@ -327,6 +330,26 @@ export async function setUserSettings(
       updatedAt: new Date().toISOString(),
     })
   }
+}
+
+/**
+ * Saves a change to one Market watchlist. Only the items that changed are sent, as list adds and
+ * removes, so devices saving at the same time never replace each other's list. A list can't be
+ * added to and removed from in one write, so each list gets one or the other per change.
+ */
+export async function saveMarketWatch(userId: string, kind: WatchKind, change: WatchChange): Promise<void> {
+  if (isEmptyChange(change)) return
+  const { addExtra, removeExtra, addHidden, removeHidden } = change
+  const list: Record<string, unknown> = {}
+  if (addExtra?.length) list.extra = arrayUnion(...addExtra)
+  else if (removeExtra?.length) list.extra = arrayRemove(...removeExtra)
+  if (addHidden?.length) list.hidden = arrayUnion(...addHidden)
+  else if (removeHidden?.length) list.hidden = arrayRemove(...removeHidden)
+  await setDoc(
+    doc(db, 'userSettings', userId),
+    { userId, marketWatch: { [kind]: list }, updatedAt: new Date().toISOString() },
+    { merge: true },
+  )
 }
 
 // ── Health ────────────────────────────────────────────────────────────────────
