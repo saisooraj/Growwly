@@ -1762,31 +1762,37 @@ button, a, [role="button"] {
 :root[data-accent="black"] { --fire-c0: #B4B5BA; --fire-c1: #6E6F76; --fire-c2: #14151A; }
 .dark[data-accent="black"] { --fire-c0: #5C5E66; --fire-c1: #9A9CA3; --fire-c2: #F5F4EE; }
 
+/* On top of Net Worth's scope (.nw-scope): its card corners and spacing for FIRE's shared .card */
+.fire-scope { --radius-xl: 22px; --radius-lg: 22px; --row-gap: 18px; }
 .fire-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
 .fire-main, .fire-side { display: flex; flex-direction: column; gap: var(--row-gap); min-width: 0; }
-.fire-anchor { scroll-margin-top: 128px; }
+.fire-anchor { scroll-margin-top: calc(var(--wealth-head, 0px) + 108px); }
 .fire-desk { display: none !important; }
 .fire-mob { display: flex; }
 @media (min-width: 1024px) {
   .fire-layout { grid-template-columns: minmax(0, 1fr) 360px; }
   .fire-side {
-    position: sticky; top: 76px;
-    max-height: calc(100dvh - 176px); overflow-y: auto;
+    position: sticky; top: calc(var(--wealth-head, 0px) + 68px);
+    max-height: calc(100dvh - var(--wealth-head, 0px) - 156px); overflow-y: auto;
     border-radius: var(--radius-xl); scrollbar-width: thin;
   }
   /* Cards keep their full height; the column scrolls instead of squashing them */
   .fire-side > * { flex-shrink: 0; }
-  .fire-anchor { scroll-margin-top: 76px; }
+  .fire-anchor { scroll-margin-top: calc(var(--wealth-head, 0px) + 68px); }
   .fire-desk { display: flex !important; }
   .fire-mob { display: none !important; }
 }
 /* Sticky bar under the app header: full-bleed across the main padding */
-.fire-sticky { position: sticky; top: var(--wealth-head, 0px); z-index: 6; background: var(--bg); border-bottom: 1px solid var(--border); margin: 0 -16px; padding: 8px 16px; }
-@media (min-width: 1024px) { .fire-sticky { margin: 0 -28px; padding: 10px 28px; } }
+.fire-sticky { position: sticky; top: var(--wealth-head, 0px); z-index: 6; background: var(--bg); margin: 0 -16px; padding: 4px 16px 10px; }
+@media (min-width: 1024px) { .fire-sticky { margin: 0 -28px; padding: 4px 28px 12px; } }
 .fire-chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 .fire-chips::-webkit-scrollbar { display: none; }
-.fire-navbtn { border: 0; background: transparent; color: var(--text-2); font-family: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 12px; border-radius: 8px; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .fire-navbtn:hover { background: var(--surface-2); color: var(--text); } }
+/* Laptops: one rounded track, like Planning's tabs, with the section in view raised */
+.fire-nav { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px; border-radius: 13px; background: var(--surface-3); }
+.fire-nav::-webkit-scrollbar { display: none; }
+.fire-navbtn { flex: none; border: 0; background: transparent; color: var(--text-2); font-family: inherit; font-size: 13px; font-weight: 500; height: 34px; padding: 0 12px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.fire-navbtn[aria-current] { background: var(--surface); color: var(--text); font-weight: 700; box-shadow: var(--elev); }
+@media (hover: hover) and (pointer: fine) { .fire-navbtn:not([aria-current]):hover { color: var(--text); } }
 .fire-sheet-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 
 /* ══════════════════════════════════════════

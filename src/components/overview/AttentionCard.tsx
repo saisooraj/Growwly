@@ -7,13 +7,13 @@ import { differenceInCalendarDays, format, parseISO, startOfDay } from 'date-fns
 import { Check, RefreshCw, X } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
 import { buildMonthlySummary, computeCarryForward, getCycleMonth, getLast6Months } from '@/lib/utils'
-import { monthBefore } from '@/hooks/useMonthNav'
+import { monthBefore, monthsLeadingTo } from '@/hooks/useMonthNav'
 import { getCycleRange } from '@/lib/cycle'
 import { isSavingsPlan } from '@/lib/budgetPlan'
 import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { getDueRecurring, isRecurringSkipped } from '@/components/dashboard/RecurringPromptModal'
 import { isRecapPending } from '@/components/dashboard/MonthlyRecap'
-import { Pill, inr, pct, scrollToBlock, tone, useIsDesk, useMask, useOverviewActions, type Tone } from './ui'
+import { Pill, inr, pct, tone, useIsDesk, useMask, useOverviewActions, type Tone } from './ui'
 import { computeStreak, restorableDays } from './streak'
 import { spotSubscriptions } from '@/lib/subscriptions'
 import { CatOr } from '@/components/ui/Cat'
@@ -78,6 +78,8 @@ function useRuleItems(M: (s: string) => string): Item[] {
 
   return useMemo(() => {
     const items: Item[] = []
+    // The savings rate, emergency fund and streak have their own cards; repeat them here only when that card is off
+    const hidden = new Set(settings?.dashboardHiddenCards ?? [])
     const months = getLast6Months()
     const idx = months.indexOf(month)
     const prevMonth = monthBefore(month)
@@ -105,20 +107,20 @@ function useRuleItems(M: (s: string) => string): Item[] {
       }
     }
 
-    if (emergencyFund && emergencyFund.targetAmount > 0) {
+    if (hidden.has('emergency') && emergencyFund && emergencyFund.targetAmount > 0) {
       const efPct = (emergencyFund.currentBalance / emergencyFund.targetAmount) * 100
       if (efPct < 30) {
-        const recent = months.slice(Math.max(0, idx - 3), idx).map(m => buildMonthlySummary(transactions, m, settings, borrowings).totalExpenses).filter(v => v > 0)
+        const recent = monthsLeadingTo(month, 3).map(m => buildMonthlySummary(transactions, m, settings, borrowings).totalExpenses).filter(v => v > 0)
         const avg = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : 0
         items.push({
           id: 'ef-low', sev: 'warn', icon: '◆', title: 'Emergency fund is low',
           detail: avg > 0 ? `${(emergencyFund.currentBalance / avg).toFixed(1)} months of runway left` : `At ${Math.round(efPct)}% of target`,
-          cta: 'Top up', action: () => scrollToBlock('emergency'),
+          cta: 'View', href: '/networth',
         })
       }
     }
 
-    if (moneyIn > 0) {
+    if (hidden.has('month') && moneyIn > 0) {
       const sr = (surplus / moneyIn) * 100
       const prevIn = prev.totalIncome + prev.totalBorrowed + prev.repaymentIn + prevCarry
       const prevSr = prevIn > 0 ? ((prev.cashNet + prevCarry) / prevIn) * 100 : null
@@ -126,7 +128,7 @@ function useRuleItems(M: (s: string) => string): Item[] {
         items.push({
           id: 'savings-good', sev: 'good', icon: '↑', title: `Strong savings rate: ${pct(sr, 1)}`,
           detail: prevSr === null ? 'Keep the momentum going' : `${sr >= prevSr ? 'Up' : 'Down'} from ${pct(prevSr, 1)} last cycle`,
-          cta: 'View', action: () => scrollToBlock('savings'),
+          cta: 'View', action: () => actions.openDetails(),
         })
       } else if (sr >= 0 && sr < 10) {
         items.push({ id: 'savings-low', sev: 'warn', icon: '!', title: `Low savings rate (${pct(sr, 1)})`, detail: 'Aim for at least 20% of income', cta: 'Plan', href: '/planning' })
@@ -148,7 +150,7 @@ function useRuleItems(M: (s: string) => string): Item[] {
       else if (change < -10) items.push({ id: 'mom-drop', sev: 'good', icon: '↓', title: `Daily spend down ${Math.abs(change).toFixed(0)}% vs last cycle`, detail, cta: 'Review', href: '/transactions' })
     }
 
-    // Bills due within 2 days (and overdue ones)
+    // Bills due within 3 days (and overdue ones)
     const paid = new Map<string, number>()
     for (const p of payments) paid.set(p.upcomingId, (paid.get(p.upcomingId) ?? 0) + p.amount)
     const today0 = startOfDay(new Date())
@@ -169,8 +171,8 @@ function useRuleItems(M: (s: string) => string): Item[] {
         })
         continue
       }
-      if (days > 2) continue
-      const when = days < 0 ? 'is overdue' : days === 0 ? 'due today' : days === 1 ? 'due tomorrow' : 'due in 2 days'
+      if (days > 3) continue
+      const when = days < 0 ? 'is overdue' : days === 0 ? 'due today' : days === 1 ? 'due tomorrow' : `due in ${days} days`
       items.push({
         id: `due-${u.id}`, sev: days <= 1 ? 'bad' : 'warn', icon: '!',
         title: `${u.label} ${when}`, detail: `${M(inr(left))} · ${format(parseISO(u.dueDate), 'EEE, MMM d')}`,
@@ -205,7 +207,7 @@ function useRuleItems(M: (s: string) => string): Item[] {
 
     const noSpend = new Set(settings?.noSpendDays ?? [])
     const gap = restorableDays(transactions, noSpend, computeStreak(transactions, noSpend))
-    if (gap.length > 0 && gap.length <= 3) {
+    if (hidden.has('streak') && gap.length > 0 && gap.length <= 3) {
       items.push({
         id: 'streak', sev: 'info', icon: '↺', title: 'Restore your streak',
         detail: `${gap.length} empty day${gap.length === 1 ? '' : 's'} broke it`, cta: 'Restore', action: actions.restoreStreak,

@@ -17,6 +17,32 @@ export interface Change {
 
 export const CHANGELOG: Change[] = [
   {
+    date: '2026-12-23', kind: 'better', title: 'Overview says things once',
+    why: 'The weekly budget, streak, savings rate and emergency fund each showed up in more than one place, and a daily pop-up repeated your bills.',
+    what: [
+      'The daily pop-up is gone. Bills show in Needs attention from 3 days before they’re due.',
+      'This week now shows your total against your weekly budget, with the average per day.',
+      'If you hide the Emergency fund, Streak or Month card, its reminders move to Needs attention.',
+    ],
+  },
+  {
+    date: '2026-12-23', kind: 'better', title: 'A clearer FIRE plan',
+    why: 'The FIRE plan looked different from the rest of Wealth, and it was easy to lose your place on a long page.',
+    what: [
+      'It now matches Net Worth, and the bar at the top highlights the section you’re in.',
+      'The guide to what’s actual, projected or assumed is in “How this works, and its limits”.',
+    ],
+  },
+  {
+    date: '2026-12-23', kind: 'fixed', title: 'Editing loans and scanning bills',
+    why: 'Editing a loan from Transactions used a different form from Borrowings, and adding a scanned bill that looked like a duplicate could close the scanner instead.',
+    what: [
+      'Edit on a lent or borrowed transaction opens that record on Borrowings.',
+      'Add Anyway on a scanned bill carries on to the add form.',
+      'Emergency fund cover always averages 3 months of spending, even when you look back.',
+    ],
+  },
+  {
     date: '2026-12-23', kind: 'new', title: 'The cat pays attention',
     why: 'In the Cat theme the cat mostly sat there looking nice. Now it notices things and celebrates with you.',
     what: [

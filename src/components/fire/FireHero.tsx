@@ -29,10 +29,10 @@ export function FireHero({ res, input, assumptions: a, scenario, onScenario, mas
   const horizon = hasAge ? 'by age 100' : 'within 70 years'
 
   return (
-    <section id="fire-answer" className="fire-anchor" style={{
-      position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-xl)', padding: 'clamp(20px, 3vw, 28px)', color: '#fff',
-      background: 'radial-gradient(70% 90% at 100% 0%, rgba(255,255,255,.22), rgba(255,255,255,0) 60%), linear-gradient(155deg, var(--brand-deep) 0%, var(--brand) 62%, var(--brand-2) 100%)',
-      boxShadow: '0 16px 40px -16px var(--brand)', display: 'flex', flexDirection: 'column', gap: 22,
+    <section id="fire-answer" className="fire-anchor nw-hero" style={{
+      position: 'relative', overflow: 'hidden', borderRadius: 26, color: '#fff', boxShadow: 'var(--hero-shadow)',
+      background: 'radial-gradient(90% 70% at 100% 0%, rgba(255,255,255,.26), rgba(255,255,255,0) 55%), linear-gradient(155deg, var(--brand-deep), var(--brand) 55%, var(--brand-2))',
+      display: 'flex', flexDirection: 'column', gap: 22,
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <span className="serif" style={{ fontStyle: 'italic', fontSize: 22, lineHeight: 1.1 }}>

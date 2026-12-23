@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { usePrivacy } from '@/store/privacyStore'
 import { useCountUp } from '@/hooks/useCountUp'
-import { monthBefore } from '@/hooks/useMonthNav'
+import { monthsLeadingTo } from '@/hooks/useMonthNav'
 
 export const MASK = '₹ ••••'
 
@@ -64,9 +64,7 @@ export function Amt({ value, sign, countUp, style, className }: {
 
 // The 6 months ending at the selected one, however far back that is
 export function sixMonthsTo(selected: string): string[] {
-  const out = [selected]
-  while (out.length < 6) out.unshift(monthBefore(out[0]))
-  return out
+  return [...monthsLeadingTo(selected, 5), selected]
 }
 
 export function useMediaQuery(query: string): boolean {

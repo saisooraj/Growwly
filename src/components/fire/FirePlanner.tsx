@@ -13,7 +13,7 @@ import { cleanFireSettings, DEFAULT_ASSUMPTIONS_PCT } from '@/lib/fireDefaults'
 import { computeFire, fiTargetAt, reversePlan, scenarioOf, SCENARIO_KEYS, yearAt, type FireResult, type ScenarioKey } from '@/lib/fire'
 import type { FireSettings } from '@/types'
 import WealthHeader from '@/components/networth/WealthHeader'
-import { fmtShort, KindMark, SCENARIO_META } from './shared'
+import { fmtShort, SCENARIO_META } from './shared'
 import { FireHero, KeyNumbers } from './FireHero'
 import ScenarioCards from './ScenarioCards'
 import ProjectionChart from './ProjectionChart'
@@ -59,6 +59,32 @@ const ANCHORS: { id: string; label: string; needsData?: boolean }[] = [
   { id: 'fire-allocation', label: 'Allocation', needsData: true },
   { id: 'fire-method', label: 'How it works' },
 ]
+
+/** The section in view: the last one whose top has reached the bars pinned above it */
+function useActiveSection(ids: string[]): string {
+  const [active, setActive] = useState(ids[0])
+  const key = ids.join()
+  useEffect(() => {
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const list = key.split(',')
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      let now = list[0]
+      for (const id of list) {
+        const el = document.getElementById(id)
+        if (el && el.getBoundingClientRect().top <= (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + 24) now = id
+      }
+      setActive(atEnd && window.scrollY > 0 ? list[list.length - 1] : now)
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read) }
+    read()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll) }
+  }, [key])
+  return active
+}
 
 export default function FirePlanner() {
   const { user } = useAuth()
@@ -171,6 +197,16 @@ export default function FirePlanner() {
 
   const mini = miniAnswer(res, hasAge)
   const anchors = ANCHORS.filter(x => hasData || !x.needsData)
+  const active = useActiveSection(anchors.map(x => x.id))
+  // Keep the current section's chip or tab in view, moving only the bar itself
+  const chipsRef = useRef<HTMLElement>(null)
+  const tabsRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    for (const bar of [chipsRef.current, tabsRef.current]) {
+      const el = bar?.querySelector<HTMLElement>('[aria-current]')
+      if (bar && el) bar.scrollTo({ left: el.offsetLeft - bar.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' })
+    }
+  }, [active])
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   const openInputs = (then?: () => void) => {
@@ -193,7 +229,7 @@ export default function FirePlanner() {
   )
 
   return (
-    <div className="anim-page" style={{ maxWidth: 1280, display: 'flex', flexDirection: 'column', gap: 'var(--row-gap)' }}>
+    <div className="nw-scope fire-scope anim-page" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--row-gap)' }}>
       {/* Top: the Wealth header shared with Net worth (title, save state, privacy switch, tabs) */}
       <WealthHeader active="fire" right={
         <span aria-live="polite" style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', color: saveState === 'saved' ? 'var(--good-ink)' : 'var(--text-3)', fontWeight: saveState === 'saved' ? 600 : 500 }}>
@@ -201,22 +237,15 @@ export default function FirePlanner() {
           {saveState === 'saved' && '✓ Saved'}
         </span>
       } />
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px 14px', flexWrap: 'wrap', fontSize: 13, color: 'var(--text-2)', marginTop: -4 }}>
-        <span>Live from your records. Planning assumptions, not guarantees.</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><KindMark kind="actual" />Actual</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><KindMark kind="projection" />Projection</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><KindMark kind="assumption" />Assumption</span>
-        </span>
-      </div>
+      <p style={{ margin: '-6px 0 0', fontSize: 13, lineHeight: 1.45, color: 'var(--text-3)' }}>Live from your records. A plan, not a guarantee.</p>
 
       {/* Sticky bar: jump to a section, with the live answer always in view */}
       <div className="fire-sticky">
         <div className="fire-desk" style={{ alignItems: 'center', gap: 16 }}>
-          <nav aria-label="Sections" style={{ display: 'flex', gap: 2, flexWrap: 'wrap', flex: 1 }}>
-            {anchors.map(x => <button key={x.id} type="button" className="fire-navbtn" onClick={() => go(x.id)}>{x.label}</button>)}
+          <nav ref={tabsRef} aria-label="Sections" className="fire-nav">
+            {anchors.map(x => <button key={x.id} type="button" className="fire-navbtn" aria-current={x.id === active ? 'location' : undefined} onClick={() => go(x.id)}>{x.label}</button>)}
           </nav>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-2)', whiteSpace: 'nowrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-2)', whiteSpace: 'nowrap', marginLeft: 'auto', flex: 'none' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--brand)' }} />
             <span style={{ fontWeight: 700, color: 'var(--text)' }}>{mini}</span>
             <span>· {SCENARIO_META[scenario].label}</span>
@@ -242,10 +271,10 @@ export default function FirePlanner() {
               </div>
             )}
           </div>
-          <nav aria-label="Sections" className="fire-chips">
+          <nav ref={chipsRef} aria-label="Sections" className="fire-chips">
             {anchors.map(x => (
-              <button key={x.id} type="button" onClick={() => go(x.id)}
-                style={{ flex: 'none', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-2)', fontSize: 12.5, fontWeight: 600, minHeight: 32, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit' }}>
+              <button key={x.id} type="button" aria-current={x.id === active ? 'location' : undefined} onClick={() => go(x.id)}
+                style={{ flex: 'none', border: `1px solid ${x.id === active ? 'var(--brand)' : 'var(--border)'}`, background: x.id === active ? 'var(--brand-soft)' : 'var(--surface)', color: x.id === active ? 'var(--brand-ink)' : 'var(--text-2)', fontSize: 12.5, fontWeight: 600, minHeight: 32, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit' }}>
                 {x.label}
               </button>
             ))}

@@ -37,7 +37,7 @@ export default function MobileSheet({ open, onOpen, onClose, mini, barNote, save
   return createPortal(
     <>
       {!open && (
-        <div style={{
+        <div className="nw-scope" style={{
           position: 'fixed', zIndex: 45, left: 'max(14px, env(safe-area-inset-left, 0px))', right: 76,
           bottom: 'calc(max(20px, env(safe-area-inset-bottom, 0px)) + 74px)',
         }}>
@@ -56,7 +56,7 @@ export default function MobileSheet({ open, onOpen, onClose, mini, barNote, save
       {open && (
         <>
           <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 119, background: 'rgba(20,21,26,.35)' }} />
-          <div role="dialog" aria-modal="true" aria-label="Your numbers and assumptions" className="fire-sheet-body"
+          <div role="dialog" aria-modal="true" aria-label="Your numbers and assumptions" className="nw-scope fire-scope fire-sheet-body"
             style={{
               position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 120, height: '85dvh', overflowY: 'auto',
               background: 'var(--bg)', borderRadius: '24px 24px 0 0', boxShadow: '0 -12px 40px -12px rgba(24,20,48,.35)',

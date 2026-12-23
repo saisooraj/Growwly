@@ -15,12 +15,13 @@ import StreakCalendar from './StreakCalendar'
 
 export const RESTORE_EVENT = 'ov:restore-streak'
 
-export default function StreakCard({ isNew }: { isNew: boolean }) {
+/** `restoring` opens straight on the restore panel, for the sheet Overview shows when this card is hidden; `onDone` closes it */
+export default function StreakCard({ isNew, restoring: startRestoring = false, onDone }: { isNew: boolean; restoring?: boolean; onDone?: () => void }) {
   const transactions = useAppStore(s => s.transactions)
   const settings = useAppStore(s => s.settings)
   const { user } = useAuth()
   const refresh = useRefreshData()
-  const [restoring, setRestoring] = useState(false)
+  const [restoring, setRestoring] = useState(startRestoring)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
   const isCat = useIsCat()
@@ -49,6 +50,7 @@ export default function StreakCard({ isNew }: { isNew: boolean }) {
       setRestoring(false)
       setPicked(new Set())
       toast.success('Streak restored!')
+      onDone?.()
     } catch {
       toast.error('Failed to save')
     } finally {
@@ -118,7 +120,7 @@ export default function StreakCard({ isNew }: { isNew: boolean }) {
             })}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => { setRestoring(false); setPicked(new Set()) }} style={{ ...btn, background: 'var(--surface)', color: 'var(--warn-ink)' }}>Cancel</button>
+            <button onClick={() => { setRestoring(false); setPicked(new Set()); onDone?.() }} style={{ ...btn, background: 'var(--surface)', color: 'var(--warn-ink)' }}>Cancel</button>
             <button onClick={save} disabled={picked.size === 0 || saving} style={{ ...btn, background: 'var(--warn)', color: '#fff', opacity: picked.size === 0 || saving ? 0.5 : 1, cursor: picked.size === 0 || saving ? 'not-allowed' : 'pointer' }}>
               {saving ? 'Saving…' : `Restore${picked.size ? ` (${picked.size})` : ''}`}
             </button>

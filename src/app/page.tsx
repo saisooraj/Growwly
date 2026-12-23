@@ -37,6 +37,7 @@ import MonthlyRecap from '@/components/dashboard/MonthlyRecap'
 import RecurringPromptModal from '@/components/dashboard/RecurringPromptModal'
 import { useMonthNav } from '@/hooks/useMonthNav'
 import { NoCarryNote } from '@/components/layout/MonthPicker'
+import Sheet from '@/components/ui/Sheet'
 import QuickPaySheet from '@/components/upcoming/QuickPaySheet'
 import { useAddEntry } from '@/store/addEntryStore'
 
@@ -112,6 +113,7 @@ function DashboardPage() {
   const [recapOpen, setRecapOpen] = useState(false)
   const [recurringOpen, setRecurringOpen] = useState(false)
   const [payId, setPayId] = useState<string | null>(null)
+  const [streakOpen, setStreakOpen] = useState(false)
   const [tick, setTick] = useState(0)
   const emergency = useRef<EmergencyHandle>(null)
   const bump = useCallback(() => setTick(t => t + 1), [])
@@ -122,7 +124,10 @@ function DashboardPage() {
     openRecap: () => setRecapOpen(true),
     openRecurring: () => setRecurringOpen(true),
     openPay: id => setPayId(id),
-    restoreStreak: () => { scrollToBlock('streak'); window.dispatchEvent(new Event(RESTORE_EVENT)) },
+    restoreStreak: () => {
+      // With the Streak card hidden there's nothing to scroll to: its restore panel opens in a sheet
+      if (useAppStore.getState().settings?.dashboardHiddenCards?.includes('streak')) { setStreakOpen(true); return }
+      scrollToBlock('streak'); window.dispatchEvent(new Event(RESTORE_EVENT)) },
     setupEmergency: () => { scrollToBlock('emergency'); emergency.current?.setup() },
     tick,
   }), [tick])
@@ -208,6 +213,11 @@ function DashboardPage() {
         <RecurringPromptModal open={recurringOpen} onClose={() => { setRecurringOpen(false); bump() }} />
         {/* Same Pay sheet and save as the Upcoming page */}
         <QuickPaySheet itemId={payId} onClose={() => setPayId(null)} />
+        {streakOpen && (
+          <Sheet onClose={() => setStreakOpen(false)} label="Restore your streak" className="ov" maxWidth={420}>
+            <StreakCard isNew={false} restoring onDone={() => setStreakOpen(false)} />
+          </Sheet>
+        )}
       </OverviewCtx.Provider>
     </AppShell>
   )

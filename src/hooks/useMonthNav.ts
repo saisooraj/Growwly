@@ -20,14 +20,10 @@ export function navMonths(transactions: Transaction[], settings?: UserSettings |
   return [...older, ...recent]
 }
 
-/** Up to `count` months before `month`, oldest first. The recent months only look as far back as
- *  getLast6Months() does, so their averages stay as they were; older ones get the full count. */
+/** The `count` months before `month`, oldest first */
 export function monthsLeadingTo(month: string, count: number): string[] {
-  const recent = getLast6Months()
-  const i = recent.indexOf(month)
-  if (i > 0) return recent.slice(Math.max(0, i - count), i)
   const out: string[] = []
-  if (i < 0) for (let m = monthBefore(month); out.length < count; m = monthBefore(m)) out.unshift(m)
+  for (let m = monthBefore(month); out.length < count; m = monthBefore(m)) out.unshift(m)
   return out
 }
 

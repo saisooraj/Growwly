@@ -204,6 +204,19 @@ export default function BorrowingsScreen() {
   function closeSheet() { update(prev => ({ sheet: prev.sheet?.back ?? null, form: null, repay: null, pm: null })) }
   const openPerson = (key: string) => update(isPhone ? { selected: key, tab: 'records', sheet: { kind: 'person', key } } : { selected: key, tab: 'records' })
 
+  // ?edit=<id> opens that record's form (Edit on a lent or borrowed row in Transactions)
+  const linked = useRef(false)
+  useEffect(() => {
+    if (linked.current || isLoading) return
+    linked.current = true
+    const id = new URLSearchParams(window.location.search).get('edit')
+    if (!id) return
+    window.history.replaceState(null, '', window.location.pathname)
+    const rec = recs.find(r => r.id === id)
+    if (rec) update({ ...formPatch('edit', id, ''), selected: nkey(rec.person) })
+    else showToast('That record isn’t here any more')
+  }, [isLoading]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Actions ─────────────────────────────────────────────────────────────────
 
   function remind(p: Person, list: DRec[]) {

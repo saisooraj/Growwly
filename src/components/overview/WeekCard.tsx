@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { addDays, addWeeks, differenceInCalendarDays, format, isSameMonth, startOfWeek } from 'date-fns'
 import { useAppStore } from '@/store/appStore'
 import { Amt, Pill, inr, useMask } from './ui'
@@ -53,15 +54,20 @@ export default function WeekCard({ isNew }: { isNew: boolean }) {
           <button onClick={() => setOffset(o => Math.min(0, o + 1))} disabled={offset === 0} aria-label="Next week" className="ov-btn" style={{ padding: '2px 6px', background: 'none', color: offset === 0 ? 'var(--ink3)' : 'var(--ink2)', fontSize: 'inherit', cursor: offset === 0 ? 'default' : 'pointer' }}>›</button>
           {offset !== 0 && <button onClick={() => setOffset(0)} className="ov-btn" style={{ marginLeft: 4, fontSize: 11.5, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: 'var(--surface2)', color: 'var(--ink)' }}>Today</button>}
         </div>
-        {isNew || budget <= 0 ? <Pill t="neutral">No budget</Pill>
+        {isNew || budget <= 0 ? <Link href="/settings" className="ov-link" style={{ fontSize: 12.5 }}>Set a weekly budget →</Link>
           : over > 0 ? <Pill t="bad">{M(inr(over))} over</Pill> : <Pill t="good">On track</Pill>}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ fontSize: 12.5, color: 'var(--ink2)' }}>
           {isNew ? 'Your week fills in as you log'
-            : offset !== 0 ? <><Amt value={total} className="ov-mono" style={{ color: 'var(--ink)', fontWeight: 600 }} />{budget > 0 && <> of <Amt value={budget} className="ov-mono" /></>} · Avg <Amt value={total / 7} />/day</>
-            : <>Avg <Amt value={total / Math.max(1, daysIn)} />/day{showIncome && incTotal > 0 && <span style={{ color: 'var(--good-ink)', fontWeight: 700 }}> · +<Amt value={incTotal} /> in</span>}</>}
+            : <>
+              <Link href={`/transactions?type=expense&from=${format(start, 'yyyy-MM-dd')}&to=${format(end, 'yyyy-MM-dd')}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                <Amt value={total} className="ov-mono" style={{ color: 'var(--ink)', fontWeight: 600 }} />{budget > 0 && <> of <Amt value={budget} className="ov-mono" /></>}
+              </Link>
+              {' '}· Avg <Amt value={total / Math.max(1, daysIn)} />/day
+              {offset === 0 && showIncome && incTotal > 0 && <span style={{ color: 'var(--good-ink)', fontWeight: 700 }}> · +<Amt value={incTotal} /> in</span>}
+            </>}
         </div>
         <button onClick={() => setShowIncome(v => !v)} role="switch" aria-checked={showIncome} className="ov-btn" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--ink2)', background: 'none', padding: 0 }}>
           Income

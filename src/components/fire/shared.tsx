@@ -131,7 +131,7 @@ export function Tip({ tip, size = 15, label }: { tip: TipText; size?: number; la
         }}>i</span>
       </button>
       {open && typeof document !== 'undefined' && createPortal(
-        <div ref={bubbleRef} id={id} role="tooltip" onPointerDown={e => e.stopPropagation()} style={{
+        <div ref={bubbleRef} id={id} role="tooltip" className="nw-scope" onPointerDown={e => e.stopPropagation()} style={{
           position: 'fixed', zIndex: 300, left: pos?.left ?? 0, top: pos?.top ?? 0, width: pos?.width ?? 300,
           visibility: pos ? 'visible' : 'hidden', boxSizing: 'border-box',
           padding: '12px 14px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border-strong)',

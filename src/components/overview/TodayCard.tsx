@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { useAppStore } from '@/store/appStore'
 import { CategoryIcon, getCategoryDisplayName } from '@/lib/categoryIcons'
-import { Amt, Pill, Seg, inr, useIsDesk, useMask, useOverviewActions } from './ui'
+import { Amt, Seg, inr, useIsDesk, useMask, useOverviewActions } from './ui'
 import Cat from '@/components/ui/Cat'
 
 type Range = 'today' | '3d' | '7d' | 'custom'
@@ -21,7 +21,6 @@ const dateInput: React.CSSProperties = {
 
 export default function TodayCard() {
   const transactions = useAppStore(s => s.transactions)
-  const settings = useAppStore(s => s.settings)
   const desk = useIsDesk()
   const { masked } = useMask()
   const { openAdd } = useOverviewActions()
@@ -42,15 +41,6 @@ export default function TodayCard() {
     .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
   , [transactions, from, to])
   const total = txs.reduce((s, t) => s + t.amount, 0)
-
-  // This week (Mon–Sun) vs the weekly budget
-  const budget = settings?.weeklyBudget ?? 0
-  const weekStart = ymd(startOfWeek(new Date(), { weekStartsOn: 1 }))
-  const weekEnd = ymd(addDays(parseISO(weekStart), 6))
-  const weekTotal = useMemo(() => transactions
-    .filter(t => t.type === 'expense' && t.date >= weekStart && t.date <= weekEnd)
-    .reduce((s, t) => s + t.amount, 0), [transactions, weekStart, weekEnd])
-  const over = weekTotal - budget
 
   const eyebrow = range === 'today' ? 'Spent today'
     : range === 'custom' ? `Spent · ${format(parseISO(from), 'MMM d')} – ${format(parseISO(to), 'MMM d')}`
@@ -111,24 +101,6 @@ export default function TodayCard() {
       {txs.length > shown.length && (
         <Link href={rangeHref} className="ov-link" style={{ marginTop: -4 }}>+{txs.length - shown.length} more{range === 'today' ? ' today' : ''} →</Link>
       )}
-
-      <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {budget > 0 ? (
-          <Link href={`/transactions?type=expense&from=${weekStart}&to=${weekEnd}`} style={{ display: 'flex', flexDirection: 'column', gap: 8, color: 'inherit', textDecoration: 'none' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              <div style={{ fontSize: 12.5, color: 'var(--ink2)' }}>
-                This week <Amt value={weekTotal} className="ov-mono" style={{ color: 'var(--ink)', fontWeight: 600 }} /> of <Amt value={budget} className="ov-mono" />
-              </div>
-              {over > 0 ? <Pill t="bad"><Amt value={over} /> over</Pill> : <Pill t="good">On track</Pill>}
-            </div>
-            <div style={{ height: 8, borderRadius: 8, background: 'var(--surface2)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${Math.min(100, (weekTotal / budget) * 100)}%`, background: over > 0 ? 'var(--bad)' : 'var(--brand)', borderRadius: 8, transition: 'width 450ms var(--ease-out)' }} />
-            </div>
-          </Link>
-        ) : (
-          <Link href="/settings" className="ov-link" style={{ fontSize: 13 }}>Set a weekly budget in Settings →</Link>
-        )}
-      </div>
     </div>
   )
 }

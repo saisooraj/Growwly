@@ -23,8 +23,6 @@ import LoadingDrop from '@/components/ui/LoadingDrop'
 import { computeLongestMoneyStreak } from '@/lib/utils'
 import { BADGES, getBadgeEarnedDate, SEEN_BADGES_KEY, type BadgeDef } from '@/lib/badges'
 import { Leaf, AlertTriangle, X } from 'lucide-react'
-import { parseISO, differenceInCalendarDays } from 'date-fns'
-import toast from 'react-hot-toast'
 import { useAuth } from '@/context/AuthContext'
 import { getUnreadAuthAlerts, markAllAlertsRead, type AuthAlertRecord } from '@/lib/authErrorLogger'
 import { setUserSettings } from '@/lib/firestore'
@@ -194,8 +192,6 @@ export default function AppShell({ title, children, fillPage }: Props) {
   const settings     = useAppStore(s => s.settings)
   const initialized  = useAppStore(s => s.initialized)
   const transactions = useAppStore(s => s.transactions)
-  const upcomingExpenses  = useAppStore(s => s.upcomingExpenses)
-  const upcomingPayments  = useAppStore(s => s.upcomingPayments)
 
   // Remember the page sequence in this session, so Chat's ← knows if there's a page to go back to
   const pathname = usePathname()
@@ -370,39 +366,6 @@ export default function AppShell({ title, children, fillPage }: Props) {
   const activeBadgeEarnedDate = activeBadge
     ? getBadgeEarnedDate(txDates, noSpendDays, activeBadge.threshold)
     : null
-
-  // ── Bill reminder (runs once per day after data loads) ──────────────────────
-  useEffect(() => {
-    if (!initialized) return
-    const today = new Date().toISOString().slice(0, 10)
-    const lastShown = localStorage.getItem('gw-bill-reminder-date')
-    if (lastShown === today) return
-
-    const paidMap = new Map<string, number>()
-    for (const p of upcomingPayments) {
-      paidMap.set(p.upcomingId, (paidMap.get(p.upcomingId) ?? 0) + p.amount)
-    }
-
-    const due = upcomingExpenses.filter(u => {
-      if (u.flowType === 'income') return false
-      const remaining = u.amount - (paidMap.get(u.id) ?? 0)
-      if (remaining <= 0) return false
-      const days = differenceInCalendarDays(parseISO(u.dueDate), new Date())
-      return days >= 0 && days <= 3
-    })
-
-    if (due.length === 0) return
-    localStorage.setItem('gw-bill-reminder-date', today)
-
-    const names = due.slice(0, 2).map(u => u.label).join(', ')
-    const extra = due.length > 2 ? ` +${due.length - 2} more` : ''
-    // Planned savings (a SIP…) are reminded too, so the word fits both
-    const noun = due.some(u => u.flowType === 'savings') ? 'payment' : 'bill'
-    toast(`📅 ${due.length} ${noun}${due.length > 1 ? 's' : ''} due soon: ${names}${extra}`, {
-      duration: 6000,
-      icon: undefined,
-    })
-  }, [initialized]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const mainRef = useRef<HTMLElement>(null)
   const [scrollY, setScrollY] = useState(0)

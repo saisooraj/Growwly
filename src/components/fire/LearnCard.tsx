@@ -1,7 +1,7 @@
 'use client'
 
 import { Children, useState, type ReactNode } from 'react'
-import { Collapsible, MONO } from './shared'
+import { Collapsible, KindMark, MONO, type Kind } from './shared'
 
 function Item({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -26,10 +26,23 @@ function Numbered({ children }: { children: ReactNode }) {
   )
 }
 
+const MARKS: { kind: Kind; name: string; text: string }[] = [
+  { kind: 'actual', name: 'Actual', text: 'from your records' },
+  { kind: 'projection', name: 'Projection', text: 'worked out from them' },
+  { kind: 'assumption', name: 'Assumption', text: 'a rate you can change' },
+]
+
 export default function LearnCard() {
   const [open, setOpen] = useState(false)
   return (
-    <Collapsible id="fire-method" open={open} onToggle={() => setOpen(v => !v)} title="How this works, and its limits" sub="Formula, compounding, the 4% rule, risks — 8 short notes">
+    <Collapsible id="fire-method" open={open} onToggle={() => setOpen(v => !v)} title="How this works, and its limits" sub="Formula, compounding, the 4% rule, risks — 8 short notes, and what the marks mean">
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px', marginBottom: 18, fontSize: 13, color: 'var(--text-2)' }}>
+        {MARKS.map(m => (
+          <span key={m.kind} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <KindMark kind={m.kind} /><b style={{ fontWeight: 700, color: 'var(--text)' }}>{m.name}</b> {m.text}
+          </span>
+        ))}
+      </div>
       <Numbered>
         <Item title="The FI corpus">
           Annual retirement spending ÷ withdrawal rate. At 4% that’s 25× a year’s spending, at 3.5% about 28.6×, at 3% about 33.3×.

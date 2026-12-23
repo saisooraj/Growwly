@@ -45,6 +45,8 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
   const [manualFallback, setManualFallback] = useState(false)
   const [duplicate, setDuplicate] = useState<Transaction | null>(null)
   const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false)
+  // ConfirmSheet also calls onClose after a confirm; only a cancel should close the scanner
+  const addingAnyway = useRef(false)
   // The scanned picture, shown as a thumbnail while reviewing what was read from it
   const [scanImage, setScanImage] = useState<string | null>(null)
   // The photo being read, and whether the last failure was the service being busy (not the photo)
@@ -295,8 +297,8 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
         title="Possible duplicate"
         message={duplicate ? `A similar transaction already exists: ₹${duplicate.amount} · ${duplicate.category} on ${duplicate.date}.` : ''}
         confirmLabel="Add Anyway"
-        onConfirm={() => setDuplicateAcknowledged(true)}
-        onClose={onClose}
+        onConfirm={() => { addingAnyway.current = true; setDuplicateAcknowledged(true) }}
+        onClose={() => { if (addingAnyway.current) addingAnyway.current = false; else onClose() }}
       />
 
       <AddTransactionModal

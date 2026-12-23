@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { Dialog } from '@headlessui/react'
 import {
   X, Pencil, Trash2, Calendar, Undo2, Receipt, Handshake, Fuel, Gem, StickyNote, Tag, Folder, Repeat,
@@ -18,7 +19,6 @@ import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 import { applyEfMove, efMoveOf, reverseMove, touchesEf } from '@/lib/efBalance'
 import type { Transaction } from '@/types'
 import AddTransactionModal from './AddTransactionModal'
-import AddBorrowingModal from '@/components/borrowings/AddBorrowingModal'
 import { KIND, MASK, MONO, R, avatarStyle, initialStyle, kindOf, lookOf, mask, pillStyle, titleOf, useReveal, type ViewTx } from './txnView'
 import toast from 'react-hot-toast'
 
@@ -57,6 +57,7 @@ const fallbackNotify: Notify = (text, undo) => {
 const num = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
 
 export default function TransactionDetailModal({ tx, onClose, onNavigate, notify = fallbackNotify }: Props) {
+  const router = useRouter()
   const refresh = useRefreshData()
   const { projects, borrowings, transactions, assets, settings } = useAppStore()
   const desktop = useIsDesktop()
@@ -84,6 +85,13 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
     ? transactions.filter(t => t.type === 'refund' && t.refundOf === tx.id)
     : []
   const totalRefunded = linkedRefunds.reduce((s, t) => s + t.amount, 0)
+
+  // Lent and borrowed records are edited on the Borrowings page, in its own form
+  function onEditClick() {
+    if (!isSyntheticBorrowing || !tx) { setEditOpen(true); return }
+    onClose()
+    router.push(`/borrowings?edit=${encodeURIComponent(tx.id.replace('borrow-', ''))}`)
+  }
 
   async function doDelete() {
     if (!tx) return
@@ -160,7 +168,7 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
         }
 
         // Case 2: repayment with a specific borrowingId → revert that single record
-        // (covers AddBorrowingModal repayments and markRepaid from BorrowingsList)
+        // (repayments and close-outs logged on the Borrowings page)
         if (isRepayment && tx.borrowingId) {
           const { borrowings, setBorrowings } = useAppStore.getState()
           const b = borrowings.find(b => b.id === tx.borrowingId)
@@ -430,7 +438,7 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
                 display: 'flex', gap: 10, flex: 'none', borderTop: '1px solid var(--border)', marginTop: 4,
                 padding: sheet ? '14px 20px max(20px, calc(env(safe-area-inset-bottom, 0px) + 2px))' : '16px 20px 20px',
               }}>
-                <button className="txn-hover" onClick={() => setEditOpen(true)} style={{ flex: 1, height: 48, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 15, fontWeight: 600, color: 'var(--t1)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <button className="txn-hover" onClick={onEditClick} style={{ flex: 1, height: 48, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 15, fontWeight: 600, color: 'var(--t1)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                   <Pencil size={16} />Edit
                 </button>
                 <button onClick={onDeleteClick} disabled={deleting} style={{
@@ -447,13 +455,7 @@ export default function TransactionDetailModal({ tx, onClose, onNavigate, notify
         </div>
       </Dialog>
 
-      {isSyntheticBorrowing ? (
-        <AddBorrowingModal
-          open={editOpen}
-          onClose={() => { setEditOpen(false); onClose() }}
-          editBorrowing={linkedBorrowing ?? null}
-        />
-      ) : (
+      {!isSyntheticBorrowing && (
         <AddTransactionModal
           open={editOpen}
           onClose={() => { setEditOpen(false); onClose() }}
