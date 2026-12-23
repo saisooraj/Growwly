@@ -14,6 +14,7 @@ import { parseReceiptText } from '@/lib/ocr/receiptParser'
 import { suggestCategoryFromText } from '@/lib/ocr/categoryKeywordMap'
 import { findRule, rulesOf } from '@/lib/categoryRules'
 import { findPossibleDuplicate } from '@/lib/ocr/duplicateCheck'
+import type { BillReading } from '@/lib/ocr/readBill'
 import type { Transaction } from '@/types'
 import Cat, { CatOr } from '@/components/ui/Cat'
 
@@ -46,6 +47,9 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
   const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false)
   // The scanned picture, shown as a thumbnail while reviewing what was read from it
   const [scanImage, setScanImage] = useState<string | null>(null)
+  // The photo being read, and whether the last failure was the service being busy (not the photo)
+  const lastScan = useRef<{ blob: Blob; source: 'scan' | 'share-target' } | null>(null)
+  const [busy, setBusy] = useState(false)
 
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -99,6 +103,8 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
 
   async function runOcr(blob: Blob, source: 'scan' | 'share-target') {
     setStep('ocr')
+    setBusy(false)
+    lastScan.current = { blob, source }
     setScanImage(URL.createObjectURL(blob))
     try {
       const upload = await resizeForUpload(blob)
@@ -116,11 +122,13 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
       if (!res.ok) {
         const body = await res.json().catch(() => null)
         console.error('[BillScanner] scan-receipt failed:', res.status, body)
+        setBusy(body?.reason === 'busy' || res.status === 429)
         throw new Error('scan failed')
       }
-      const { text }: { text: string } = await res.json()
+      const { text, fields }: BillReading = await res.json()
 
-      const parsed = parseReceiptText(text)
+      // What the model read off the bill; from the plain text only if it sent nothing else
+      const parsed = fields ?? parseReceiptText(text)
       // The user's own rule (on the merchant name) beats the built-in keyword guess
       const rule = parsed.merchant ? findRule(parsed.merchant, parsed.type, rulesOf(useAppStore.getState().settings)) : null
       const category = rule?.category ?? suggestCategoryFromText(parsed.merchant, text, parsed.type)
@@ -198,7 +206,7 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
                     <Dialog.Title style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
-                      {step === 'ocr' ? 'Reading bill…' : step === 'failed' ? "Couldn't read image" : 'Scan / Upload Bill'}
+                      {step === 'ocr' ? 'Reading bill…' : step === 'failed' ? (busy ? 'Scanner is busy' : "Couldn't read image") : 'Scan / Upload Bill'}
                     </Dialog.Title>
                     <button
                       onClick={onClose}
@@ -264,10 +272,12 @@ export default function BillScannerModal({ open, onClose, initialBlob }: Props) 
                           <AlertTriangle size={20} style={{ color: 'var(--bad-ink)' }} />
                         </div></CatOr>
                         <p style={{ fontSize: 13.5, color: 'var(--text-2)', margin: 0 }}>
-                          We couldn&rsquo;t read this image. You can try another photo or enter the transaction manually.
+                          {busy
+                            ? 'Too many bills are being read right now. Your photo is fine: try again in a minute, or enter it manually.'
+                            : <>We couldn&rsquo;t read this image. You can try another photo or enter the transaction manually.</>}
                         </p>
                         <div style={{ display: 'flex', gap: 8, width: '100%' }}>
-                          <button type="button" className="btn" style={{ flex: 1 }} onClick={() => setStep('choose')}>Try Again</button>
+                          <button type="button" className="btn" style={{ flex: 1 }} onClick={() => { if (busy && lastScan.current) void runOcr(lastScan.current.blob, lastScan.current.source); else setStep('choose') }}>Try Again</button>
                           <button type="button" className="btn-brand" style={{ flex: 1 }} onClick={handleEnterManually}>Enter Manually</button>
                         </div>
                       </div>

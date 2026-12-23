@@ -63,7 +63,7 @@ export default function PrivacyPage() {
             <p className="mb-2">Two optional features send data to outside AI services, only when you use them:</p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li><span className="text-white">AI chat</span> sends your question with a summary of your finances (this and last month&apos;s totals, budgets, goals, emergency fund, borrowings and recent transactions) to Groq to write the answer.</li>
-              <li><span className="text-white">Bill scanning</span> sends the photo you pick to OpenRouter, which passes it to a free AI model to read the text. Free models may keep what they receive, so crop out card numbers, account numbers and addresses first.</li>
+              <li><span className="text-white">Bill scanning</span> sends the photo you pick to Groq to read it. If Groq is busy, it goes to OpenRouter instead, which passes it to a free AI model. Free models may keep what they receive, so crop out card numbers, account numbers and addresses first.</li>
               <li><span className="text-white">Category suggestions</span> send only the note you type on a transaction to Groq.</li>
               <li><span className="text-white">Claude connector</span> (Settings) lets your own Claude account read your Growwly data when you ask it something. You can turn it off any time, and it stops working the moment you do.</li>
             </ul>

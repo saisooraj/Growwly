@@ -42,7 +42,7 @@ Everything is in INR with Indian digit grouping (₹1,23,450). The app installs 
 - Add income, expenses and savings, with **category auto-suggest**, **free-form tags** (e.g. "Goa trip"), notes and project links.
 - **Split** an expense when you create it or edit it, and record **refunds** against the original expense.
 - Daily groups with carry-forward balances, date-range filters, a tag spending summary, and full edit and delete.
-- **Bill / receipt scanner:** photograph a bill and get the amount, merchant, date and category, with duplicate detection. It is powered by a vision model through OpenRouter.
+- **Bill / receipt scanner:** photograph a bill and get the amount, merchant, date and category, with duplicate detection. A vision model on Groq reads it, with OpenRouter models as backup.
 - **Quick-add from anywhere:**
   - **Share to Growwly:** share a receipt image from any app to the installed PWA (Web Share Target).
   - **iPhone Back Tap:** a signed iOS Shortcut that logs a transaction without opening the app.
@@ -135,7 +135,7 @@ Turn either one on in Settings.
 | Forms / UI | react-hook-form, Headless UI, lucide-react and Tabler icons, react-hot-toast |
 | PWA | `@ducanh2912/next-pwa` (offline shell, install prompt, share target) |
 | Notifications | Web Push (`web-push`) triggered by Vercel Cron |
-| AI | Groq (chat assistant), OpenRouter vision (bill scanner), Claude CLI + MCP (local AI hub), MCP connector for the Claude app |
+| AI | Groq (chat assistant, bill scanner), OpenRouter vision (bill scanner backup), Claude CLI + MCP (local AI hub), MCP connector for the Claude app |
 | Hosting | Vercel (app) + Firebase (database/auth) |
 
 ---
