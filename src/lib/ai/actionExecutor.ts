@@ -1,6 +1,7 @@
 import {
   addTransaction,
   updateTransaction,
+  setTransactionsCategory,
   deleteTransaction,
   setBudget,
   addSavingsGoal,
@@ -19,6 +20,7 @@ import { applyEfMove, efDiff, touchesEf } from '@/lib/efBalance'
 import { useAppStore } from '@/store/appStore'
 import { EF_NOT_READY, emergencyFundReady } from '@/store/liveDataStore'
 import { EMERGENCY_FUND_VEHICLE } from '@/lib/utils'
+import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import type { Transaction } from '@/types'
 import type {
   PendingAction,
@@ -57,7 +59,7 @@ export async function executeAction(
       })
       return {
         success: true,
-        message: `Added ${p.type} of ₹${p.amount.toLocaleString()} (${p.category}) on ${formatDate(p.date)}.`,
+        message: `Added ${p.type} of ₹${p.amount.toLocaleString()} (${getCategoryDisplayName(p.category)}) on ${formatDate(p.date)}.`,
         newTransactionId: id,
       }
     }
@@ -71,6 +73,11 @@ export async function executeAction(
       const efEdit = touchesEf(before) || touchesEf(after)
       if (efEdit && !emergencyFundReady()) return { success: false, message: EF_NOT_READY }
       await updateTransaction(id, fields)
+      // Its refunds follow it to the new category, or they'd keep reducing the old one's total
+      const strays = fields.category
+        ? (await getRefundsOf(userId, id)).filter(r => r.type === 'refund' && r.category !== fields.category)
+        : []
+      if (fields.category && strays.length) await setTransactionsCategory(strays.map(r => r.id), fields.category)
       if (efEdit) {
         const { emergencyFund, settings } = useAppStore.getState()
         await applyEfMove(userId, emergencyFund, settings?.emergencyFundTarget ?? 0, efDiff(before, after))
@@ -85,7 +92,7 @@ export async function executeAction(
           if ('patch' in result) await updateAsset(asset.id, { ...removed.patch, ...result.patch })
         }
       }
-      return { success: true, message: 'Transaction updated successfully.' }
+      return { success: true, message: `Transaction updated successfully.${strays.length ? ` Its refund${strays.length > 1 ? 's' : ''} moved with it.` : ''}` }
     }
 
     case 'delete_transaction': {

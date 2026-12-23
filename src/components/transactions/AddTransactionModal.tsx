@@ -1078,13 +1078,17 @@ export default function AddTransactionModal({ open, onClose, editTx, initialTab,
             return
           }
           await updateTransaction(editTx.id, payload)
-          // Its refunds move with it, or they'd keep reducing the old project's total
-          if (nextProjectId !== (editTx.projectId ?? '')) {
-            for (const r of existingRefunds) {
-              if ((r.projectId ?? '') === nextProjectId) continue
+          // Its refunds move with it, or they'd keep reducing the old project's or category's total.
+          // Any save of the expense also brings back refunds an older edit left in another category.
+          const projectMoved = nextProjectId !== (editTx.projectId ?? '')
+          for (const r of existingRefunds) {
+            const patch: Partial<Transaction> = {}
+            if (projectMoved && (r.projectId ?? '') !== nextProjectId) {
               if (r.projectId) affectedProjectIds.add(r.projectId)
-              await updateTransaction(r.id, { projectId: nextProjectId })
+              patch.projectId = nextProjectId
             }
+            if (txType === 'expense' && r.category !== category) patch.category = category
+            if (Object.keys(patch).length) await updateTransaction(r.id, patch)
           }
           await syncHoldingLink(editTx.id, effectiveAmount)
           await applyEfMove(user.uid, emergencyFund, settings?.emergencyFundTarget ?? 0, efMove)

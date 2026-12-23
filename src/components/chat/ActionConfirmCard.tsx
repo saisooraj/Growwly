@@ -6,6 +6,7 @@ import { Check, X, AlertTriangle, Pencil } from 'lucide-react'
 import { useAppStore } from '@/store/appStore'
 import { SAVINGS_VEHICLES } from '@/lib/utils'
 import { categoryLists } from '@/lib/ai/features/categories'
+import { getCategoryDisplayName } from '@/lib/categoryIcons'
 import { ACTION_FIELDS, fieldError, type ActionField, type OptionLists } from './actionFields'
 
 interface Props {
@@ -112,7 +113,7 @@ function ActionDetails({ action }: { action: PendingAction }) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, margin: '12px 0' }}>
         <Row label="Type" value={p.type === 'income' ? '📈 Income' : '📉 Expense'} />
-        <Row label="Category" value={p.category} />
+        <Row label="Category" value={getCategoryDisplayName(p.category) + (action.rule?.category === p.category ? ` · your rule for “${action.rule.match}”` : '')} />
         <Row label="Amount" value={`₹${p.amount.toLocaleString('en-IN')}`} highlight />
         <Row label="Date" value={formatDateHuman(p.date)} />
         {p.notes && <Row label="Notes" value={p.notes} />}

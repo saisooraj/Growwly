@@ -6,7 +6,8 @@ import toast from 'react-hot-toast'
 import { LOCAL_AI } from '@/lib/ai/local/flag'
 import { useAiAction } from '@/hooks/useAi'
 import { useAppStore } from '@/store/appStore'
-import { updateTransaction } from '@/lib/firestore'
+import { setTransactionsCategory } from '@/lib/firestore'
+import { pastMoveIds } from '@/lib/categoryRules'
 import { formatCurrencyFull } from '@/lib/utils'
 import { categoryLists } from '@/lib/ai/features/categories'
 import AddTransactionModal from '@/components/transactions/AddTransactionModal'
@@ -53,7 +54,8 @@ export default function AiTransactionTools() {
 
   async function fixCategory(ids: string[], category: string, key: string) {
     try {
-      for (const id of ids) await updateTransaction(id, { category })
+      // Refunds logged against a moved expense go with it
+      await setTransactionsCategory(pastMoveIds(transactions, transactions.filter(t => ids.includes(t.id))), category)
       setFixed(prev => new Set(prev).add(key))
       toast.success(`Moved to ${category}`)
     } catch (e) {

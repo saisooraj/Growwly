@@ -24,7 +24,7 @@ const FINANCE_TOOLS: AITool[] = [
         amount: { type: 'number', description: 'Amount in the user\'s currency' },
         category: { type: 'string', description: 'Category (e.g. Food, Fuel, Salary). Pick from available categories if possible.' },
         date: { type: 'string', description: 'Date in YYYY-MM-DD format. Use today\'s date if not specified.' },
-        notes: { type: 'string', description: 'Optional short description or notes' },
+        notes: { type: 'string', description: 'Short note. Include the shop, app or person the user named, in their words' },
       },
       required: ['type', 'amount', 'category', 'date'],
     },

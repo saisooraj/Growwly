@@ -17,6 +17,15 @@ export interface Change {
 
 export const CHANGELOG: Change[] = [
   {
+    date: '2026-12-23', kind: 'fixed', title: 'Categories that stay right',
+    why: 'AI chat ignored your category rules, and moving an expense to another category left its refunds behind, so both totals were off.',
+    what: [
+      'AI chat now follows your category rules, unless you name a category yourself.',
+      'Change an expense’s category and its refunds move with it.',
+      'If an older refund is in the wrong category, open its expense, tap Update and it moves too.',
+    ],
+  },
+  {
     date: '2026-12-23', kind: 'better', title: 'Overview says things once',
     why: 'The weekly budget, streak, savings rate and emergency fund each showed up in more than one place, and a daily pop-up repeated your bills.',
     what: [

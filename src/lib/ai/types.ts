@@ -129,6 +129,7 @@ export interface PendingAction {
   payload: ActionPayload
   preview: string
   edited?: boolean   // the user changed the proposal on the confirm card; `preview` no longer matches
+  rule?: { match: string; category: string }   // the user's category rule that set the category (see chatRules)
 }
 
 /** Where a budget month's cash went, as the app shows it (Pulse and Net cashflow). */

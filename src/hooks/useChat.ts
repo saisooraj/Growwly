@@ -5,6 +5,8 @@ import { useAppStore } from '@/store/appStore'
 import { useAuth } from '@/context/AuthContext'
 import { buildFinancialSnapshot } from '@/lib/ai/buildContext'
 import { executeAction } from '@/lib/ai/actionExecutor'
+import { applyCategoryRule } from '@/lib/ai/chatRules'
+import { rulesOf } from '@/lib/categoryRules'
 import { streamLocalChat } from '@/lib/ai/local/chatClient'
 import { splitNsq } from '@/lib/ai/local/nsq'
 import { STEP_THINKING, STEP_THINKING_AGAIN } from '@/lib/ai/local/events'
@@ -23,6 +25,10 @@ import toast from 'react-hot-toast'
 
 let msgCounter = 0
 function makeId() { return `msg-${++msgCounter}-${Date.now()}` }
+
+/** The AI's proposal with the user's own category rules applied */
+const withRules = (action: PendingAction, earlier: ChatMessage[], content: string) =>
+  applyCategoryRule(action, rulesOf(useAppStore.getState().settings), [...earlier.filter(m => m.role === 'user').map(m => m.content), content])
 
 /** A photo attached to a chat message (Claude engine only). */
 export interface ChatPhoto { mediaType: string; base64: string }
@@ -191,12 +197,14 @@ export function useChat(engine: ChatEngine = 'groq', cardContext?: string) {
               }
               break
             }
-            case 'action':
-              setPendingAction(ev.action)
-              lastReplyId = addMessage({ role: 'assistant', content: ev.action.preview, action: ev.action }).id
+            case 'action': {
+              const action = withRules(ev.action, messages, content)
+              setPendingAction(action)
+              lastReplyId = addMessage({ role: 'assistant', content: action.preview, action }).id
               replyId = null   // text after the card goes in a new bubble below it
               setReplying(false)
               break
+            }
             case 'done': {
               // This reply's share = the conversation's totals now minus as of the last reply
               const prev = prevUsageRef.current
@@ -233,7 +241,7 @@ export function useChat(engine: ChatEngine = 'groq', cardContext?: string) {
       setSteps([])
       setTurnStartedAt(null)
     }
-  }, [user, loading, providerConfig.claudeModel, addMessage,
+  }, [user, loading, messages, providerConfig.claudeModel, addMessage,
       transactions, budgets, projects, borrowings, emergencyFund, settings, savingsGoals, upcomingExpenses, upcomingPayments, assets, liabilities, tasks, scribbles])
 
   const sendMessage = useCallback(async (content: string, photo?: ChatPhoto) => {
@@ -277,7 +285,7 @@ export function useChat(engine: ChatEngine = 'groq', cardContext?: string) {
       const data = await res.json()
 
       if (data.type === 'action') {
-        const action = data.action as PendingAction
+        const action = withRules(data.action as PendingAction, messages, content)
         setPendingAction(action)
         addMessage({ role: 'assistant', content: action.preview, action })
       } else if (data.type === 'message') {
